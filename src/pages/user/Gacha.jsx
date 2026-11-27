@@ -62,10 +62,11 @@ export default function Gacha() {
     )
   }
 
+  // 하단 AdMob 배너(무료 유저)에 마지막 박스가 가려지지 않게 배너 높이까지 비운다 — lib/admob.js 참고
   return (
     <div
       className="min-h-screen bg-gray-950 text-gray-100"
-      style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+      style={{ paddingBottom: 'calc(1.5rem + max(env(safe-area-inset-bottom), var(--ad-banner-inset, 0px)))' }}
     >
       <Helmet>
         <title>{t('gacha.pageTitle')}</title>
