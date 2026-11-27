@@ -162,6 +162,27 @@ export async function showInterstitialAd() {
   }
 }
 
+// 배너가 덮는 하단 높이를 CSS 변수 --ad-banner-inset 으로 노출한다.
+// 플러그인이 주는 height 는 dp = CSS px. Android 15+ 에서는 플러그인이 배너를
+// 시스템 내비게이션 바 위로 올리므로(bottom margin = system inset) safe-area 를 더한다.
+function setBannerInset(heightDp) {
+  if (typeof document === 'undefined') return
+  const h = Number(heightDp) || 0
+  document.documentElement.style.setProperty(
+    '--ad-banner-inset',
+    h > 0 ? `calc(${h}px + env(safe-area-inset-bottom))` : '0px',
+  )
+}
+
+let sizeListenerAttached = false
+function attachBannerSizeListener() {
+  if (sizeListenerAttached || !AdMob || !AdModule?.BannerAdPluginEvents) return
+  sizeListenerAttached = true
+  const { BannerAdPluginEvents } = AdModule
+  AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info) => setBannerInset(info?.height))
+  AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => setBannerInset(0))
+}
+
 export async function showBannerAd() {
   if (!isAdMobAvailable() || bannerVisible || bannerLoading) return false
 
@@ -171,6 +192,7 @@ export async function showBannerAd() {
       const ok = await initAdMob()
       if (!ok) return false
     }
+    attachBannerSizeListener()
     const { BannerAdPosition, BannerAdSize } = AdModule
     await AdMob.showBanner({
       adId: BANNER_AD_ID,
@@ -197,6 +219,7 @@ export async function hideBannerAd() {
     console.error('AdMob banner hide failed:', e)
   }
   bannerVisible = false
+  setBannerInset(0)
 }
 
 export async function removeBannerAd() {
@@ -207,4 +230,5 @@ export async function removeBannerAd() {
     console.error('AdMob banner remove failed:', e)
   }
   bannerVisible = false
+  setBannerInset(0)
 }

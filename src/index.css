@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* AdMob 네이티브 하단 배너가 WebView 위에 덮는 높이 (safe-area 포함).
+   배너가 없으면 0px — lib/admob.js 가 배너 로드/제거 시점에 실측값으로 갱신한다.
+   하단 배너가 떠 있는 화면(가챠 등)의 하단 여백·오버레이 bottom 계산에 쓴다. */
+:root {
+  --ad-banner-inset: 0px;
+}
+
 html, body, #root {
   height: 100%;
   overscroll-behavior: none;

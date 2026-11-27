@@ -49,6 +49,15 @@ function Spinner({ size = 18 }) {
   )
 }
 
+// 하단에서 비워야 할 높이 — safe-area 와 AdMob 하단 배너(무료 유저, 안드로이드 앱) 중 큰 쪽.
+// 가챠 화면은 탭바·spacer 가 숨겨지지만 배너는 그대로 떠서, 이걸 안 빼면 버튼이 배너에 가려진다(문의 #108).
+// --ad-banner-inset 은 lib/admob.js 가 실측 배너 높이(+safe-area)로 갱신한다.
+const BOTTOM_INSET = 'max(env(safe-area-inset-bottom), var(--ad-banner-inset, 0px))'
+
+// fixed 오버레이를 상태바 아래 ~ 배너 위 영역으로 한정한다.
+// 안쪽 모달은 max-h-full 이라 이 영역을 넘지 않고, 넘치는 목록은 모달 안에서 스크롤된다.
+const OVERLAY_STYLE = { top: 'env(safe-area-inset-top)', bottom: BOTTOM_INSET }
+
 // 서버 lib/gacha.js 의 PREVIEW_ITEM_LIMIT 과 같은 값이어야 한다.
 // (어드민 등록 상한 · 목록 응답 take · 여기 세 곳이 어긋나면 등록해도 덜 노출된다.)
 const PREVIEW_ITEM_LIMIT = 5
@@ -198,7 +207,7 @@ export default function GachaBox() {
         style={{
           // aspect-ratio 는 컨테이너 폭(#root 480px 상한) 기준이라 그대로 두고,
           // 화면이 짧을 때만 max-height 로 눌러 아래 콘텐츠 자리를 만든다.
-          maxHeight: 'max(240px, calc(100dvh - 320px - env(safe-area-inset-bottom)))',
+          maxHeight: `max(240px, calc(100dvh - 320px - ${BOTTOM_INSET}))`,
         }}
       >
         {box.coverImage ? (
@@ -247,7 +256,7 @@ export default function GachaBox() {
 
       <div
         className="px-4 mt-4"
-        style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: `calc(1rem + ${BOTTOM_INSET})` }}
       >
         {/* 주요 보상 — 가장 높은 등급만. 어드민이 isPreview 켠 것 중에서 필터. */}
         {topPreviewItems.length > 0 && (
@@ -332,7 +341,7 @@ export default function GachaBox() {
       {/* 추첨 진행 오버레이 — 마스크가 빠지는 동작이고 10연은 수 초가 걸린다.
           연타·이탈을 막고 진행 중임을 분명히 보여준다. */}
       {drawing && (
-        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 px-6 text-center">
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 px-6 text-center" style={OVERLAY_STYLE}>
           <Spinner size={40} />
           <p className="text-sm font-semibold text-white">
             {t('gacha.drawing')}
@@ -486,7 +495,7 @@ function PreviewVideoModal({ videoUrl, index, total, totalVideoCount, characterN
   const { t } = useTranslation()
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" style={OVERLAY_STYLE}
       onClick={onClose}
     >
       <div
@@ -600,11 +609,11 @@ function OddsModal({ box, items, previewItems, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-6"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-6" style={OVERLAY_STYLE}
       onClick={onClose}
     >
       <div
-        className="bg-gray-900 border border-gray-800 rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col"
+        className="bg-gray-900 border border-gray-800 rounded-2xl w-full max-w-md max-h-full flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b border-gray-800">
@@ -768,8 +777,8 @@ function ResultModal({ result, items, onClose, onPityPick, onViewCharacter }) {
   const styleSetCharacterName = styleSetReward?.snapshot?.payload?.characterName
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-gradient-to-br from-gray-900 to-gray-800 border border-gray-700 rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
+      <div className="bg-gradient-to-br from-gray-900 to-gray-800 border border-gray-700 rounded-2xl w-full max-w-md max-h-full flex flex-col">
         <div className="p-5 pb-3 flex-shrink-0">
           <h2 className="text-center text-base font-bold">
             {isSingle ? t('gacha.resultSingle') : t('gacha.resultMulti', { count: enriched.length })}
@@ -938,7 +947,7 @@ function PityPickModal({ box, items, onClose, onPick }) {
 
   if (!candidates.length) {
     return (
-      <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
         <div className="bg-gray-900 border border-gray-700 rounded-2xl p-5 max-w-sm">
           <p className="text-sm text-center">
             {t('gacha.pityFull', { rarity: pityRarity })}
@@ -956,8 +965,8 @@ function PityPickModal({ box, items, onClose, onPick }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-gray-900 border border-emerald-700/50 rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
+      <div className="bg-gray-900 border border-emerald-700/50 rounded-2xl w-full max-w-md max-h-full flex flex-col">
         <div className="p-5 pb-3 flex-shrink-0 text-center">
           <h2 className="text-base font-bold text-emerald-200">{t('gacha.pityTitle')}</h2>
           <p className="text-xs text-gray-400 mt-1">
