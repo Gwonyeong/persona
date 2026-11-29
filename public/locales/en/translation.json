@@ -437,6 +437,13 @@
       "birthLabel": "Enter your date of birth",
       "notice": "Your date of birth is used only to confirm your age. Users under {{minAge}} cannot access this content.",
       "submit": "Confirm"
+    },
+    "duplicate": {
+      "title": "This identity is already verified on another account",
+      "desc": "Each identity can verify only one Pesona account.\nSign in with the other Google account you used before to continue.",
+      "descWithEmail": "This identity is already verified on the account {{email}}.\nEach identity can verify only one account, so please sign in with that account.",
+      "switchAccount": "Sign in with that account",
+      "contact": "Don't recognize it or want to move to this account? Contact us"
     }
   },
   "chatSettings": {

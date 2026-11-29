@@ -52,7 +52,7 @@ const ERROR_TO_I18N = {
 export default function AdultVerify() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { token, setAdultVerified } = useStore()
+  const { token, setAdultVerified, clearAuth } = useStore()
 
   // status.requiredMethod: 'DANAL'(한국 본인인증) | 'SELF_DECLARED'(비한국 시장 생년월일 자기신고)
   const [status, setStatus] = useState(null) // { verified, verifiedAt, birthDate, gender, requiredMethod, minAge }
@@ -61,7 +61,34 @@ export default function AdultVerify() {
   const [verifying, setVerifying] = useState(false)
   const [errorKey, setErrorKey] = useState(null)
   const [errorRaw, setErrorRaw] = useState(null)
+  // DI_DUPLICATE 일 때 서버가 내려주는 기존 계정 힌트 (마스킹 이메일)
+  const [duplicateInfo, setDuplicateInfo] = useState(null)
   const handledReturnRef = useRef(false)
+
+  const resetError = () => {
+    setErrorKey(null)
+    setErrorRaw(null)
+    setDuplicateInfo(null)
+  }
+
+  const applyServerError = (err) => {
+    const code = err?.data?.error
+    if (code && ERROR_TO_I18N[code]) {
+      setErrorKey(ERROR_TO_I18N[code])
+      setErrorRaw(err?.data?.message || null)
+    } else {
+      setErrorKey('adultVerify.error.unknown')
+      setErrorRaw(err?.message || null)
+    }
+    setDuplicateInfo(code === 'DI_DUPLICATE' ? { email: err?.data?.existingEmail || null } : null)
+  }
+
+  // 이미 인증된 다른 계정으로 갈아타기: 로그아웃 후 로그인 화면으로.
+  // (WebView 리다이렉트 로그인은 prompt=select_account 라 계정 선택창이 뜬다)
+  const switchToExistingAccount = () => {
+    clearAuth()
+    navigate('/login')
+  }
 
   // PortOne redirect 모드에서 돌아오면 쿼리스트링에 identityVerificationId/code/message가 붙는다.
   // 한 번만 처리하고 URL 정리.
@@ -94,16 +121,7 @@ export default function AdultVerify() {
         })
         setAdultVerified(true, result.verifiedAt)
       })
-      .catch((err) => {
-        const code = err?.data?.error
-        if (code && ERROR_TO_I18N[code]) {
-          setErrorKey(ERROR_TO_I18N[code])
-          setErrorRaw(err?.data?.message || null)
-        } else {
-          setErrorKey('adultVerify.error.unknown')
-          setErrorRaw(err?.message || null)
-        }
-      })
+      .catch(applyServerError)
       .finally(() => {
         setVerifying(false)
         setLoading(false)
@@ -128,8 +146,7 @@ export default function AdultVerify() {
   const submitSelfDeclare = async () => {
     if (verifying) return
     setVerifying(true)
-    setErrorKey(null)
-    setErrorRaw(null)
+    resetError()
     try {
       const result = await api.post('/identity/self-declare', { birthDate: birthInput })
       setStatus({
@@ -151,8 +168,7 @@ export default function AdultVerify() {
   const startVerification = async () => {
     if (verifying) return
     setVerifying(true)
-    setErrorKey(null)
-    setErrorRaw(null)
+    resetError()
     try {
       // 1. 서버에서 identityVerificationId 발급
       const { identityVerificationId, channelKey, storeId } = await api.post('/identity/start', {})
@@ -197,14 +213,7 @@ export default function AdultVerify() {
       })
       setAdultVerified(true, result.verifiedAt)
     } catch (err) {
-      const code = err?.data?.error
-      if (code && ERROR_TO_I18N[code]) {
-        setErrorKey(ERROR_TO_I18N[code])
-        setErrorRaw(err?.data?.message || null)
-      } else {
-        setErrorKey('adultVerify.error.unknown')
-        setErrorRaw(err?.message || null)
-      }
+      applyServerError(err)
     } finally {
       setVerifying(false)
     }
@@ -267,7 +276,30 @@ export default function AdultVerify() {
               </p>
             </div>
 
-            {errorKey && (
+            {duplicateInfo ? (
+              <div className="bg-amber-950/40 border border-amber-700/50 rounded-xl p-4 mb-4">
+                <p className="text-sm font-semibold text-amber-200 mb-1.5">{t('adultVerify.duplicate.title')}</p>
+                <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-line">
+                  {duplicateInfo.email
+                    ? t('adultVerify.duplicate.descWithEmail', { email: duplicateInfo.email })
+                    : t('adultVerify.duplicate.desc')}
+                </p>
+                <button
+                  onClick={switchToExistingAccount}
+                  className="w-full mt-3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 text-sm font-semibold transition-colors"
+                  style={NO_OUTLINE}
+                >
+                  {t('adultVerify.duplicate.switchAccount')}
+                </button>
+                <button
+                  onClick={() => navigate('/inquiry/write')}
+                  className="w-full mt-2 py-2 text-xs text-gray-400 underline underline-offset-2"
+                  style={NO_OUTLINE}
+                >
+                  {t('adultVerify.duplicate.contact')}
+                </button>
+              </div>
+            ) : errorKey && (
               <div className="bg-red-950/40 border border-red-800/50 rounded-xl px-4 py-3 mb-4">
                 <p className="text-xs text-red-300">{t(errorKey, { minAge })}</p>
                 {errorRaw && <p className="text-[10px] text-red-400/70 mt-1">{errorRaw}</p>}
