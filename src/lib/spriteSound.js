@@ -4,8 +4,9 @@ import { useEffect, useSyncExternalStore } from 'react'
 //
 // - 대부분의 표정 영상은 업로드 시 오디오를 제거(-an)해 무음이다. 오디오를 살려 올린 영상만
 //   Supabase 경로가 `-e25a.mp4` 로 끝난다(연말 가챠 사운드 팩, style 274~280).
-// - 기본은 음소거. 자동재생 정책상 소리 있는 autoplay 는 막히므로, 유저가 🔊 를 눌러야 켜진다.
-//   켠 상태는 앱 실행 동안만 유지한다(새로고침 직후엔 user activation 이 없어 소리 재생이 거부됨).
+// - 소리는 **확대 재생(라이트박스)에서만** 난다. 채팅 화면 스프라이트·썸네일은 항상 무음(allowSound 미지정).
+// - 확대는 유저 탭으로 열리므로 기본값은 소리 켬. 브라우저가 소리 재생을 거부하면 무음으로 재생하고
+//   전역 상태도 off 로 내려 🔊 버튼 표시와 맞춘다. 유저가 끄면 앱 실행 동안 off 유지.
 // - 채팅 TTS 음성이 흐르는 동안엔 숨소리를 DUCK_VOLUME 으로 줄였다가 끝나면 복구한다.
 //
 // 상태 변경은 구독자에게 **동기로** 전달되고, 각 <video> 는 구독 콜백에서 el.muted 를 직접 바꾼다.
@@ -20,7 +21,7 @@ export function hasSpriteAudio(url) {
   return AUDIO_MARKER.test(url.split('?')[0])
 }
 
-let state = { enabled: false, ducked: false }
+let state = { enabled: true, ducked: false }
 let duckCount = 0
 const listeners = new Set()
 
@@ -91,10 +92,11 @@ export function useSpriteVideoSound(videoRef, src, allowSound) {
       if (el.muted === !wantSound) return
       el.muted = !wantSound
       if (wantSound && el.paused) {
-        // 소리 재생이 거부되면 무음으로라도 계속 돌린다.
+        // 소리 재생이 거부되면 무음으로라도 계속 돌리고, 토글 표시도 off 로 맞춘다.
         el.play().catch(() => {
           el.muted = true
           el.play().catch(() => {})
+          setSpriteSoundEnabled(false)
         })
       }
     }

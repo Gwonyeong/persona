@@ -1539,11 +1539,6 @@ export default function Chat() {
   // 미해금 영상 오버레이 필요 여부 — sprite 이미지는 그대로 두고 그 위에 별도 블러 영상 레이어 + CTA.
   const bubbleNeedsUnlock = hasEmotionVideo && !isCurrentVideoUnlocked
 
-  // 표정 영상 소리(사운드 팩 -e25a) — 채팅 화면이 앞에 있을 때만. 갤러리·라이트박스·통화가 덮으면
-  // 그쪽이 소리를 가져가므로 배경 스프라이트는 무음. 미해금 블러 영상은 항상 무음.
-  const spriteSoundAllowed = !showGallery && !lightboxUrl && !activeCallMode && !bubbleNeedsUnlock
-  const spriteSoundSrc = bubbleNeedsUnlock ? null : activeSpriteUrl
-
   const handleUnlockEmotionVideo = async () => {
     if (!latestCharacterSprite?.videoFilePath || unlockingVideo) return
     setUnlockingVideo(true)
@@ -1838,7 +1833,6 @@ export default function Chat() {
             <CrossfadeMedia
               src={activeSpriteUrl}
               variant="sprite"
-              allowSound={spriteSoundAllowed}
               className="absolute inset-0 w-full h-full object-cover object-bottom"
             />
             <div className="absolute inset-0 bg-black/45" />
@@ -1860,17 +1854,9 @@ export default function Chat() {
             <CrossfadeMedia
               src={bubbleNeedsUnlock ? latestCharacterSprite.videoFilePath : activeSpriteUrl}
               variant="sprite"
-              allowSound={spriteSoundAllowed}
               className="absolute inset-0 w-full h-full object-cover object-top"
               // 화면 전체 크기라 카드용 blur(8px)로는 비친다 — 세게 + 가장자리 번짐 숨기려 살짝 확대
               style={bubbleNeedsUnlock ? { filter: 'blur(24px)', transform: 'scale(1.1)' } : undefined}
-            />
-            {/* 사운드 팩 영상 🔊 토글 — 해금 바 자리(채팅창 바로 위) 우측. 해금 바와는 동시에 뜨지 않는다. */}
-            <SpriteSoundToggle
-              src={spriteSoundSrc}
-              size={36}
-              className="absolute right-3 z-30"
-              style={{ top: `calc(${unlockBarTop} + ${(UNLOCK_BAR_H - 36) / 2}px)` }}
             />
             {/* 미해금 영상 해금 바 — 메시지 박스 바로 위, 가로 전체 */}
             {bubbleNeedsUnlock && (
@@ -2312,7 +2298,6 @@ export default function Chat() {
                 <CrossfadeMedia
                   src={activeSpriteUrl}
                   variant="sprite"
-                  allowSound={spriteSoundAllowed}
                   className="absolute inset-0 w-full h-full object-cover object-bottom"
                 />
               </div>
@@ -2323,11 +2308,7 @@ export default function Chat() {
             FULL 모드는 이 행을 없애고 토글을 입력바 안으로 옮겨, 행 높이만큼 채팅창이 아래로 내려온다. */}
         {spriteMode !== 'FULL' && (
           <div className="flex items-center gap-2 px-3 mb-1.5">
-            {/* 사운드 팩 영상 🔊 토글 — BUBBLE/BACKGROUND 모드는 미니 버튼 행 우측(추가 기능 버튼 왼쪽) */}
-            <div className="ml-auto flex items-center gap-2">
-              <SpriteSoundToggle src={spriteSoundSrc} className="flex-shrink-0" />
-              {actionMenu}
-            </div>
+            {actionMenu}
           </div>
         )}
         <div className="px-3 py-1.5 border-t border-gray-800/30 bg-gray-900/30 pointer-events-auto" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 6px)' }}>
@@ -2668,6 +2649,7 @@ export default function Chat() {
                 allowSound
                 className="absolute inset-0 w-full h-full object-cover object-bottom"
               />
+              {/* 사운드 팩 영상(-e25a)은 확대 재생에서만 소리 — 채팅 화면 스프라이트는 항상 무음 */}
               <SpriteSoundToggle src={lightboxUrl.url} size={40} className="absolute top-3 right-3" />
             </div>
           ) : isVideoUrl(lightboxUrl) ? (

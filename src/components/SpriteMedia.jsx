@@ -10,7 +10,7 @@ export function isVideoUrl(url) {
 }
 
 // 표정 영상 <video>. 기본 음소거 자동재생/루프.
-// allowSound=true 이고 오디오가 있는 영상(-e25a)이면 전역 🔊 상태를 따라 소리가 난다.
+// allowSound=true(확대 재생 자리에서만) 이고 오디오가 있는 영상(-e25a)이면 전역 🔊 상태를 따라 소리가 난다.
 export function SpriteVideo({ src, allowSound = false, ...rest }) {
   const ref = useRef(null)
   useSpriteVideoSound(ref, src, allowSound)
