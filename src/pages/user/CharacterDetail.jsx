@@ -560,9 +560,12 @@ export default function CharacterDetail() {
   const mainStyle = character.styles?.[0]
   const mainImage = mainStyle?.images?.find((i) => i.emotion === 'NEUTRAL')
   const profileUrl = getImageUrl(character.profileImage) || getImageUrl(mainImage?.filePath)
-  // 히어로 영상: homeImage가 영상이면 재생(포스터=정지 프로필). 홈 그리드에선 영상을 끄지만
-  // 상세 페이지에선 항상 재생한다.
-  const heroMedia = getImageUrl(character.homeImage)
+  // 히어로 영상: homeImage가 영상이면 재생(포스터=정지 프로필).
+  // homeImage는 SFW/NSFW 구분 컬럼이 없어서(홈 그리드 CharacterCard와 동일 정책) 세이프티 모드
+  // (비로그인·미인증·세이프티 ON)에서는 재생하지 않고 서버가 SFW로 내려준 profileImage만 보여준다.
+  // 2026-12-02 강나연 homeImage(팬티 컷 영상)가 미인증 유저에게 노출돼 앱 정지된 사고 대응.
+  const heroSafetyMode = !token || !user?.adultVerified || user?.safetyMode !== false
+  const heroMedia = heroSafetyMode ? null : getImageUrl(character.homeImage)
   const heroVideoUrl = isVideoUrl(heroMedia) ? heroMedia : null
   const onlineStatus = getCharacterOnlineStatus(character.activeHours)
 
