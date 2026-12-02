@@ -1603,5 +1603,9 @@
     "styleLocked": "마스크 패스 보상으로 받을 수 있는 의상이에요",
     "goPass": "마스크 패스 보기",
     "shortcut": "패스"
+  },
+  "sprite": {
+    "soundOn": "소리 켜기",
+    "soundOff": "소리 끄기"
   }
 }

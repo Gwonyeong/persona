@@ -1603,5 +1603,9 @@
     "styleLocked": "This outfit is a Mask Pass reward",
     "goPass": "View Mask Pass",
     "shortcut": "Pass"
+  },
+  "sprite": {
+    "soundOn": "Sound on",
+    "soundOff": "Sound off"
   }
 }

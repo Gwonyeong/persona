@@ -1603,5 +1603,9 @@
     "styleLocked": "マスクパスの報酬で手に入る衣装です",
     "goPass": "マスクパスを見る",
     "shortcut": "パス"
+  },
+  "sprite": {
+    "soundOn": "音声オン",
+    "soundOff": "音声オフ"
   }
 }

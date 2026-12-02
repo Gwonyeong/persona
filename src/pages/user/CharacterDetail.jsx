@@ -9,6 +9,7 @@ import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import LazyVideo from '../../components/LazyVideo'
+import { SpriteVideo, SpriteSoundToggle } from '../../components/SpriteMedia'
 
 function getImageUrl(filePath) {
   if (!filePath) return null
@@ -1389,12 +1390,14 @@ export default function CharacterDetail() {
           className="absolute inset-0 z-[60] bg-black/95 flex items-center justify-center"
           onClick={() => setExpVideoLightboxUrl(null)}
         >
-          <video
+          <SpriteVideo
             src={expVideoLightboxUrl}
+            allowSound
             className="w-full h-full object-contain"
-            autoPlay loop muted playsInline
             onClick={(e) => e.stopPropagation()}
           />
+          {/* 사운드 팩 영상(-e25a)만 🔊 토글 — 닫기 버튼 왼쪽 */}
+          <SpriteSoundToggle src={expVideoLightboxUrl} size={40} className="absolute top-4 right-16" />
           <button
             onClick={() => setExpVideoLightboxUrl(null)}
             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center"
