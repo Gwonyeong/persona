@@ -1127,9 +1127,11 @@ export default function Chat() {
             break
           }
           case 'voice_unavailable': {
-            // ElevenLabs 크레딧 고갈 — 음성 없이 텍스트로만 진행된다.
-            // 마스크 음성 추가요금은 서버가 이미 환불했으므로 잔액을 다시 읽어 맞춘다.
-            showError(t('chat.voiceUnavailable'), 5000)
+            // 일부 음성만 실패한 경우에도 성공한 음성은 재생하고 환불 결과를 알린다.
+            const message = data?.partial
+              ? `${t('chat.voicePartiallyUnavailable')}${data.refundedMasks > 0 ? ` ${t('chat.voiceSurchargeRefunded')}` : ''}`
+              : t('chat.voiceUnavailable')
+            showError(message, 5000)
             if (data?.masks != null) setUser({ ...user, masks: data.masks })
             break
           }

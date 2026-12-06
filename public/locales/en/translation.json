@@ -321,7 +321,9 @@
     "playAllStop": "Stop",
     "suggestedSexualLocked": "Unlock in adult mode",
     "errorVideoUnlock": "Failed to unlock the video",
-    "voiceUnavailable": "Voice is unavailable right now, so this reply is text only. You were not charged the voice surcharge."
+    "voiceUnavailable": "Voice is unavailable right now, so this reply is text only. You were not charged the voice surcharge.",
+    "voicePartiallyUnavailable": "Some voice clips could not be generated.",
+    "voiceSurchargeRefunded": "Your voice surcharge has been refunded."
   },
   "collection": {
     "title": "Collection",

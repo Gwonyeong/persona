@@ -321,7 +321,9 @@
     "playAllStop": "停止",
     "suggestedSexualLocked": "アダルトモードで解放",
     "errorVideoUnlock": "動画の解放に失敗しました",
-    "voiceUnavailable": "現在音声を生成できないため、テキストのみで返答しました。音声の追加料金はいただいていません。"
+    "voiceUnavailable": "現在音声を生成できないため、テキストのみで返答しました。音声の追加料金はいただいていません。",
+    "voicePartiallyUnavailable": "一部の音声を生成できませんでした。",
+    "voiceSurchargeRefunded": "音声の追加料金を返金しました。"
   },
   "collection": {
     "title": "コレクション",
