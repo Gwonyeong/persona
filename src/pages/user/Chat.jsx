@@ -505,6 +505,28 @@ const AROUSED_STAGE_ORDER = [
   'AROUSED_TEASE', 'AROUSED_TOPLESS', 'AROUSED_NUDE', 'AROUSED_FOREPLAY',
   'AROUSED_INSERT', 'AROUSED_INSERT_ALT', 'AROUSED_CLIMAX', 'AROUSED_AFTERGLOW',
 ]
+// 흥분 장면 다시보기 — 일반 → AROUSED_* 로 넘어간 CHARACTER 말풍선의 인덱스들.
+// 연속한 CHARACTER 말풍선 사이에서만 비교(유저·나레이션 말풍선은 건너뜀). 흥분이 풀렸다가 다시 들어가면 그 지점도 잡는다.
+const isArousedEmotion = (e) => typeof e === 'string' && e.startsWith('AROUSED_')
+function findArousedEntries(messages) {
+  const entries = []
+  let prevAroused = false
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i]
+    if (m?.role !== 'CHARACTER' || !m.emotion) continue
+    const aroused = isArousedEmotion(m.emotion)
+    if (aroused && !prevAroused) entries.push(i)
+    prevAroused = aroused
+  }
+  return entries
+}
+// 음성 끝난 뒤 다음 말풍선까지 공백, 음성 없는 말풍선은 글자 수 비례(읽는 시간) 대기
+const REPLAY_GAP_MS = 600
+function replayReadMs(text) {
+  const len = String(text || '').replace(/\s+/g, '').length
+  return Math.min(8000, Math.max(2000, 1200 + len * 70))
+}
+
 function pickFallbackEmotion(target, available) {
   const set = new Set(available)
   if (set.has(target)) return target
@@ -1037,13 +1059,102 @@ export default function Chat() {
     setIsPlayingAll(false)
   }, [])
 
+  // ── 흥분 장면 다시보기 (replay) ─────────────────────────────────────────────
+  // 일반 → AROUSED_* 로 넘어간 첫 CHARACTER 말풍선부터 끝까지, 말풍선마다 배경을 그 시점 sprite(해금 영상 우선)로
+  // 바꾸면서 음성을 이어 재생한다. 음성이 없는 말풍선은 글자 수에 비례한 시간만큼 머문 뒤 넘어간다.
+  // replayIdx 가 null 이 아니면 재생 중 — 배경 sprite 는 latest 대신 resolveSpriteAt(replayIdx) 를 쓴다.
+  const [replayIdx, setReplayIdx] = useState(null)
+  const [replayProgress, setReplayProgress] = useState(null) // { step, total }
+  const replayTokenRef = useRef(0)
+  const replayTimerRef = useRef(null)
+  const replayAudioRef = useRef(null)
+
+  const stopReplay = useCallback(() => {
+    replayTokenRef.current += 1
+    clearTimeout(replayTimerRef.current)
+    replayTimerRef.current = null
+    if (replayAudioRef.current) {
+      replayAudioRef.current.pause()
+      if (audioRef.current === replayAudioRef.current) audioRef.current = null
+      replayAudioRef.current = null
+    }
+    setReplayIdx(null)
+    setReplayProgress(null)
+  }, [])
+
+  useEffect(() => () => {
+    replayTokenRef.current += 1
+    clearTimeout(replayTimerRef.current)
+    replayAudioRef.current?.pause()
+  }, [])
+  // 다른 대화방으로 넘어가면 재생 중단
+  useEffect(() => { stopReplay() }, [id, stopReplay])
+  // 재생 중인 말풍선을 화면에 맞춘다 (자막을 꺼 둔 상태여도 길게 눌러 보면 그 위치)
+  useEffect(() => {
+    if (replayIdx == null) return
+    const el = scrollContainerRef.current?.querySelector('[data-replay-anchor]')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [replayIdx])
+
   const playAllLatestAudios = useCallback((urls) => {
+    stopReplay()
     stopAllPlayback()
     setPlayingAudioIdx(null)
     audioQueueRef.current = [...urls]
     setIsPlayingAll(true)
     playFromQueue()
-  }, [stopAllPlayback, playFromQueue])
+  }, [stopAllPlayback, playFromQueue, stopReplay])
+
+  const startReplay = useCallback((fromIdx) => {
+    stopReplay()
+    stopAllPlayback()
+    setPlayingAudioIdx(null)
+    const token = replayTokenRef.current
+    // 대상: 시작 지점부터 끝까지의 CHARACTER·NARRATION (유저 말풍선·이미지·선물은 건너뜀). 시작 시점 스냅샷.
+    const snapshot = messages
+    const steps = []
+    for (let i = fromIdx; i < snapshot.length; i++) {
+      if (snapshot[i]?.role === 'CHARACTER' || snapshot[i]?.role === 'NARRATION') steps.push(i)
+    }
+    if (steps.length === 0) return
+    let k = 0
+    const next = () => {
+      if (replayTokenRef.current !== token) return
+      if (k >= steps.length) {
+        setReplayIdx(null)
+        setReplayProgress(null)
+        return
+      }
+      const i = steps[k]
+      k += 1
+      const m = snapshot[i]
+      setReplayIdx(i)
+      setReplayProgress({ step: k, total: steps.length })
+      const advance = (ms) => {
+        if (replayTokenRef.current !== token) return
+        replayTimerRef.current = setTimeout(next, ms)
+      }
+      if (m.audioUrl) {
+        const audio = trackVoiceAudio(new Audio(m.audioUrl))
+        replayAudioRef.current = audio
+        audioRef.current = audio
+        let finished = false
+        const done = () => {
+          if (finished) return
+          finished = true
+          if (replayAudioRef.current === audio) replayAudioRef.current = null
+          if (audioRef.current === audio) audioRef.current = null
+          advance(REPLAY_GAP_MS)
+        }
+        audio.onended = done
+        audio.onerror = done
+        audio.play().catch(done)
+      } else {
+        advance(replayReadMs(m.content))
+      }
+    }
+    next()
+  }, [messages, stopReplay, stopAllPlayback])
 
   // overrideText가 문자열이면 그 텍스트를 즉시 전송(추천답변 클릭 등). 아니면 입력창(input) 값 전송.
   // (onClick={send}로 이벤트가 넘어오는 경우도 문자열이 아니므로 input 경로로 처리됨)
@@ -1051,6 +1162,7 @@ export default function Chat() {
     if (sending) return
     const text = (typeof overrideText === 'string' ? overrideText : input).trim()
     if (!text) return
+    stopReplay()
     const feedToSend = attachedFeed
     setInput('')
     if (textareaRef.current) textareaRef.current.style.height = ''
@@ -1426,6 +1538,7 @@ export default function Chat() {
   }
 
   const playAudio = useCallback((url, idx) => {
+    stopReplay()
     if (audioRef.current) {
       audioRef.current.pause()
       audioRef.current = null
@@ -1436,7 +1549,7 @@ export default function Chat() {
     audio.onended = () => { setPlayingAudioIdx(null); audioRef.current = null }
     audio.onerror = () => { setPlayingAudioIdx(null); audioRef.current = null }
     audio.play().catch(() => { setPlayingAudioIdx(null); audioRef.current = null })
-  }, [])
+  }, [stopReplay])
 
   const stopAudio = useCallback(() => {
     if (audioRef.current) {
@@ -1512,7 +1625,9 @@ export default function Chat() {
   // 영상은 같은 row의 videoFilePath 필드로 따라옴 (이미지↔영상 1:1).
   // 랜덤 선택 로직과 동일한 seed를 써서 이미지와 영상이 항상 같은 row를 가리킴.
   // early return 전에 호출해야 hook order 안정.
-  const latestCharacterSprite = useMemo(() => {
+  // resolveSpriteAt(upto) — messages[0..upto] 중 가장 최근 CHARACTER 메시지 기준. 흥분 장면 다시보기(replay)가
+  // 과거 말풍선 시점의 sprite 를 그대로 재현할 때도 같은 규칙(같은 seed)을 써야 해서 함수로 뺐다.
+  const resolveSpriteAt = useMemo(() => (upto) => {
     if (!conversation) return null
     const ch = conversation.character
     if (!ch) return null
@@ -1525,7 +1640,7 @@ export default function Chat() {
       ? (ch.styles || []).filter((s) => activeStyleIds.has(s.id))
       : (ch.styles || []).filter((s) => !s.unlockMode || s.unlockMode === 'DEFAULT')
     if (!activeStyles.length) return null
-    for (let i = messages.length - 1; i >= 0; i--) {
+    for (let i = Math.min(upto, messages.length - 1); i >= 0; i--) {
       const msg = messages[i]
       if (msg.role !== 'CHARACTER' || !msg.emotion) continue
       // 활성 스타일들의 emotion 이미지 후보 합집합 — 영상 row 제외
@@ -1540,7 +1655,7 @@ export default function Chat() {
     // 매칭되는 메시지가 하나도 없으면(예: 첫 메시지 emotion이 SHY인데 SHY 이미지 미등록)
     // 최신 캐릭터 메시지 기준으로 서버와 같은 규칙의 fallback emotion을 적용 — 진입 직후 빈 화면 방지.
     // 서버는 대화 턴마다 fallback을 박지만 대화 생성 시 첫 메시지엔 적용하지 않는다.
-    for (let i = messages.length - 1; i >= 0; i--) {
+    for (let i = Math.min(upto, messages.length - 1); i >= 0; i--) {
       const msg = messages[i]
       if (msg.role !== 'CHARACTER' || !msg.emotion) continue
       const pool = activeStyles.flatMap((style) =>
@@ -1554,6 +1669,7 @@ export default function Chat() {
     }
     return null
   }, [messages, conversation, chatStyles])
+  const latestCharacterSprite = useMemo(() => resolveSpriteAt(messages.length - 1), [resolveSpriteAt, messages.length])
 
   const latestCharacterSpriteUrl = latestCharacterSprite?.filePath ?? null
 
@@ -1569,17 +1685,25 @@ export default function Chat() {
   }, [latestCharacterSprite?.id, id])
 
   // 선택된 이미지에 영상이 있고 해금됐는지 — per-image (1:1)
-  const hasEmotionVideo = !!latestCharacterSprite?.videoFilePath
+  // 다시보기 중이면 그 말풍선 시점의 sprite, 아니면 최신. (mark-seen·해금 버튼은 최신 기준 그대로)
+  const replaySprite = useMemo(
+    () => (replayIdx == null ? null : resolveSpriteAt(replayIdx)),
+    [replayIdx, resolveSpriteAt],
+  )
+  const displaySprite = replayIdx != null ? (replaySprite || latestCharacterSprite) : latestCharacterSprite
+  const hasEmotionVideo = !!displaySprite?.videoFilePath
   const isCurrentVideoUnlocked = hasEmotionVideo
-    ? videoUnlockedImageIds.has(latestCharacterSprite.id)
+    ? videoUnlockedImageIds.has(displaySprite.id)
     : false
 
   const activeSpriteUrl = (isCurrentVideoUnlocked && hasEmotionVideo)
-    ? latestCharacterSprite.videoFilePath
-    : latestCharacterSpriteUrl
+    ? displaySprite.videoFilePath
+    : (displaySprite?.filePath ?? null)
 
   // 미해금 영상 오버레이 필요 여부 — sprite 이미지는 그대로 두고 그 위에 별도 블러 영상 레이어 + CTA.
-  const bubbleNeedsUnlock = hasEmotionVideo && !isCurrentVideoUnlocked
+  // 다시보기 중엔 해금 바를 띄우지 않는다(해금은 최신 sprite 기준이라 재생 중 장면과 어긋남).
+  const bubbleNeedsUnlock = replayIdx == null && hasEmotionVideo && !isCurrentVideoUnlocked
+  const arousedEntries = useMemo(() => new Set(findArousedEntries(messages)), [messages])
 
   const handleUnlockEmotionVideo = async () => {
     if (!latestCharacterSprite?.videoFilePath || unlockingVideo) return
@@ -2141,7 +2265,23 @@ export default function Chat() {
           onContextMenu={(e) => e.preventDefault()}
         />
       )}
-      {spriteMode === 'FULL' && captionsHidden && showCaptionsHint && (
+      {replayIdx != null && replayProgress && (
+        <div className="absolute left-0 right-0 z-[26] flex justify-center pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}>
+          <div className="flex items-center gap-2 pl-3 pr-1 h-9 rounded-full bg-black/75 border border-pink-400/40 text-white text-xs pointer-events-auto shadow-lg">
+            <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse" />
+            <span>{t('chat.replayPlaying', { step: replayProgress.step, total: replayProgress.total })}</span>
+            <button
+              type="button"
+              onClick={stopReplay}
+              className="h-7 px-3 rounded-full bg-white/15 active:bg-white/25 text-white text-xs font-semibold"
+              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            >
+              {t('chat.replayStop')}
+            </button>
+          </div>
+        </div>
+      )}
+      {spriteMode === 'FULL' && captionsHidden && showCaptionsHint && replayIdx == null && (
         <div className="absolute left-0 right-0 z-[25] flex justify-center pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}>
           <span className="px-3 py-1.5 rounded-full bg-black/70 text-white text-xs animate-fade-in">{t('chat.captionsHiddenHint')}</span>
         </div>
@@ -2227,6 +2367,26 @@ export default function Chat() {
           const MessageComponent = spriteMode === 'FULL' ? MessageLine : MessageBubble
           return (
             <Fragment key={msg.id || idx}>
+              {arousedEntries.has(idx) && (
+                <div className="flex justify-center py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => (replayIdx != null ? stopReplay() : startReplay(idx))}
+                    className="flex items-center gap-1.5 pl-2.5 pr-3 h-7 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-100 text-[11px] font-semibold active:bg-pink-500/35"
+                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                  >
+                    {replayIdx != null ? (
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+                    ) : (
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+                    )}
+                    <span>{t('chat.arousedEntry')}</span>
+                    <span className="text-pink-300/80">·</span>
+                    <span>{replayIdx != null ? t('chat.replayStop') : t('chat.replayStart')}</span>
+                  </button>
+                </div>
+              )}
+              {replayIdx === idx && <div data-replay-anchor="" className="h-0" />}
               <MessageComponent
                 msg={msg}
                 msgIdx={idx}
