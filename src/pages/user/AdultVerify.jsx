@@ -39,6 +39,7 @@ const ERROR_TO_I18N = {
   FOREIGNER_REJECTED: 'adultVerify.error.foreigner',
   UNDERAGE: 'adultVerify.error.underage',
   DI_DUPLICATE: 'adultVerify.error.diDuplicate',
+  DI_WITHDRAWN: 'adultVerify.error.diWithdrawn',
   NOT_VERIFIED: 'adultVerify.error.notVerified',
   BIRTH_DATE_MISSING: 'adultVerify.error.birthMissing',
   DI_MISSING: 'adultVerify.error.diMissing',

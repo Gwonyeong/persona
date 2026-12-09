@@ -496,6 +496,7 @@
       "foreigner": "Foreigners are not eligible for verification.",
       "underage": "Users under 19 cannot use this service.",
       "diDuplicate": "This identity is already registered to another account.",
+      "diWithdrawn": "This identity was used by a deleted account and cannot be verified again.",
       "notVerified": "Identity verification was not completed.",
       "birthMissing": "Could not retrieve birth date information.",
       "diMissing": "Verification information is missing.",
