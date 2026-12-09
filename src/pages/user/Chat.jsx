@@ -621,6 +621,46 @@ export default function Chat() {
   const [safetyConfirmVisible, setSafetyConfirmVisible] = useState(false)
   // 표정 sprite 출력 모드: 'FULL' | 'BUBBLE'(기본) | 'OFF'. 설정 페이지에서 변경.
   const [spriteMode, setSpriteMode] = useState('BUBBLE')
+  // 자막 끄기 (FULL 모드 전용) — 대사 오버레이·검은 그라데이션만 숨기고 표정 이미지/영상·음성·입력창은 그대로.
+  // 화면을 길게 누르는 동안만 대사를 잠깐 보여준다(captionPeek). 대화방별로 localStorage 에 기억.
+  // 메시지 리스트는 언마운트하지 않고 opacity 로만 숨긴다 — 스크롤·스트리밍 상태가 끊기지 않게.
+  const captionsKey = `pesona_captions_hidden_${id}`
+  const [captionsHidden, setCaptionsHidden] = useState(() => {
+    try { return localStorage.getItem(captionsKey) === '1' } catch { return false }
+  })
+  const [captionPeek, setCaptionPeek] = useState(false)
+  const [showCaptionsHint, setShowCaptionsHint] = useState(false)
+  const captionPeekTimerRef = useRef(null)
+  // 같은 컴포넌트로 다른 대화방에 들어오면 그 방의 설정으로 다시 읽는다
+  useEffect(() => {
+    try { setCaptionsHidden(localStorage.getItem(captionsKey) === '1') } catch { setCaptionsHidden(false) }
+    setCaptionPeek(false)
+  }, [captionsKey])
+  // 켤 때만 "길게 누르면 보인다" 안내를 잠깐 띄운다
+  useEffect(() => {
+    if (!showCaptionsHint) return
+    const tid = setTimeout(() => setShowCaptionsHint(false), 2500)
+    return () => clearTimeout(tid)
+  }, [showCaptionsHint])
+  useEffect(() => () => clearTimeout(captionPeekTimerRef.current), [])
+  const toggleCaptions = useCallback(() => {
+    const next = !captionsHidden
+    try {
+      if (next) localStorage.setItem(captionsKey, '1')
+      else localStorage.removeItem(captionsKey)
+    } catch { /* 저장 실패해도 이번 세션 동안은 유지 */ }
+    setCaptionsHidden(next)
+    setShowCaptionsHint(next)
+    setCaptionPeek(false)
+  }, [captionsHidden, captionsKey])
+  const startCaptionPeek = useCallback(() => {
+    clearTimeout(captionPeekTimerRef.current)
+    captionPeekTimerRef.current = setTimeout(() => setCaptionPeek(true), 250)
+  }, [])
+  const endCaptionPeek = useCallback(() => {
+    clearTimeout(captionPeekTimerRef.current)
+    setCaptionPeek(false)
+  }, [])
   // 메시지 출력 모드: 'ROLEPLAY'(기본) — 나레이션·행동까지 표시 / 'NORMAL' — 대사만 표시. 설정 페이지에서 변경.
   const [chatMode, setChatMode] = useState('ROLEPLAY')
   const [chatModel, setChatModel] = useState('ADVANCED') // 'BASIC' (Mistral) | 'ADVANCED' (Grok 4.3)
@@ -1809,6 +1849,22 @@ export default function Chat() {
             <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
         </button>
+        {spriteMode === 'FULL' && (
+          <button
+            onClick={toggleCaptions}
+            className={`flex items-center justify-center h-6 px-1.5 rounded-md text-[10px] font-bold leading-none border transition-colors ${
+              captionsHidden
+                ? 'text-gray-500 border-gray-600 bg-transparent'
+                : 'text-white border-gray-300/70 bg-white/10'
+            }`}
+            style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            aria-pressed={!captionsHidden}
+            aria-label={captionsHidden ? t('chat.captionsShow') : t('chat.captionsHide')}
+            title={captionsHidden ? t('chat.captionsShow') : t('chat.captionsHide')}
+          >
+            <span className={captionsHidden ? 'line-through' : ''}>{t('chat.captionsLabel')}</span>
+          </button>
+        )}
         <button
           onClick={() => setShowStatusPanel(v => !v)}
           className="text-gray-400 hover:text-white transition-colors"
@@ -2072,6 +2128,24 @@ export default function Chat() {
           )}
         </div>
 
+      {/* 자막 끄기 상태의 길게-누르기 레이어 — 누르고 있는 동안만 대사를 보여준다.
+          sprite 배경(z 없음) 위, 채팅창(z-10)·상단 overlay(z-20)·입력바(z-30) 아래. */}
+      {spriteMode === 'FULL' && captionsHidden && (
+        <div
+          className="absolute inset-0 z-[5]"
+          style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', WebkitTapHighlightColor: 'transparent' }}
+          onPointerDown={startCaptionPeek}
+          onPointerUp={endCaptionPeek}
+          onPointerCancel={endCaptionPeek}
+          onPointerLeave={endCaptionPeek}
+          onContextMenu={(e) => e.preventDefault()}
+        />
+      )}
+      {spriteMode === 'FULL' && captionsHidden && showCaptionsHint && (
+        <div className="absolute left-0 right-0 z-[25] flex justify-center pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}>
+          <span className="px-3 py-1.5 rounded-full bg-black/70 text-white text-xs animate-fade-in">{t('chat.captionsHiddenHint')}</span>
+        </div>
+      )}
       <div
         ref={scrollContainerRef}
         className={
@@ -2083,7 +2157,13 @@ export default function Chat() {
           if (spriteMode === 'FULL') {
             // 하단 여백 = 입력바(~52px) + 여유. 미니 버튼 행은 FULL 모드에서 입력바 안으로 들어가 그만큼 채팅이 내려온다.
             const fadeMask = 'linear-gradient(to bottom, black 0%, black calc(100% - env(safe-area-inset-bottom) - 77px), transparent calc(100% - env(safe-area-inset-bottom) - 52px))'
+            // 자막 끄기 — 대사·그라데이션을 통째로 투명하게. 터치는 아래 길게-누르기 레이어로 넘긴다.
+            const captionsOff = captionsHidden && !captionPeek
             return {
+              opacity: captionsOff ? 0 : 1,
+              // 잠깐 보기 중에도 터치는 계속 레이어가 받아야 손을 뗄 때 다시 숨는다
+              pointerEvents: captionsHidden ? 'none' : undefined,
+              transition: 'opacity 150ms ease',
               top: fullChatTop, // 상단 overlay·해금 바와 겹치지 않는 시작점 (위 fullChatTop 참고)
               paddingBottom: 'calc(env(safe-area-inset-bottom) + 72px)',
               backgroundImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.55) 30%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.95) 100%)',
