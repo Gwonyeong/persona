@@ -79,6 +79,7 @@ export default function DeleteAccountInfo() {
             <ul className="list-disc list-inside mt-2 space-y-1 text-gray-400">
               <li>{t('accountDelete.retentionItem1')}</li>
               <li>{t('accountDelete.retentionItem2')}</li>
+              <li>{t('accountDelete.retentionItem3')}</li>
             </ul>
           </section>
         </div>

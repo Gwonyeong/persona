@@ -668,7 +668,7 @@
     "bookmarks": "Bookmarks, follows, notification settings",
     "profile": "Profile info (nickname, avatar)",
     "irreversible": "Deleted data cannot be recovered.",
-    "noResignup": "After deletion, you cannot re-register with the same Google account.",
+    "noResignup": "After deletion, you cannot re-register with the same Google account, and the identity used for verification cannot be used to verify age on another account.",
     "confirmCheckbox": "I have read the above and agree to delete my account",
     "button": "Delete Account",
     "reasonTitle": "Tell us why you're leaving (optional)",
@@ -1027,7 +1027,7 @@
       "Service improvement and statistical analysis"
     ],
     "s3Title": "3. Retention Period",
-    "s3Content": "Your personal information is retained for the duration of your use of the Service and will be promptly destroyed upon account deletion, except where retention is required by applicable law.",
+    "s3Content": "Your personal information is retained for the duration of your use of the Service and will be promptly destroyed upon account deletion, except where retention is required by applicable law. However, to prevent re-registration and re-verification with the same identity, identifiers of your Google account and verified identity are kept only as one-way hashed values that cannot be restored to the original information.",
     "s3Items": [
       "Consumer protection laws: Records of payment and supply of goods — 5 years",
       "Communication records: Service usage records — 3 months"
@@ -1470,6 +1470,7 @@
     "retentionBody": "Personal data is destroyed without delay upon account deletion request. However, where retention is required by applicable law, data is kept for the required period.",
     "retentionItem1": "Records related to payments and supply of goods — 5 years",
     "retentionItem2": "Records related to service usage — 3 months",
+    "retentionItem3": "One-way hashed identifiers of your Google account and verified identity (cannot be restored to the original) — kept to enforce re-registration limits",
     "footerService": "Service: Pesona",
     "footerOperator": "Operator: Cho Gwonyeong",
     "footerEmail": "Email: busGwonyeong@gmail.com"
