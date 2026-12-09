@@ -1117,8 +1117,6 @@ export default function Chat() {
       if (snapshot[i]?.role === 'CHARACTER' || snapshot[i]?.role === 'NARRATION') steps.push(i)
     }
     if (steps.length === 0) return
-    setCaptionPeek(false)
-    setShowCaptionsHint(true) // 몰입 화면 진입 안내 — "길게 누르면 대사"
     let k = 0
     const next = () => {
       if (replayTokenRef.current !== token) return
@@ -2268,18 +2266,16 @@ export default function Chat() {
         />
       )}
       {/* 흥분 장면 다시보기 = 몰입 모드. 대화방 UI(헤더·패널·말풍선·입력창)를 전부 덮고 그 시점 sprite(해금 영상 우선)만
-          화면 가득. sprite 표시 방식(FULL/BUBBLE/BACKGROUND)과 무관하게 같은 화면. 길게 누르는 동안만 현재 대사를 보여준다. */}
+          화면 가득. sprite 표시 방식(FULL/BUBBLE/BACKGROUND)과 무관하게 같은 화면. 하단에 현재 말풍선 자막. */}
       {replayIdx != null && replayProgress && (() => {
         const cur = messages[replayIdx]
+        const raw = String(cur?.content || '')
+        const subtitle = (cur?.role === 'CHARACTER' ? raw.replace(/《[^》]*》/g, ' ').replace(/\s+/g, ' ').trim() : '') || raw.trim()
         const stopEvt = (e) => e.stopPropagation()
         return (
           <div
             className="absolute inset-0 z-[45] bg-black overflow-hidden"
             style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', WebkitTapHighlightColor: 'transparent' }}
-            onPointerDown={startCaptionPeek}
-            onPointerUp={endCaptionPeek}
-            onPointerCancel={endCaptionPeek}
-            onPointerLeave={endCaptionPeek}
             onContextMenu={(e) => e.preventDefault()}
           >
             {spriteBackgroundImage && (
@@ -2306,17 +2302,17 @@ export default function Chat() {
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
             </button>
-            {captionPeek && cur?.content && (
-              <div className="absolute left-0 right-0 px-4 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}>
-                <div className={`rounded-2xl bg-black/70 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${cur.role === 'NARRATION' ? 'text-gray-300 italic' : 'text-white'}`}>
-                  {cur.role === 'CHARACTER' && <p className="text-xs text-pink-200/90 font-semibold mb-1">{character.name}</p>}
-                  {cur.content}
-                </div>
-              </div>
-            )}
-            <div className="absolute left-0 right-0 flex flex-col items-center gap-2 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}>
-              {showCaptionsHint && !captionPeek && (
-                <span className="px-3 py-1.5 rounded-full bg-black/60 text-white/90 text-xs animate-fade-in">{t('chat.captionsHiddenHint')}</span>
+            <div className="absolute left-0 right-0 bottom-0 h-48 pointer-events-none" style={{ background: 'linear-gradient(to bottom, transparent, rgba(0,0,0,0.55))' }} />
+            <div className="absolute left-0 right-0 flex flex-col items-center gap-2.5 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}>
+              {/* 현재 재생 중인 말풍선 자막 — 《행동 묘사》는 빼고 대사만(대사가 없으면 원문), 나레이션은 흐리게 */}
+              {subtitle && (
+                <p
+                  key={replayIdx}
+                  className={`px-5 max-w-full text-center text-[13px] leading-snug line-clamp-3 animate-fade-in ${cur.role === 'NARRATION' ? 'text-gray-300 italic' : 'text-white'}`}
+                  style={{ textShadow: '0 1px 3px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.6)' }}
+                >
+                  {subtitle}
+                </p>
               )}
               <div className="flex items-center gap-2 pl-3 pr-1 h-9 rounded-full bg-black/60 border border-pink-400/40 text-white text-xs pointer-events-auto" onPointerDown={stopEvt}>
                 <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse" />
