@@ -1110,11 +1110,12 @@ export default function Chat() {
     stopAllPlayback()
     setPlayingAudioIdx(null)
     const token = replayTokenRef.current
-    // 대상: 시작 지점부터 끝까지의 CHARACTER·NARRATION (유저 말풍선·이미지·선물은 건너뜀). 시작 시점 스냅샷.
+    // 대상: 시작 지점부터 끝까지의 CHARACTER 말풍선만 (유저·나레이션·이미지·선물은 건너뜀 — 나레이션은 sprite 를
+    // 바꾸지 않고 음성도 없어 몰입 화면에선 빈 화면 대기만 된다). 시작 시점 스냅샷.
     const snapshot = messages
     const steps = []
     for (let i = fromIdx; i < snapshot.length; i++) {
-      if (snapshot[i]?.role === 'CHARACTER' || snapshot[i]?.role === 'NARRATION') steps.push(i)
+      if (snapshot[i]?.role === 'CHARACTER') steps.push(i)
     }
     if (steps.length === 0) return
     let k = 0
@@ -1703,6 +1704,8 @@ export default function Chat() {
   // 미해금 영상 오버레이 필요 여부 — sprite 이미지는 그대로 두고 그 위에 별도 블러 영상 레이어 + CTA.
   // 다시보기 중엔 해금 바를 띄우지 않는다(해금은 최신 sprite 기준이라 재생 중 장면과 어긋남).
   const bubbleNeedsUnlock = replayIdx == null && hasEmotionVideo && !isCurrentVideoUnlocked
+  // 재생 중 장면의 영상 미해금 여부 — 몰입 화면 하단의 작은 해금 버튼용
+  const replayNeedsUnlock = replayIdx != null && hasEmotionVideo && !isCurrentVideoUnlocked
   const arousedEntryList = useMemo(() => findArousedEntries(messages), [messages])
   const arousedEntries = useMemo(() => new Set(arousedEntryList), [arousedEntryList])
   // 지금 흥분 모드인지 — 최신 감정 있는 CHARACTER 말풍선 기준. 이때만 액션 행에 몰입(필름) 버튼을 띄우고,
@@ -1717,14 +1720,15 @@ export default function Chat() {
     return arousedEntryList.length ? arousedEntryList[arousedEntryList.length - 1] : null
   }, [messages, arousedEntryList])
 
-  const handleUnlockEmotionVideo = async () => {
-    if (!latestCharacterSprite?.videoFilePath || unlockingVideo) return
+  // target 미지정 = 최신 sprite. 흥분 장면 재생 중엔 그 장면의 sprite 를 넘긴다.
+  const handleUnlockEmotionVideo = async (target = latestCharacterSprite) => {
+    if (!target?.videoFilePath || unlockingVideo) return
     setUnlockingVideo(true)
     try {
       const res = await api.post(`/conversations/${id}/unlock-image-video`, {
-        characterImageId: latestCharacterSprite.id,
+        characterImageId: target.id,
       })
-      setVideoUnlockedImageIds((prev) => new Set([...prev, latestCharacterSprite.id]))
+      setVideoUnlockedImageIds((prev) => new Set([...prev, target.id]))
       if (res.masks !== undefined) setUser({ ...user, masks: res.masks })
     } catch (err) {
       // 서버는 마스크 부족 시 402 { error: 'Insufficient masks' } 반환 → api.js가 err.message에 담는다.
@@ -2299,7 +2303,8 @@ export default function Chat() {
       {replayIdx != null && replayProgress && (() => {
         const cur = messages[replayIdx]
         const raw = String(cur?.content || '')
-        const subtitle = (cur?.role === 'CHARACTER' ? raw.replace(/《[^》]*》/g, ' ').replace(/\s+/g, ' ').trim() : '') || raw.trim()
+        // 《행동 묘사》 는 지문(나레이션)이라 빼고 대사만. 대사가 하나도 없는 말풍선은 자막을 띄우지 않는다.
+        const subtitle = cur?.role === 'CHARACTER' ? raw.replace(/《[^》]*》/g, ' ').replace(/\s+/g, ' ').trim() : ''
         const stopEvt = (e) => e.stopPropagation()
         return (
           <div
@@ -2337,11 +2342,25 @@ export default function Chat() {
               {subtitle && (
                 <p
                   key={replayIdx}
-                  className={`px-5 max-w-full text-center text-[13px] leading-snug line-clamp-3 animate-fade-in ${cur.role === 'NARRATION' ? 'text-gray-300 italic' : 'text-white'}`}
+                  className="px-5 max-w-full text-center text-[13px] leading-snug line-clamp-3 animate-fade-in text-white"
                   style={{ textShadow: '0 1px 3px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.6)' }}
                 >
                   {subtitle}
                 </p>
+              )}
+              {/* 이 장면 영상이 있는데 아직 안 열었으면 작게 해금 버튼 — 열리면 배경이 바로 영상으로 바뀐다 */}
+              {replayNeedsUnlock && (
+                <button
+                  type="button"
+                  onPointerDown={stopEvt}
+                  onClick={() => { if (!unlockingVideo) handleUnlockEmotionVideo(displaySprite) }}
+                  className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-pink-500/85 active:bg-pink-500 text-white text-xs font-semibold pointer-events-auto shadow-lg"
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <MaskIcon style={{ width: '1em', height: '1em' }} />
+                  <span>10</span>
+                  <span className="opacity-90">{unlockingVideo ? t('chat.processing') : t('chat.unlockAction')}</span>
+                </button>
               )}
               <div className="flex items-center gap-2 pl-3 pr-1 h-9 rounded-full bg-black/60 border border-pink-400/40 text-white text-xs pointer-events-auto" onPointerDown={stopEvt}>
                 <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse" />
