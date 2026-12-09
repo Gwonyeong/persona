@@ -312,6 +312,7 @@
     "captionsHiddenHint": "Press and hold the screen to see the dialogue",
     "arousedEntry": "Heated scene",
     "replayStart": "Play",
+    "replayImmersive": "Immersive replay",
     "replayStop": "Stop",
     "replayPlaying": "Playing heated scene {{step}}/{{total}}",
     "processing": "Processing",

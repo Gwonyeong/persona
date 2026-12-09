@@ -1703,7 +1703,19 @@ export default function Chat() {
   // 미해금 영상 오버레이 필요 여부 — sprite 이미지는 그대로 두고 그 위에 별도 블러 영상 레이어 + CTA.
   // 다시보기 중엔 해금 바를 띄우지 않는다(해금은 최신 sprite 기준이라 재생 중 장면과 어긋남).
   const bubbleNeedsUnlock = replayIdx == null && hasEmotionVideo && !isCurrentVideoUnlocked
-  const arousedEntries = useMemo(() => new Set(findArousedEntries(messages)), [messages])
+  const arousedEntryList = useMemo(() => findArousedEntries(messages), [messages])
+  const arousedEntries = useMemo(() => new Set(arousedEntryList), [arousedEntryList])
+  // 지금 흥분 모드인지 — 최신 감정 있는 CHARACTER 말풍선 기준. 이때만 액션 행에 몰입(필름) 버튼을 띄우고,
+  // 누르면 가장 최근 진입 지점부터 재생한다.
+  const latestArousedEntry = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i]
+      if (m?.role !== 'CHARACTER' || !m.emotion) continue
+      if (!isArousedEmotion(m.emotion)) return null
+      break
+    }
+    return arousedEntryList.length ? arousedEntryList[arousedEntryList.length - 1] : null
+  }, [messages, arousedEntryList])
 
   const handleUnlockEmotionVideo = async () => {
     if (!latestCharacterSprite?.videoFilePath || unlockingVideo) return
@@ -2112,6 +2124,23 @@ export default function Chat() {
           {/* 액션 버튼 — status panel과 함께 토글 */}
           {showStatusPanel && (
           <div className="flex flex-wrap gap-2 justify-end px-3 pt-2 pointer-events-auto">
+            {latestArousedEntry != null && (
+              <button
+                onClick={() => startReplay(latestArousedEntry)}
+                className="w-11 h-11 rounded-full bg-pink-500/25 hover:bg-pink-500/35 border border-pink-400/60 flex items-center justify-center shadow-lg transition-colors"
+                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                aria-label={t('chat.replayImmersive')}
+                title={t('chat.replayImmersive')}
+              >
+                {/* 영화 필름 */}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M7 3v18" /><path d="M17 3v18" />
+                  <path d="M3 7.5h4" /><path d="M3 12h18" /><path d="M3 16.5h4" />
+                  <path d="M17 7.5h4" /><path d="M17 16.5h4" />
+                </svg>
+              </button>
+            )}
             {situationCards.length > 0 && (
               <button
                 onClick={() => navigate(`/chats/${id}/situations?c=${character.id}`)}
