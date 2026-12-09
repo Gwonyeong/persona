@@ -72,7 +72,6 @@ export default function MaskShop() {
   const [missions, setMissions] = useState(null)
   const [claimingMission, setClaimingMission] = useState(null)
   const [videoReward, setVideoReward] = useState(null)
-  const [dailyChatReward, setDailyChatReward] = useState(null)
   const [checkinClaimed, setCheckinClaimed] = useState(null)
   const [claimingCheckin, setClaimingCheckin] = useState(false)
   const [firstPurchaseEligible, setFirstPurchaseEligible] = useState(false)
@@ -282,7 +281,6 @@ export default function MaskShop() {
     api.get('/masks/balance').then(({ masks }) => setMasks(masks)).catch(() => {})
     api.get('/masks/ad-reward/available').then(({ available, remaining }) => { setAdRewardAvailable(available); setAdRewardRemaining(remaining) }).catch(() => {})
     api.get('/masks/missions').then(({ missions }) => setMissions(missions)).catch(() => {})
-    api.get('/masks/daily-chat-reward/available').then((data) => setDailyChatReward(data)).catch(() => {})
     api.get('/masks/checkin/available').then(({ claimed }) => setCheckinClaimed(claimed)).catch(() => {})
     api.get('/masks/first-purchase-eligible').then(({ eligible }) => setFirstPurchaseEligible(eligible)).catch(() => {})
   }, [token])
@@ -877,55 +875,6 @@ export default function MaskShop() {
                 </div>
               </button>
 
-              {/* 캐릭터와 5회 채팅 데일리 */}
-              <button
-                onClick={async () => {
-                  if (requireLogin()) return
-                  if (!dailyChatReward || dailyChatReward.claimed || dailyChatReward.chatCount < 5) {
-                    if (!dailyChatReward?.claimed && (!dailyChatReward || dailyChatReward.chatCount < 5)) {
-                      navigate('/')
-                    }
-                    return
-                  }
-                  try {
-                    const result = await api.post('/masks/daily-chat-reward')
-                    if (!result.alreadyClaimed) setMasks(result.masks)
-                    setDailyChatReward((prev) => ({ ...prev, claimed: true }))
-                  } catch (e) {
-                    console.error('Daily chat reward error:', e)
-                  }
-                }}
-                disabled={dailyChatReward?.claimed}
-                className={`w-full flex items-center justify-between px-4 py-4 rounded-xl border mb-3 transition-all ${
-                  dailyChatReward?.claimed
-                    ? 'border-gray-700 bg-gray-800/50'
-                    : dailyChatReward?.chatCount >= 5
-                      ? 'border-amber-500/50 bg-amber-500/10'
-                      : 'border-gray-700 bg-gray-800/50'
-                }`}
-                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">💬</span>
-                  <div className="text-left">
-                    <p className="text-sm font-bold text-gray-100">{t('myPage.dailyChat')}</p>
-                    <p className="text-xs text-gray-400">{t('myPage.dailyChatDesc')}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
-                  {dailyChatReward?.claimed ? (
-                    <span className="text-xs text-gray-500">{t('myPage.watchAdClaimed')}</span>
-                  ) : dailyChatReward?.chatCount >= 5 ? (
-                    <>
-                      <MaskIcon className="text-lg" />
-                      <span className="text-sm font-bold text-amber-400">+3</span>
-                    </>
-                  ) : (
-                    <span className="text-xs text-gray-400">{t('myPage.dailyChatProgress', { count: dailyChatReward?.chatCount ?? 0 })}</span>
-                  )}
-                </div>
-              </button>
-
               {adMobReady && (
                 <button
                   onClick={async () => {
@@ -971,7 +920,7 @@ export default function MaskShop() {
                     {adRewardAvailable && (
                       <>
                         <MaskIcon className="text-lg" />
-                        <span className="text-sm font-bold text-amber-400">+5</span>
+                        <span className="text-sm font-bold text-amber-400">+3</span>
                       </>
                     )}
                     {!adRewardAvailable && <span className="text-xs text-gray-500">{t('myPage.watchAdLimit')}</span>}
