@@ -1117,6 +1117,8 @@ export default function Chat() {
       if (snapshot[i]?.role === 'CHARACTER' || snapshot[i]?.role === 'NARRATION') steps.push(i)
     }
     if (steps.length === 0) return
+    setCaptionPeek(false)
+    setShowCaptionsHint(true) // 몰입 화면 진입 안내 — "길게 누르면 대사"
     let k = 0
     const next = () => {
       if (replayTokenRef.current !== token) return
@@ -2265,22 +2267,73 @@ export default function Chat() {
           onContextMenu={(e) => e.preventDefault()}
         />
       )}
-      {replayIdx != null && replayProgress && (
-        <div className="absolute left-0 right-0 z-[26] flex justify-center pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}>
-          <div className="flex items-center gap-2 pl-3 pr-1 h-9 rounded-full bg-black/75 border border-pink-400/40 text-white text-xs pointer-events-auto shadow-lg">
-            <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse" />
-            <span>{t('chat.replayPlaying', { step: replayProgress.step, total: replayProgress.total })}</span>
+      {/* 흥분 장면 다시보기 = 몰입 모드. 대화방 UI(헤더·패널·말풍선·입력창)를 전부 덮고 그 시점 sprite(해금 영상 우선)만
+          화면 가득. sprite 표시 방식(FULL/BUBBLE/BACKGROUND)과 무관하게 같은 화면. 길게 누르는 동안만 현재 대사를 보여준다. */}
+      {replayIdx != null && replayProgress && (() => {
+        const cur = messages[replayIdx]
+        const stopEvt = (e) => e.stopPropagation()
+        return (
+          <div
+            className="absolute inset-0 z-[45] bg-black overflow-hidden"
+            style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', WebkitTapHighlightColor: 'transparent' }}
+            onPointerDown={startCaptionPeek}
+            onPointerUp={endCaptionPeek}
+            onPointerCancel={endCaptionPeek}
+            onPointerLeave={endCaptionPeek}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            {spriteBackgroundImage && (
+              <CrossfadeMedia
+                src={spriteBackgroundImage}
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                style={{ filter: 'blur(2px)' }}
+              />
+            )}
+            {activeSpriteUrl && (
+              <CrossfadeMedia
+                src={activeSpriteUrl}
+                variant="sprite"
+                className="absolute inset-0 w-full h-full object-cover object-top pointer-events-none"
+              />
+            )}
             <button
               type="button"
+              onPointerDown={stopEvt}
               onClick={stopReplay}
-              className="h-7 px-3 rounded-full bg-white/15 active:bg-white/25 text-white text-xs font-semibold"
-              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              className="absolute right-3 w-9 h-9 rounded-full bg-black/40 flex items-center justify-center text-white/80 active:bg-black/60"
+              style={{ top: 'calc(env(safe-area-inset-top) + 10px)', outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              aria-label={t('chat.replayStop')}
             >
-              {t('chat.replayStop')}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
             </button>
+            {captionPeek && cur?.content && (
+              <div className="absolute left-0 right-0 px-4 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}>
+                <div className={`rounded-2xl bg-black/70 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${cur.role === 'NARRATION' ? 'text-gray-300 italic' : 'text-white'}`}>
+                  {cur.role === 'CHARACTER' && <p className="text-xs text-pink-200/90 font-semibold mb-1">{character.name}</p>}
+                  {cur.content}
+                </div>
+              </div>
+            )}
+            <div className="absolute left-0 right-0 flex flex-col items-center gap-2 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}>
+              {showCaptionsHint && !captionPeek && (
+                <span className="px-3 py-1.5 rounded-full bg-black/60 text-white/90 text-xs animate-fade-in">{t('chat.captionsHiddenHint')}</span>
+              )}
+              <div className="flex items-center gap-2 pl-3 pr-1 h-9 rounded-full bg-black/60 border border-pink-400/40 text-white text-xs pointer-events-auto" onPointerDown={stopEvt}>
+                <span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse" />
+                <span>{t('chat.replayPlaying', { step: replayProgress.step, total: replayProgress.total })}</span>
+                <button
+                  type="button"
+                  onClick={stopReplay}
+                  className="h-7 px-3 rounded-full bg-white/15 active:bg-white/25 text-white text-xs font-semibold"
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  {t('chat.replayStop')}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
       {spriteMode === 'FULL' && captionsHidden && showCaptionsHint && replayIdx == null && (
         <div className="absolute left-0 right-0 z-[25] flex justify-center pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }}>
           <span className="px-3 py-1.5 rounded-full bg-black/70 text-white text-xs animate-fade-in">{t('chat.captionsHiddenHint')}</span>
