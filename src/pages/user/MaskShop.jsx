@@ -869,7 +869,7 @@ export default function MaskShop() {
                   ) : (
                     <>
                       <MaskIcon className="text-lg" />
-                      <span className="text-sm font-bold text-amber-400">+3</span>
+                      <span className="text-sm font-bold text-amber-400">+2</span>
                     </>
                   )}
                 </div>
