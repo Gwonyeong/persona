@@ -505,20 +505,22 @@ const AROUSED_STAGE_ORDER = [
   'AROUSED_TEASE', 'AROUSED_TOPLESS', 'AROUSED_NUDE', 'AROUSED_FOREPLAY',
   'AROUSED_INSERT', 'AROUSED_INSERT_ALT', 'AROUSED_CLIMAX', 'AROUSED_AFTERGLOW',
 ]
-// 흥분 장면 다시보기 — 일반 → AROUSED_* 로 넘어간 CHARACTER 말풍선의 인덱스들.
-// 연속한 CHARACTER 말풍선 사이에서만 비교(유저·나레이션 말풍선은 건너뜀). 흥분이 풀렸다가 다시 들어가면 그 지점도 잡는다.
+// 흥분 장면 다시보기 — 장면 = 일반 → AROUSED_* 로 넘어간 CHARACTER 말풍선(start)부터, 감정이 다시 일반으로
+// 돌아온 CHARACTER 말풍선 직전(end, exclusive)까지. 감정 없는 이어지는 말풍선은 직전 장면에 속한다.
+// 유저·나레이션 말풍선은 비교에서 건너뜀. 끝나지 않은 장면은 end = messages.length.
 const isArousedEmotion = (e) => typeof e === 'string' && e.startsWith('AROUSED_')
-function findArousedEntries(messages) {
-  const entries = []
-  let prevAroused = false
+function findArousedScenes(messages) {
+  const scenes = []
+  let cur = null
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i]
     if (m?.role !== 'CHARACTER' || !m.emotion) continue
     const aroused = isArousedEmotion(m.emotion)
-    if (aroused && !prevAroused) entries.push(i)
-    prevAroused = aroused
+    if (aroused && !cur) cur = { start: i }
+    else if (!aroused && cur) { scenes.push({ ...cur, end: i }); cur = null }
   }
-  return entries
+  if (cur) scenes.push({ ...cur, end: messages.length })
+  return scenes
 }
 // 음성 끝난 뒤 다음 말풍선까지 공백, 음성 없는 말풍선은 글자 수 비례(읽는 시간) 대기
 const REPLAY_GAP_MS = 600
@@ -1105,16 +1107,17 @@ export default function Chat() {
     playFromQueue()
   }, [stopAllPlayback, playFromQueue, stopReplay])
 
-  const startReplay = useCallback((fromIdx) => {
+  const startReplay = useCallback((fromIdx, toIdx) => {
     stopReplay()
     stopAllPlayback()
     setPlayingAudioIdx(null)
     const token = replayTokenRef.current
-    // 대상: 시작 지점부터 끝까지의 CHARACTER 말풍선만 (유저·나레이션·이미지·선물은 건너뜀 — 나레이션은 sprite 를
+    // 대상: 장면 [fromIdx, toIdx) 안의 CHARACTER 말풍선만 (유저·나레이션·이미지·선물은 건너뜀 — 나레이션은 sprite 를
     // 바꾸지 않고 음성도 없어 몰입 화면에선 빈 화면 대기만 된다). 시작 시점 스냅샷.
     const snapshot = messages
     const steps = []
-    for (let i = fromIdx; i < snapshot.length; i++) {
+    const end = Math.min(toIdx ?? snapshot.length, snapshot.length) // 장면 끝(exclusive)
+    for (let i = fromIdx; i < end; i++) {
       if (snapshot[i]?.role === 'CHARACTER') steps.push(i)
     }
     if (steps.length === 0) return
@@ -1706,19 +1709,12 @@ export default function Chat() {
   const bubbleNeedsUnlock = replayIdx == null && hasEmotionVideo && !isCurrentVideoUnlocked
   // 재생 중 장면의 영상 미해금 여부 — 몰입 화면 하단의 작은 해금 버튼용
   const replayNeedsUnlock = replayIdx != null && hasEmotionVideo && !isCurrentVideoUnlocked
-  const arousedEntryList = useMemo(() => findArousedEntries(messages), [messages])
-  const arousedEntries = useMemo(() => new Set(arousedEntryList), [arousedEntryList])
-  // 지금 흥분 모드인지 — 최신 감정 있는 CHARACTER 말풍선 기준. 이때만 액션 행에 몰입(필름) 버튼을 띄우고,
-  // 누르면 가장 최근 진입 지점부터 재생한다.
-  const latestArousedEntry = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i]
-      if (m?.role !== 'CHARACTER' || !m.emotion) continue
-      if (!isArousedEmotion(m.emotion)) return null
-      break
-    }
-    return arousedEntryList.length ? arousedEntryList[arousedEntryList.length - 1] : null
-  }, [messages, arousedEntryList])
+  const arousedScenes = useMemo(() => findArousedScenes(messages), [messages])
+  const arousedSceneByStart = useMemo(() => new Map(arousedScenes.map((sc, n) => [sc.start, { ...sc, n: n + 1 }])), [arousedScenes])
+  // 지금 흥분 모드인지 — 마지막 장면이 아직 안 끝났으면(end = messages.length). 이때만 액션 행에 필름 버튼.
+  const inArousedMode = arousedScenes.length > 0 && arousedScenes[arousedScenes.length - 1].end === messages.length
+  const [showScenePicker, setShowScenePicker] = useState(false)
+  const playScene = (sc) => { setShowScenePicker(false); startReplay(sc.start, sc.end) }
 
   // target 미지정 = 최신 sprite. 흥분 장면 재생 중엔 그 장면의 sprite 를 넘긴다.
   const handleUnlockEmotionVideo = async (target = latestCharacterSprite) => {
@@ -2128,9 +2124,9 @@ export default function Chat() {
           {/* 액션 버튼 — status panel과 함께 토글 */}
           {showStatusPanel && (
           <div className="flex flex-wrap gap-2 justify-end px-3 pt-2 pointer-events-auto">
-            {latestArousedEntry != null && (
+            {inArousedMode && (
               <button
-                onClick={() => startReplay(latestArousedEntry)}
+                onClick={() => (arousedScenes.length > 1 ? setShowScenePicker(true) : playScene(arousedScenes[0]))}
                 className="w-11 h-11 rounded-full bg-pink-500/25 hover:bg-pink-500/35 border border-pink-400/60 flex items-center justify-center shadow-lg transition-colors"
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                 aria-label={t('chat.replayImmersive')}
@@ -2464,11 +2460,11 @@ export default function Chat() {
           const MessageComponent = spriteMode === 'FULL' ? MessageLine : MessageBubble
           return (
             <Fragment key={msg.id || idx}>
-              {arousedEntries.has(idx) && (
+              {arousedSceneByStart.has(idx) && (
                 <div className="flex justify-center py-1.5">
                   <button
                     type="button"
-                    onClick={() => (replayIdx != null ? stopReplay() : startReplay(idx))}
+                    onClick={() => (replayIdx != null ? stopReplay() : playScene(arousedSceneByStart.get(idx)))}
                     className="flex items-center gap-1.5 pl-2.5 pr-3 h-7 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-100 text-[11px] font-semibold active:bg-pink-500/35"
                     style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                   >
@@ -2477,7 +2473,7 @@ export default function Chat() {
                     ) : (
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
                     )}
-                    <span>{t('chat.arousedEntry')}</span>
+                    <span>{arousedScenes.length > 1 ? t('chat.arousedSceneN', { n: arousedSceneByStart.get(idx).n }) : t('chat.arousedEntry')}</span>
                     <span className="text-pink-300/80">·</span>
                     <span>{replayIdx != null ? t('chat.replayStop') : t('chat.replayStart')}</span>
                   </button>
@@ -2704,6 +2700,48 @@ export default function Chat() {
           </div>
         </div>
       </div>
+      {/* 흥분 장면 고르기 — 필름 버튼에서 장면이 2개 이상일 때. 최신 장면이 위. */}
+      {showScenePicker && (
+        <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => setShowScenePicker(false)}>
+          <div className="w-full max-w-lg bg-gray-900 border-t border-gray-700 rounded-t-2xl p-5 animate-slide-up" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-center mb-3">
+              <div className="w-10 h-1 bg-gray-700 rounded-full" />
+            </div>
+            <p className="text-white font-semibold text-center mb-4">{t('chat.scenePickerTitle')}</p>
+            <div className="flex flex-col gap-2 max-h-[55vh] overflow-auto">
+              {arousedScenes.map((sc, n) => ({ sc, n: n + 1 })).reverse().map(({ sc, n }) => {
+                const lines = []
+                for (let i = sc.start; i < sc.end; i++) if (messages[i]?.role === 'CHARACTER') lines.push(messages[i])
+                const preview = lines.map((m) => String(m.content || '').replace(/《[^》]*》/g, ' ').replace(/\s+/g, ' ').trim()).find(Boolean) || ''
+                const thumb = resolveSpriteAt(sc.start)?.filePath
+                const ongoing = sc.end === messages.length
+                return (
+                  <button
+                    key={sc.start}
+                    type="button"
+                    onClick={() => playScene(sc)}
+                    className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-800/80 border border-gray-700/60 active:bg-gray-700/80 text-left"
+                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                  >
+                    <div className="w-11 h-14 rounded-lg overflow-hidden bg-gray-700 flex-shrink-0">
+                      {thumb && <img src={thumb} alt="" className="w-full h-full object-cover object-top" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-white font-semibold">
+                        {t('chat.arousedSceneN', { n })}
+                        {ongoing && <span className="ml-1.5 text-[10px] text-pink-300 font-medium">{t('chat.sceneOngoing')}</span>}
+                      </p>
+                      <p className="text-xs text-gray-400 truncate">{preview}</p>
+                      <p className="text-[10px] text-gray-500 mt-0.5">{t('chat.sceneLineCount', { count: lines.length })}</p>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-pink-300 flex-shrink-0"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       {showModelSheet && (
         <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => setShowModelSheet(false)}>
           <div className="w-full max-w-lg bg-gray-900 border-t border-gray-700 rounded-t-2xl p-5 animate-slide-up" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
