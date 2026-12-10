@@ -47,7 +47,9 @@
     "styleTicketDesc": "상점 의상 하나를 골라 받아요",
     "styleTicketHint": "상점에서 원하는 의상을 고르고 구매권으로 받으면 영상까지 한 번에 열려요.",
     "goShopStyles": "의상 고르러 가기",
-    "goCharacter": "캐릭터 보러 가기"
+    "goCharacter": "캐릭터 보러 가기",
+    "loginPrompt": "로그인하고 사용·구매 패스의 진행도와 보상을 확인하세요.",
+    "loadFailed": "패스 보상을 불러오지 못했어요. 다시 시도해 주세요."
   },
   "gacha": {
     "pageTitle": "가챠 — 페소나",
@@ -173,7 +175,40 @@
       "follow": "팔로우"
     },
     "newOutfits": "새로운 의상",
-    "noOutfits": "곧 새로운 의상이 출시돼요!"
+    "noOutfits": "곧 새로운 의상이 출시돼요!",
+    "discovery": {
+      "browse": "콘텐츠 둘러보기",
+      "tabs": {
+        "characters": "캐릭터",
+        "stories": "스토리"
+      },
+      "relationships": "관계별 탐색",
+      "filters": {
+        "all": "전체",
+        "neighbor": "이웃",
+        "work": "직장",
+        "stranger": "우연한 만남"
+      },
+      "shelves": {
+        "neighbors": "가까워지고 싶은 이웃",
+        "work": "퇴근 후, 다른 이야기",
+        "strangers": "우연히 마주친 인연",
+        "other": "다른 매력적인 페소나들"
+      },
+      "heroTitle": "문 너머에서\n시작되는 이야기",
+      "heroAction": "이웃 페소나 만나보기",
+      "searchResults": "“{{query}}” 검색 결과 {{count}}명",
+      "noResults": "검색 결과가 없어요. 다른 이름이나 키워드로 찾아보세요.",
+      "loading": "페소나를 불러오고 있어요…",
+      "loadError": "목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "retry": "다시 시도",
+      "noPortrait": "사진 준비 중",
+      "clearSearch": "검색어 지우기",
+      "safety": "세이프티 모드",
+      "gacha": "가챠",
+      "maskShop": "마스크 상점",
+      "shortcuts": "자주 쓰는 기능"
+    }
   },
   "chatList": {
     "title": "메시지 - Pesona",
@@ -1144,7 +1179,8 @@
     "styleVideoCount": "영상 {{count}}개",
     "videoRewardTitle": "🎉 표정영상을 받았어요!",
     "videoRewardDesc": "성인인증 보상으로 랜덤 표정영상이 해금됐어요.",
-    "videoRewardView": "보러가기"
+    "videoRewardView": "보러가기",
+    "tabPass": "패스"
   },
   "groupChatList": {
     "title": "컨셉 채팅 - Pesona",

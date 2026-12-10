@@ -84,7 +84,7 @@ export default function CharacterCollection() {
       // 성인 전용 의상은 미인증 시 인증 페이지로
       if (o.adultOnly && !user?.adultVerified) { navigate('/adult-verify'); return }
       setBuyStyle(o)
-    } else if (o.unlockMode === 'PASS') navigate('/mask-pass?kind=purchase')
+    } else if (o.unlockMode === 'PASS') navigate('/mask-shop?tab=pass&kind=purchase')
     else setShowGachaHint(true)
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation, Trans } from 'react-i18next'
@@ -13,6 +13,8 @@ import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
+import MaskPass from './MaskPass'
+import { MASK_SHOP_TABS, maskShopTab, maskShopTabParams } from '../../lib/maskShopNavigation'
 import {
   isNativeApp,
   isPortOneConfigured,
@@ -29,8 +31,16 @@ export default function MaskShop() {
   // 의상 구매권 잔량 (구매 패스 보상) — 있으면 의상 상세에 '구매권으로 받기'가 뜬다
   const styleTickets = user?.styleTickets ?? 0
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const initialTab = ['subscription', 'shop', 'free', 'styles'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'shop'
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = maskShopTab(searchParams.get('tab'))
+  const tabRefs = useRef({})
+  const paymentImpUid = searchParams.get('imp_uid')
+  const paymentMerchantUid = searchParams.get('merchant_uid')
+  const paymentProductId = searchParams.get('productId')
+
+  function setActiveTab(tab) {
+    setSearchParams((current) => maskShopTabParams(current, tab))
+  }
 
   const PACKAGES = [
     { amount: 30, price: t('pricing.masks30'), originalPrice: t('pricing.masks30Original'), discount: '50%', label: t('masks.pkg30'), productId: 'masks_30' },
@@ -40,7 +50,7 @@ export default function MaskShop() {
 
   const currentTier = subscription?.tier || 'FREE'
 
-  const [activeTab, setActiveTab] = useState(initialTab)
+  const [unclaimedPassCount, setUnclaimedPassCount] = useState(0)
   const [selectedPkg, setSelectedPkg] = useState(1)
   const [purchasing, setPurchasing] = useState(false)
   const [purchaseError, setPurchaseError] = useState('')
@@ -90,6 +100,28 @@ export default function MaskShop() {
   }, [])
 
   useEffect(() => {
+    tabRefs.current[activeTab]?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeTab])
+
+  // 배지 소유자는 하나 — 패스 탭(MaskPass)이 보고한 값이 있으면 그게 최신이므로, 그 뒤 도착한 초기 스냅샷은 버린다
+  const passBadgeEpochRef = useRef(0)
+  const handleUnclaimedChange = useCallback((count) => {
+    passBadgeEpochRef.current += 1
+    setUnclaimedPassCount(count)
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    setUnclaimedPassCount(0)
+    const epoch = passBadgeEpochRef.current
+    if (token) api.get('/mask-pass?minimal=true')
+      .then(({ unclaimedEligibleCount }) => {
+        if (!cancelled && passBadgeEpochRef.current === epoch) setUnclaimedPassCount(unclaimedEligibleCount || 0)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [token])
+
+  useEffect(() => {
     if (!toast) return
     const id = setTimeout(() => setToast(null), 2400)
     return () => clearTimeout(id)
@@ -117,16 +149,17 @@ export default function MaskShop() {
       })
       .catch(() => {})
 
-    const impUid = searchParams.get('imp_uid')
-    const merchantUid = searchParams.get('merchant_uid')
-    const productId = searchParams.get('productId')
+    const impUid = paymentImpUid
+    const merchantUid = paymentMerchantUid
+    const productId = paymentProductId
     if (!impUid || !merchantUid || !productId) return
 
     api
       .post('/payments/complete', { impUid, merchantUid, productId })
       .then(applyPgPurchaseResult)
       .catch((err) => setPurchaseError(err?.data?.error || t('myPage.purchaseFailed')))
-  }, [token, searchParams])
+  // Tab/track changes must not replay payment completion when callback params remain.
+  }, [token, paymentImpUid, paymentMerchantUid, paymentProductId])
 
   useEffect(() => {
     const native = isNativeBillingAvailable()
@@ -278,7 +311,9 @@ export default function MaskShop() {
 
   useEffect(() => {
     if (!token) return
-    api.get('/masks/balance').then(({ masks }) => setMasks(masks)).catch(() => {})
+    // 패스 탭 수령 POST 가 먼저 끝나면 이 스냅샷은 낡은 값 — 세대가 바뀌었으면 버린다
+    const masksVersion = useStore.getState().masksVersion
+    api.get('/masks/balance').then(({ masks }) => useStore.getState().setMasksIfFresh(masks, masksVersion)).catch(() => {})
     api.get('/masks/ad-reward/available').then(({ available, remaining }) => { setAdRewardAvailable(available); setAdRewardRemaining(remaining) }).catch(() => {})
     api.get('/masks/missions').then(({ missions }) => setMissions(missions)).catch(() => {})
     api.get('/masks/checkin/available').then(({ claimed }) => setCheckinClaimed(claimed)).catch(() => {})
@@ -526,6 +561,8 @@ export default function MaskShop() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <button
+            type="button"
+            aria-label={t('common.back')}
             onClick={() => navigate(-1)}
             className="w-8 h-8 flex items-center justify-center text-gray-400"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
@@ -543,12 +580,15 @@ export default function MaskShop() {
       </div>
 
       {/* 메인 탭 */}
-      <div className="flex gap-1 mb-4 bg-gray-800 rounded-lg p-1">
-        {['subscription', 'shop', 'styles', 'free'].map((tab) => (
+      <div className="flex gap-1 mb-4 bg-gray-800 rounded-lg p-1 overflow-x-auto" role="group" aria-label={t('maskShop.heading')}>
+        {MASK_SHOP_TABS.map((tab) => (
           <button
             key={tab}
+            ref={(element) => { tabRefs.current[tab] = element }}
+            type="button"
+            aria-pressed={activeTab === tab}
             onClick={() => setActiveTab(tab)}
-            className={`relative flex-1 py-2.5 text-sm font-medium rounded-md transition-colors ${
+            className={`relative flex-1 flex-shrink-0 min-w-max min-h-11 px-3 py-2.5 text-sm font-medium rounded-md transition-colors ${
               activeTab === tab
                 ? 'bg-gray-700 text-white'
                 : 'text-gray-400'
@@ -556,9 +596,12 @@ export default function MaskShop() {
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
             {t(`maskShop.tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`)}
+            {tab === 'pass' && unclaimedPassCount > 0 && <span className="ml-1.5 inline-block min-w-4 rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{unclaimedPassCount}</span>}
           </button>
         ))}
       </div>
+
+      {activeTab === 'pass' && <MaskPass embedded onUnclaimedChange={handleUnclaimedChange} />}
 
       {/* 구독 탭 */}
       {activeTab === 'subscription' && (

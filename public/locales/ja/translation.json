@@ -47,7 +47,9 @@
     "styleTicketDesc": "ショップの衣装をひとつ選んで受け取れます",
     "styleTicketHint": "ショップで好きな衣装を選んでチケットで受け取ると、動画までまとめて解放されます。",
     "goShopStyles": "衣装を選びに行く",
-    "goCharacter": "キャラクターを見る"
+    "goCharacter": "キャラクターを見る",
+    "loginPrompt": "ログインして使用・購入パスの進捗と報酬を確認しましょう。",
+    "loadFailed": "パスの報酬を読み込めませんでした。もう一度お試しください。"
   },
   "gacha": {
     "pageTitle": "ガチャ — Pesona",
@@ -173,7 +175,40 @@
       "follow": "フォロー中"
     },
     "newOutfits": "新しい衣装",
-    "noOutfits": "まもなく新しい衣装が登場します！"
+    "noOutfits": "まもなく新しい衣装が登場します！",
+    "discovery": {
+      "browse": "コンテンツを見る",
+      "tabs": {
+        "characters": "キャラクター",
+        "stories": "ストーリー"
+      },
+      "relationships": "関係から探す",
+      "filters": {
+        "all": "すべて",
+        "neighbor": "ご近所",
+        "work": "職場",
+        "stranger": "偶然の出会い"
+      },
+      "shelves": {
+        "neighbors": "もっと知りたいご近所さん",
+        "work": "仕事帰りの、別の物語",
+        "strangers": "偶然から始まる出会い",
+        "other": "ほかのペソナに出会う"
+      },
+      "heroTitle": "ドアの向こうで\n始まる物語",
+      "heroAction": "ご近所のペソナに会う",
+      "searchResults": "「{{query}}」の検索結果：{{count}}人",
+      "noResults": "見つかりませんでした。別の名前やキーワードで検索してください。",
+      "loading": "ペソナを読み込み中…",
+      "loadError": "一覧を読み込めませんでした。もう一度お試しください。",
+      "retry": "再試行",
+      "noPortrait": "写真を準備中",
+      "clearSearch": "検索をクリア",
+      "safety": "セーフティモード",
+      "gacha": "ガチャ",
+      "maskShop": "マスクショップ",
+      "shortcuts": "よく使う機能"
+    }
   },
   "chatList": {
     "title": "メッセージ - Pesona",
@@ -1144,7 +1179,8 @@
     "styleVideoCount": "動画{{count}}本",
     "videoRewardTitle": "🎉 表情動画をもらいました！",
     "videoRewardDesc": "成人認証の特典としてランダム表情動画が解放されました。",
-    "videoRewardView": "見に行く"
+    "videoRewardView": "見に行く",
+    "tabPass": "パス"
   },
   "groupChatList": {
     "title": "コンセプトチャット - Pesona",

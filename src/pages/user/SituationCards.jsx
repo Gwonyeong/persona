@@ -10,7 +10,7 @@ const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 // 잠긴 특별 상황극의 의상 바로가기 — 상점 / 마스크 패스(패스 전용 의상은 구매 패스 보상) / 가챠
 function styleShortcutPath(unlockMode) {
   if (unlockMode === 'SHOP') return '/mask-shop?tab=styles'
-  if (unlockMode === 'PASS') return '/mask-pass?kind=purchase'
+  if (unlockMode === 'PASS') return '/mask-shop?tab=pass&kind=purchase'
   return '/gacha'
 }
 

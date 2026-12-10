@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 import MaskIcon from '../../components/MaskIcon'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
+import { maskPassShopUrl } from '../../lib/maskShopNavigation'
+import { goToLogin } from '../../lib/auth'
 
 const REWARD_LABEL_KEY = {
   MASK: 'maskPass.rewardMask',
@@ -264,24 +267,58 @@ function TierCard({ tier, onClaim, claiming, onConditionClick }) {
   )
 }
 
+const FOCUSABLE = 'button:not([disabled]), [href], audio[controls], video[controls], [tabindex]:not([tabindex="-1"])'
+
 function ClaimResultModal({ grant, onClose }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const dialogRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  const open = !!grant
+
+  // 표준 dialog 패턴 — 열리면 대화상자로 포커스, Tab 은 안에서만 순환, Esc 로 닫기, 닫히면 연 버튼으로 복원
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement
+    dialogRef.current?.focus()
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); onCloseRef.current(); return }
+      if (e.key !== 'Tab' || !dialogRef.current) return
+      const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)]
+      if (!items.length) { e.preventDefault(); return }
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus()
+    }
+  }, [open])
+
   if (!grant) return null
   const { type, payload } = grant
   const characterName = payload?.preview?.character?.name
   const title = characterName
     ? t('maskPass.claimResultTitleNamed', { name: characterName })
     : t('maskPass.claimResultTitle')
-  return (
-    <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-50 px-4" onClick={onClose}>
+  return createPortal(
+    <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-[70] px-4" onClick={onClose}>
       <div
-        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mask-pass-claim-title"
+        tabIndex={-1}
+        className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm max-h-[85vh] overflow-y-auto focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-indigo-400"
         onClick={(e) => e.stopPropagation()}
         style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
       >
         <p className="text-center text-xs text-amber-400 tracking-wider mb-1">PASS REWARD</p>
-        <h3 className="text-center text-lg font-bold text-gray-100 mb-4">{title}</h3>
+        <h3 id="mask-pass-claim-title" className="text-center text-lg font-bold text-gray-100 mb-4">{title}</h3>
 
         <div className="flex justify-center mb-5">
           {type === 'MASK' && (
@@ -396,7 +433,8 @@ function ClaimResultModal({ grant, onClose }) {
           {t('common.confirm')}
         </button>
       </div>
-    </div>
+    </div>,
+    document.querySelector('.user-layout') || document.getElementById('root'),
   )
 }
 
@@ -409,55 +447,78 @@ function kindFromParam(raw) {
   return KINDS.includes(k) ? k : 'SPEND'
 }
 
-export default function MaskPass() {
-  const { t } = useTranslation()
+export function MaskPassRedirect() {
+  const location = useLocation()
+  return <Navigate to={`${maskPassShopUrl(location.search)}${location.hash}`} replace />
+}
+
+export default function MaskPass({ embedded = false, onUnclaimedChange }) {
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const kind = kindFromParam(searchParams.get('kind'))
   const kindRef = useRef(kind)
   kindRef.current = kind
-  const { setMasks, setStyleTickets } = useStore()
+  const { token, setMasks, setStyleTickets } = useStore()
+  const requestRef = useRef(0)
   const [data, setData] = useState(null)
   const [unclaimedByKind, setUnclaimedByKind] = useState({ SPEND: 0, PURCHASE: 0 })
   const [loading, setLoading] = useState(true)
   const [claimingId, setClaimingId] = useState(null)
   const [grant, setGrant] = useState(null)
+  const [loadError, setLoadError] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   function setKind(next) {
     if (next === kind) return
-    setSearchParams(next === 'SPEND' ? {} : { kind: next.toLowerCase() }, { replace: true })
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current)
+      if (embedded) params.set('tab', 'pass')
+      if (next === 'SPEND') params.delete('kind')
+      else params.set('kind', next.toLowerCase())
+      return params
+    }, { replace: true })
   }
 
   // 활성 트랙 전체 + 탭 뱃지용 트랙별 미수령 수를 함께 읽는다.
   // 탭을 빠르게 바꾸면 이전 트랙 응답이 늦게 도착할 수 있어, 현재 탭과 다른 응답은 버린다.
-  async function load(activeKind = kind) {
+  const load = useCallback(async (activeKind) => {
+    const requestId = ++requestRef.current
     try {
       const [result, minimal] = await Promise.all([
         api.get(`/mask-pass?kind=${activeKind}`),
         api.get('/mask-pass?minimal=true').catch(() => null),
       ])
-      if (activeKind !== kindRef.current) return
+      if (requestId !== requestRef.current || activeKind !== kindRef.current) return
       setData(result)
+      setLoadError(false)
       if (minimal?.unclaimedByKind) setUnclaimedByKind(minimal.unclaimedByKind)
+      if (minimal) onUnclaimedChange?.(minimal.unclaimedEligibleCount || 0)
     } catch (e) {
-      console.error(e)
+      if (requestId === requestRef.current) setLoadError(true)
     } finally {
-      if (activeKind === kindRef.current) setLoading(false)
+      if (requestId === requestRef.current && activeKind === kindRef.current) setLoading(false)
     }
-  }
+  }, [onUnclaimedChange])
 
   useEffect(() => {
-    setLoading(true)
     setData(null)
+    setGrant(null)
+    setUnclaimedByKind({ SPEND: 0, PURCHASE: 0 })
+    setLoadError(false)
+    setLoading(!!token)
+    if (!token) return
     load(kind)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind])
+    return () => { requestRef.current += 1 }
+  }, [kind, token, i18n.language, load, retry])
 
   async function handleClaim(tier) {
+    if (!token) return goToLogin(navigate)
     if (claimingId) return
     setClaimingId(tier.id)
     try {
       const result = await api.post(`/mask-pass/${tier.id}/claim`)
+      if (useStore.getState().token !== token) return
       // 마스크 보상이면 useStore에도 반영
       if (result.grant?.newMasksBalance !== undefined) {
         setMasks(result.grant.newMasksBalance)
@@ -472,7 +533,7 @@ export default function MaskPass() {
         payload: { ...(result.grant.payload || {}), preview: tier.rewardPayload?.preview },
       }
       setGrant(grantToShow)
-      await load()
+      await load(kindRef.current)
     } catch (e) {
       console.error(e)
       const code = e.data?.error
@@ -496,6 +557,14 @@ export default function MaskPass() {
     }
   }
 
+  if (!token) return (
+    <section className="rounded-xl border border-gray-800 bg-gray-900 px-5 py-8 text-center">
+      <h2 className="mb-2 text-base font-bold text-white">{t('maskPass.title')}</h2>
+      <p className="mb-5 text-sm text-gray-400">{t('maskPass.loginPrompt')}</p>
+      <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-indigo-400 min-h-11 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white" onClick={() => goToLogin(navigate)}>{t('common.login')}</button>
+    </section>
+  )
+
   const maxThreshold = data?.tiers?.length ? data.tiers[data.tiers.length - 1].threshold : 1000
   const progressValue = data?.progress ?? data?.lifetimeMasksSpent ?? 0
   const progress = data ? Math.min(100, (progressValue / maxThreshold) * 100) : 0
@@ -503,10 +572,10 @@ export default function MaskPass() {
 
   return (
     <div className="relative min-h-full bg-gray-950 text-gray-100 pb-12">
-      <Helmet><title>{t('maskPass.title')}</title></Helmet>
+      {!embedded && <Helmet><title>{t('maskPass.title')}</title></Helmet>}
 
       {/* 헤더 */}
-      <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-gray-950/95 backdrop-blur border-b border-gray-800">
+      {!embedded && <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-gray-950/95 backdrop-blur border-b border-gray-800">
         <button
           onClick={() => navigate(-1)}
           className="-ml-2 p-2 text-gray-300"
@@ -517,19 +586,21 @@ export default function MaskPass() {
           </svg>
         </button>
         <h1 className="text-base font-bold">{t('maskPass.title')}</h1>
-      </div>
+      </div>}
 
       {/* 트랙 탭: 사용 패스 / 구매 패스 */}
-      <div className="px-4 pt-3">
-        <div className="flex p-1 bg-gray-900 border border-gray-800 rounded-xl">
+      <div className={embedded ? 'pt-1' : 'px-4 pt-3'}>
+        <div className="flex p-1 bg-gray-900 border border-gray-800 rounded-xl" role="group" aria-label={t('maskPass.title')}>
           {KINDS.map((k) => {
             const active = k === kind
             const badge = unclaimedByKind[k] || 0
             return (
               <button
                 key={k}
+                type="button"
+                aria-pressed={active}
                 onClick={() => setKind(k)}
-                className={`relative flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${
+                className={`relative flex-1 min-h-11 py-2 text-sm font-bold rounded-lg transition-colors ${
                   active ? 'bg-amber-500 text-gray-950' : 'text-gray-400 hover:text-gray-200'
                 }`}
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
@@ -551,7 +622,7 @@ export default function MaskPass() {
       </div>
 
       {/* 진행도 */}
-      <div className="px-4 pt-3 pb-2">
+      <div className={embedded ? 'pt-3 pb-2' : 'px-4 pt-3 pb-2'}>
         <div className="bg-gradient-to-br from-amber-950/30 to-gray-900 border border-amber-700/30 rounded-xl p-4">
           <div className="flex items-center justify-between mb-2">
             <div>
@@ -594,8 +665,9 @@ export default function MaskPass() {
       </div>
 
       {/* 티어 목록 */}
-      <div className="px-4 mt-3 space-y-2">
+      <div className={`${embedded ? '' : 'px-4 '}mt-3 space-y-2`}>
         {loading && <p className="text-center text-sm text-gray-500 py-8">{t('common.loading')}</p>}
+        {!loading && loadError && <div className="py-8 text-center"><p className="mb-3 text-sm text-red-300">{t('maskPass.loadFailed')}</p><button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-indigo-400 min-h-11 rounded-lg bg-gray-800 px-5 text-sm text-white" onClick={() => setRetry((value) => value + 1)}>{t('home.discovery.retry')}</button></div>}
         {!loading && data?.tiers?.length === 0 && (
           <p className="text-center text-sm text-gray-500 py-8">{t('maskPass.noRewards')}</p>
         )}

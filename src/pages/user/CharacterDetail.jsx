@@ -788,7 +788,7 @@ export default function CharacterDetail() {
               <span className="text-lg">👗</span>
               <div className="flex-1 min-w-0 text-xs text-gray-200 leading-relaxed">{t('passLock.styleLocked')}</div>
               <button
-                onClick={() => navigate('/mask-pass?kind=purchase')}
+                onClick={() => navigate('/mask-shop?tab=pass&kind=purchase')}
                 className="flex-shrink-0 px-3 py-1.5 rounded-full bg-sky-500 hover:bg-sky-400 text-gray-950 text-xs font-bold"
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
               >

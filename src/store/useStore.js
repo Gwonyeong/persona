@@ -4,19 +4,25 @@ const useStore = create((set) => ({
   user: null,
   token: localStorage.getItem('token') || null,
   masks: 0,
+  // 잔액이 바뀔 때마다 +1 — 느리게 도착한 잔액 GET 이 그 사이 수령/사용 결과를 덮지 않게 하는 읽기 세대
+  masksVersion: 0,
   subscription: null, // { tier, status, expiresAt, autoRenewing }
-  setUser: (user) => set({
+  setUser: (user) => set((s) => ({
     user,
     masks: user?.masks ?? 0,
+    masksVersion: s.masksVersion + 1,
     subscription: user?.subscription
       ? { ...user.subscription, tier: user.subscriptionTier || 'FREE' }
       : null,
-  }),
+  })),
   setToken: (token) => {
     localStorage.setItem('token', token)
     set({ token })
   },
-  setMasks: (masks) => set({ masks }),
+  setMasks: (masks) => set((s) => ({ masks, masksVersion: s.masksVersion + 1 })),
+  // 읽기 전에 masksVersion 을 잡아 두고, 응답 시점에 그대로일 때만 반영한다
+  setMasksIfFresh: (masks, version) =>
+    set((s) => (s.masksVersion === version ? { masks, masksVersion: s.masksVersion + 1 } : {})),
   // 의상 구매권 잔량 (구매 패스 보상). /auth/me 의 user.styleTickets 를 그대로 쓴다.
   setStyleTickets: (styleTickets) =>
     set((s) => ({ user: s.user ? { ...s.user, styleTickets } : s.user })),

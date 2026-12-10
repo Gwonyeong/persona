@@ -680,7 +680,7 @@ export default function Storyline() {
           {error.description && <p className="text-xs text-gray-300 leading-relaxed line-clamp-3">{error.description}</p>}
           <p className="text-sm text-sky-300 font-semibold mt-3">{t('passLock.storyLocked')}</p>
           <button
-            onClick={() => navigate('/mask-pass?kind=purchase')}
+            onClick={() => navigate('/mask-shop?tab=pass&kind=purchase')}
             className="mt-3 w-full max-w-xs py-3 rounded-xl bg-sky-500 active:bg-sky-600 text-gray-950 text-sm font-bold"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >

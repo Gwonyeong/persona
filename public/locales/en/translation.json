@@ -47,7 +47,9 @@
     "styleTicketDesc": "Pick any outfit from the shop",
     "styleTicketHint": "Choose an outfit in the shop and redeem your ticket — the videos unlock too.",
     "goShopStyles": "Pick an outfit",
-    "goCharacter": "Go to character"
+    "goCharacter": "Go to character",
+    "loginPrompt": "Log in to view your spending and purchase pass progress and rewards.",
+    "loadFailed": "Couldn’t load pass rewards. Please try again."
   },
   "gacha": {
     "pageTitle": "Gacha — Pesona",
@@ -173,7 +175,40 @@
       "follow": "Following"
     },
     "newOutfits": "New Outfits",
-    "noOutfits": "New outfits coming soon!"
+    "noOutfits": "New outfits coming soon!",
+    "discovery": {
+      "browse": "Browse content",
+      "tabs": {
+        "characters": "Characters",
+        "stories": "Stories"
+      },
+      "relationships": "Browse by relationship",
+      "filters": {
+        "all": "All",
+        "neighbor": "Neighbors",
+        "work": "Work",
+        "stranger": "Chance encounters"
+      },
+      "shelves": {
+        "neighbors": "Neighbors to get to know",
+        "work": "Stories after work",
+        "strangers": "An unexpected connection",
+        "other": "More Pesonas to meet"
+      },
+      "heroTitle": "A story starts\nnext door",
+      "heroAction": "Meet your neighbors",
+      "searchResults": "{{count}} results for “{{query}}”",
+      "noResults": "No matches. Try another name or keyword.",
+      "loading": "Finding your Pesonas…",
+      "loadError": "Couldn’t load the list. Please try again.",
+      "retry": "Try again",
+      "noPortrait": "Photo coming soon",
+      "clearSearch": "Clear search",
+      "safety": "Safety mode",
+      "gacha": "Gacha",
+      "maskShop": "Mask shop",
+      "shortcuts": "Quick access"
+    }
   },
   "chatList": {
     "title": "Messages - Pesona",
@@ -1144,7 +1179,8 @@
     "styleVideoCount": "{{count}} videos",
     "videoRewardTitle": "🎉 You got an expression video!",
     "videoRewardDesc": "A random expression video was unlocked as your age-verification reward.",
-    "videoRewardView": "View it"
+    "videoRewardView": "View it",
+    "tabPass": "Pass"
   },
   "groupChatList": {
     "title": "Concept Chat - Pesona",

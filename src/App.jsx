@@ -84,7 +84,7 @@ import AdminMaskPass from './pages/admin/AdminMaskPass'
 import AdminCharacterProfileVariants from './pages/admin/AdminCharacterProfileVariants'
 import AdminGacha from './pages/admin/AdminGacha'
 import AdminSpecialVoices from './pages/admin/AdminSpecialVoices'
-import MaskPass from './pages/user/MaskPass'
+import { MaskPassRedirect } from './pages/user/MaskPass'
 import Gacha from './pages/user/Gacha'
 import GachaBox from './pages/user/GachaBox'
 import MessageNotification from './components/MessageNotification'
@@ -307,7 +307,7 @@ function App() {
         {/* /subscription 은 마스크 상점 구독 탭으로 통합됨 — 기존 딥링크 호환용 리다이렉트 */}
         <Route path="/subscription" element={<Navigate to="/mask-shop?tab=subscription" replace />} />
         <Route path="/mask-shop" element={<MaskShop />} />
-        <Route path="/mask-pass" element={<MaskPass />} />
+        <Route path="/mask-pass" element={<MaskPassRedirect />} />
         <Route path="/gacha" element={<Gacha />} />
         <Route path="/gacha/:id" element={<GachaBox />} />
         <Route path="/feedback" element={<FeedbackList />} />
