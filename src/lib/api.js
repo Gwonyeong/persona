@@ -11,6 +11,36 @@ function resolveUserName() {
   return user?.name || '유저'
 }
 
+// 서버가 오래된 토큰을 새 토큰으로 갈아끼워 주면(X-Refreshed-Token) 저장해 둔다.
+// 슬라이딩 세션 — 7일 안에 한 번이라도 들어오면 로그인이 유지된다 (server lib/authToken.js).
+//
+// 스토어의 token 은 일부러 바꾸지 않고 localStorage 에만 쓴다. token 을 deps 로 거는
+// useEffect 가 20곳 넘게 있어서(Chat·ChatV2 방 재로딩 포함) 세션 중에 바꾸면 화면이 통째로
+// 다시 불린다. 지금 들고 있는 토큰은 아직 유효하고, 다음 앱 실행 때 새 토큰이 읽힌다.
+// 요청 도중 로그아웃/계정 전환이 있었으면 보낸 토큰과 현재 토큰이 달라지므로 무시한다.
+let refreshedFrom = null
+function applyRefreshedToken(res, sentToken) {
+  const fresh = res.headers.get('X-Refreshed-Token')
+  if (!fresh || !sentToken || refreshedFrom === sentToken) return
+  if (useStore.getState().token !== sentToken) return
+  try {
+    localStorage.setItem('token', fresh)
+    refreshedFrom = sentToken
+  } catch {
+    // 저장소 접근 불가(사생활 모드 등) — 기존 토큰으로 계속 동작
+  }
+}
+
+// 401 이 났어도 localStorage 에 이미 갱신된 토큰이 있으면(앱을 오래 띄워둬서 메모리의 옛 토큰만
+// 만료된 경우) 로그아웃하지 않고 그 토큰으로 갈아탄다.
+function handleUnauthorized(sentToken) {
+  let stored = null
+  try { stored = localStorage.getItem('token') } catch { /* noop */ }
+  const store = useStore.getState()
+  if (stored && stored !== sentToken && store.token === sentToken) store.setToken(stored)
+  else store.clearAuth()
+}
+
 async function request(path, options = {}) {
   const token = useStore.getState().token
   const headers = { ...options.headers }
@@ -26,12 +56,11 @@ async function request(path, options = {}) {
   }
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers })
+  applyRefreshedToken(res, token)
   const data = await res.json()
 
   if (!res.ok) {
-    if (res.status === 401 && token) {
-      useStore.getState().clearAuth()
-    }
+    if (res.status === 401 && token) handleUnauthorized(token)
     const err = new Error(data.error || 'Request failed')
     err.status = res.status
     err.data = data
@@ -62,11 +91,10 @@ async function streamRequest(path, body, onEvent) {
     headers,
     body: JSON.stringify(body),
   })
+  applyRefreshedToken(res, token)
 
   if (!res.ok) {
-    if (res.status === 401 && token) {
-      useStore.getState().clearAuth()
-    }
+    if (res.status === 401 && token) handleUnauthorized(token)
     const data = await res.json().catch(() => ({}))
     const err = new Error(data.error || 'Request failed')
     err.status = res.status
