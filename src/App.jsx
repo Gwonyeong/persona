@@ -85,7 +85,6 @@ import AdminCharacterProfileVariants from './pages/admin/AdminCharacterProfileVa
 import AdminGacha from './pages/admin/AdminGacha'
 import AdminSpecialVoices from './pages/admin/AdminSpecialVoices'
 import { MaskPassRedirect } from './pages/user/MaskPass'
-import Gacha from './pages/user/Gacha'
 import GachaBox from './pages/user/GachaBox'
 import MessageNotification from './components/MessageNotification'
 import WelcomeMaskSheet from './components/WelcomeMaskSheet'
@@ -308,7 +307,8 @@ function App() {
         <Route path="/subscription" element={<Navigate to="/mask-shop?tab=subscription" replace />} />
         <Route path="/mask-shop" element={<MaskShop />} />
         <Route path="/mask-pass" element={<MaskPassRedirect />} />
-        <Route path="/gacha" element={<Gacha />} />
+        {/* 가챠 목록은 마스크 상점 '가챠' 탭으로 통합 — 배너·알림·푸시 딥링크 호환용 리다이렉트 (/gacha/:id 상세는 그대로) */}
+        <Route path="/gacha" element={<Navigate to="/mask-shop?tab=gacha" replace />} />
         <Route path="/gacha/:id" element={<GachaBox />} />
         <Route path="/feedback" element={<FeedbackList />} />
         <Route path="/feedback/:id" element={<FeedbackDetail />} />

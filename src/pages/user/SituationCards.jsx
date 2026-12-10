@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
+import { GACHA_SHOP_URL } from '../../lib/maskShopNavigation'
 
 const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
@@ -11,7 +12,7 @@ const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 function styleShortcutPath(unlockMode) {
   if (unlockMode === 'SHOP') return '/mask-shop?tab=styles'
   if (unlockMode === 'PASS') return '/mask-shop?tab=pass&kind=purchase'
-  return '/gacha'
+  return GACHA_SHOP_URL
 }
 
 export default function SituationCards() {

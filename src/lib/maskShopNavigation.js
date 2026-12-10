@@ -1,4 +1,7 @@
-export const MASK_SHOP_TABS = ['subscription', 'shop', 'pass', 'styles', 'free']
+export const MASK_SHOP_TABS = ['subscription', 'shop', 'pass', 'gacha', 'styles', 'free']
+
+// 가챠 박스 목록은 상점 '가챠' 탭에 있다 (/gacha 는 여기로 리다이렉트). 박스 상세 /gacha/:id 의 뒤로가기도 여기로.
+export const GACHA_SHOP_URL = '/mask-shop?tab=gacha'
 
 export function maskShopTab(value) {
   return MASK_SHOP_TABS.includes(value) ? value : 'shop'

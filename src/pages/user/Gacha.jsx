@@ -4,9 +4,14 @@ import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import MaskIcon from '../../components/MaskIcon'
+import useStore from '../../store/useStore'
 
-export default function Gacha() {
+export const freeDrawsLeft = (boxes) => (boxes || []).reduce((sum, box) => sum + (box.free?.remaining || 0), 0)
+
+// embedded — 마스크 상점 '가챠' 탭 안에 박스 목록만 렌더 (헤더·풀스크린 래퍼 없음)
+export default function Gacha({ embedded = false }) {
   const { t } = useTranslation()
+  const setGachaFreeRemaining = useStore((s) => s.setGachaFreeRemaining)
   const [boxes, setBoxes] = useState(null)
   const [error, setError] = useState(null)
   const navigate = useNavigate()
@@ -16,7 +21,9 @@ export default function Gacha() {
     api
       .get('/gacha/boxes')
       .then(({ boxes }) => {
-        if (!cancelled) setBoxes(boxes)
+        if (cancelled) return
+        setBoxes(boxes)
+        setGachaFreeRemaining(freeDrawsLeft(boxes))
       })
       .catch((err) => {
         if (cancelled) return
@@ -29,13 +36,13 @@ export default function Gacha() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [setGachaFreeRemaining])
 
   if (error === 'ADULT_VERIFY') {
     return (
       <div
-        className="min-h-screen bg-gray-950 text-gray-100 flex flex-col items-center justify-center px-6 text-center"
-        style={{
+        className={`${embedded ? 'py-12' : 'min-h-screen'} bg-gray-950 text-gray-100 flex flex-col items-center justify-center px-6 text-center`}
+        style={embedded ? undefined : {
           paddingTop: 'env(safe-area-inset-top)',
           paddingBottom: 'env(safe-area-inset-bottom)',
         }}
@@ -61,6 +68,24 @@ export default function Gacha() {
       </div>
     )
   }
+
+  const list = !boxes ? (
+    <div className="p-6 text-center text-sm text-gray-400">{t('common.loading')}</div>
+  ) : boxes.length === 0 ? (
+    <div className={`text-center ${embedded ? 'py-12' : 'pt-24'} px-6`}>
+      <div className="text-5xl mb-3">🎁</div>
+      <p className="text-sm text-gray-400">{t('gacha.empty')}</p>
+      <p className="text-xs text-gray-600 mt-1">{t('gacha.emptyDesc')}</p>
+    </div>
+  ) : (
+    <div className={`grid grid-cols-2 gap-3 ${embedded ? '' : 'px-4 pt-4'}`}>
+      {boxes.map((box) => (
+        <GachaBoxCard key={box.id} box={box} />
+      ))}
+    </div>
+  )
+
+  if (embedded) return list
 
   // 하단 AdMob 배너(무료 유저)에 마지막 박스가 가려지지 않게 배너 높이까지 비운다 — lib/admob.js 참고
   return (
@@ -93,21 +118,7 @@ export default function Gacha() {
         </div>
       </div>
 
-      {!boxes ? (
-        <div className="p-6 text-center text-sm text-gray-400">{t('common.loading')}</div>
-      ) : boxes.length === 0 ? (
-        <div className="text-center pt-24 px-6">
-          <div className="text-5xl mb-3">🎁</div>
-          <p className="text-sm text-gray-400">{t('gacha.empty')}</p>
-          <p className="text-xs text-gray-600 mt-1">{t('gacha.emptyDesc')}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 px-4 pt-4">
-          {boxes.map((box) => (
-            <GachaBoxCard key={box.id} box={box} />
-          ))}
-        </div>
-      )}
+      {list}
     </div>
   )
 }

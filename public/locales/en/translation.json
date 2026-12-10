@@ -1180,7 +1180,8 @@
     "videoRewardTitle": "🎉 You got an expression video!",
     "videoRewardDesc": "A random expression video was unlocked as your age-verification reward.",
     "videoRewardView": "View it",
-    "tabPass": "Pass"
+    "tabPass": "Pass",
+    "tabGacha": "Gacha"
   },
   "groupChatList": {
     "title": "Concept Chat - Pesona",

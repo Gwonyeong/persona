@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import { getTagInfo } from '../../lib/tagLabel'
 import useStore from '../../store/useStore'
+import { GACHA_SHOP_URL } from '../../lib/maskShopNavigation'
 import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
@@ -807,9 +808,9 @@ export default function CharacterDetail() {
                   try {
                     const { boxes } = await api.get('/gacha/boxes')
                     const first = boxes?.[0]
-                    navigate(first ? `/gacha/${first.id}` : '/gacha')
+                    navigate(first ? `/gacha/${first.id}` : GACHA_SHOP_URL)
                   } catch {
-                    navigate('/gacha')
+                    navigate(GACHA_SHOP_URL)
                   }
                 }}
                 className="flex-shrink-0 px-3 py-1.5 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-100 text-xs font-bold border border-gray-600"

@@ -28,7 +28,8 @@ export default function Home() {
   const [showSearch, setShowSearch] = useState(false)
   const [unreadNotifCount, setUnreadNotifCount] = useState(0)
   const [unclaimedPassCount, setUnclaimedPassCount] = useState(0)
-  const [gachaFreeRemaining, setGachaFreeRemaining] = useState(0)
+  // 무료 뽑기 수는 UserLayout 이 받아 스토어에 둔다 — 상점 바로가기 배지에 패스 미수령과 합산
+  const gachaFreeRemaining = useStore((s) => s.gachaFreeRemaining)
   const [appVersion, setAppVersion] = useState(null)
 
   const toggleSafety = async () => {
@@ -52,9 +53,6 @@ export default function Home() {
     api.get('/masks/balance').then(({ masks }) => { if (!cancelled) setMasks(masks) }).catch(() => {})
     api.get('/notifications/unread-count').then(({ count }) => { if (!cancelled) setUnreadNotifCount(count) }).catch(() => {})
     api.get('/mask-pass?minimal=true').then(({ unclaimedEligibleCount }) => { if (!cancelled) setUnclaimedPassCount(unclaimedEligibleCount || 0) }).catch(() => {})
-    api.get('/gacha/boxes').then(({ boxes }) => {
-      if (!cancelled) setGachaFreeRemaining((boxes || []).reduce((sum, box) => sum + (box.free?.remaining || 0), 0))
-    }).catch(() => {})
     return () => { cancelled = true }
   }, [token, setMasks])
 
@@ -94,7 +92,6 @@ export default function Home() {
 
   const quickLinks = [
     { path: '/notifications', icon: 'notifications', label: t('notifications.title'), count: token ? unreadNotifCount : 0 },
-    { path: '/gacha', icon: 'gacha', label: t('home.discovery.gacha'), count: token ? gachaFreeRemaining : 0 },
   ]
   const openShortcut = (path) => {
     navigate(token || path === '/mask-shop' ? path : `/login?returnTo=${encodeURIComponent(path)}`)
@@ -138,7 +135,7 @@ export default function Home() {
               <span className="home-shortcut-label">{link.label}</span>
             </button>)}
             <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-shortcut home-shortcut-masks" aria-label={t('home.discovery.maskShop')} onClick={() => openShortcut('/mask-shop')}>
-              <span className="home-shortcut-icon"><MaskIcon style={{ width: 23, height: 23 }} />{token && <span className="home-mask-balance">{masks}</span>}{token && unclaimedPassCount > 0 && <span className="home-shortcut-badge" title={t('maskPass.unclaimedCount', { count: unclaimedPassCount })}>{unclaimedPassCount}</span>}</span>
+              <span className="home-shortcut-icon"><MaskIcon style={{ width: 23, height: 23 }} />{token && <span className="home-mask-balance">{masks}</span>}{token && unclaimedPassCount + gachaFreeRemaining > 0 && <span className="home-shortcut-badge" title={[unclaimedPassCount > 0 && t('maskPass.unclaimedCount', { count: unclaimedPassCount }), gachaFreeRemaining > 0 && t('gacha.freeBadge', { count: gachaFreeRemaining })].filter(Boolean).join(' · ')}>{unclaimedPassCount + gachaFreeRemaining}</span>}</span>
               <span className="home-shortcut-label">{t('home.discovery.maskShop')}</span>
             </button>
           </div>

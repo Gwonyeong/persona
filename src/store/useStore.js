@@ -7,6 +7,9 @@ const useStore = create((set) => ({
   // 잔액이 바뀔 때마다 +1 — 느리게 도착한 잔액 GET 이 그 사이 수령/사용 결과를 덮지 않게 하는 읽기 세대
   masksVersion: 0,
   subscription: null, // { tier, status, expiresAt, autoRenewing }
+  // 남은 무료 뽑기 수 (전 박스 합) — 하단 상점 버튼·홈 상점 바로가기·상점 가챠 탭 배지 공용
+  gachaFreeRemaining: 0,
+  setGachaFreeRemaining: (gachaFreeRemaining) => set({ gachaFreeRemaining }),
   setUser: (user) => set((s) => ({
     user,
     masks: user?.masks ?? 0,
@@ -39,7 +42,7 @@ const useStore = create((set) => ({
     })),
   clearAuth: () => {
     localStorage.removeItem('token')
-    set((s) => ({ user: null, token: null, masks: 0, masksVersion: s.masksVersion + 1, subscription: null }))
+    set((s) => ({ user: null, token: null, masks: 0, masksVersion: s.masksVersion + 1, subscription: null, gachaFreeRemaining: 0 }))
   },
 }))
 

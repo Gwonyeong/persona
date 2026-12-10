@@ -1180,7 +1180,8 @@
     "videoRewardTitle": "🎉 表情動画をもらいました！",
     "videoRewardDesc": "成人認証の特典としてランダム表情動画が解放されました。",
     "videoRewardView": "見に行く",
-    "tabPass": "パス"
+    "tabPass": "パス",
+    "tabGacha": "ガチャ"
   },
   "groupChatList": {
     "title": "コンセプトチャット - Pesona",

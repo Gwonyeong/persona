@@ -14,6 +14,7 @@ import MaskIcon from '../../components/MaskIcon'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
 import MaskPass from './MaskPass'
+import Gacha from './Gacha'
 import { MASK_SHOP_TABS, maskShopTab, maskShopTabParams } from '../../lib/maskShopNavigation'
 import {
   isNativeApp,
@@ -51,6 +52,7 @@ export default function MaskShop() {
   const currentTier = subscription?.tier || 'FREE'
 
   const [unclaimedPassCount, setUnclaimedPassCount] = useState(0)
+  const gachaFreeRemaining = useStore((s) => s.gachaFreeRemaining)
   const [selectedPkg, setSelectedPkg] = useState(1)
   const [purchasing, setPurchasing] = useState(false)
   const [purchaseError, setPurchaseError] = useState('')
@@ -586,7 +588,7 @@ export default function MaskShop() {
       </div>
 
       {/* 메인 탭 */}
-      <div className="flex gap-1 mb-4 bg-gray-800 rounded-lg p-1 overflow-x-auto" role="group" aria-label={t('maskShop.heading')}>
+      <div className="flex gap-1 mb-4 bg-gray-800 rounded-lg p-1 overflow-x-auto scrollbar-hide" role="group" aria-label={t('maskShop.heading')}>
         {MASK_SHOP_TABS.map((tab) => (
           <button
             key={tab}
@@ -603,11 +605,15 @@ export default function MaskShop() {
           >
             {t(`maskShop.tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`)}
             {tab === 'pass' && unclaimedPassCount > 0 && <span className="ml-1.5 inline-block min-w-4 rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{unclaimedPassCount}</span>}
+            {tab === 'gacha' && token && gachaFreeRemaining > 0 && <span className="ml-1.5 inline-block min-w-4 rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-emerald-950" title={t('gacha.freeBadge', { count: gachaFreeRemaining })}>{gachaFreeRemaining}</span>}
           </button>
         ))}
       </div>
 
       {activeTab === 'pass' && <MaskPass embedded onUnclaimedChange={handleUnclaimedChange} />}
+
+      {/* 가챠 탭 — 박스 목록만. 뽑기·결제는 /gacha/:id 상세(GachaBox)에서 그대로 진행 */}
+      {activeTab === 'gacha' && <Gacha embedded />}
 
       {/* 구독 탭 */}
       {activeTab === 'subscription' && (

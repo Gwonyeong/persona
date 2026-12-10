@@ -1180,7 +1180,8 @@
     "videoRewardTitle": "🎉 표정영상을 받았어요!",
     "videoRewardDesc": "성인인증 보상으로 랜덤 표정영상이 해금됐어요.",
     "videoRewardView": "보러가기",
-    "tabPass": "패스"
+    "tabPass": "패스",
+    "tabGacha": "가챠"
   },
   "groupChatList": {
     "title": "컨셉 채팅 - Pesona",

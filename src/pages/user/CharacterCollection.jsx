@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
+import { GACHA_SHOP_URL } from '../../lib/maskShopNavigation'
 import ImageSlideViewer from '../../components/ImageSlideViewer'
 import ProfileVariantPicker from '../../components/ProfileVariantPicker'
 import MaskIcon from '../../components/MaskIcon'
@@ -512,7 +513,7 @@ export default function CharacterCollection() {
           >
             <p className="text-sm text-gray-100 mb-5">{t('collection.outfitLockedGacha')}</p>
             <button
-              onClick={() => navigate('/gacha')}
+              onClick={() => navigate(GACHA_SHOP_URL)}
               className="w-full py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold active:bg-indigo-500 transition-colors"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >

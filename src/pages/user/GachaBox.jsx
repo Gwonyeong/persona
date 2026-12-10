@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
+import { GACHA_SHOP_URL } from '../../lib/maskShopNavigation'
 import MaskIcon from '../../components/MaskIcon'
 
 // rewardType → i18n 키. 라벨 렌더 시 t()로 해석(displayName 없을 때 폴백).
@@ -226,7 +227,8 @@ export default function GachaBox() {
           style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}
         >
           <Link
-            to="/"
+            to={GACHA_SHOP_URL}
+            aria-label={t('common.back')}
             className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm text-sm text-white hover:bg-black/70"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
