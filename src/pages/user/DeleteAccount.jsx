@@ -4,18 +4,23 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 
+// 서버 lib/withdrawnAccount.js WITHDRAW_REASONS 와 일치해야 한다.
+const REASONS = ['NOT_FUN', 'TOO_EXPENSIVE', 'NO_CONTENT', 'BUGS', 'PRIVACY', 'OTHER_ACCOUNT', 'OTHER']
+
 export default function DeleteAccount() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { clearAuth } = useStore()
   const [confirmed, setConfirmed] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [reason, setReason] = useState(null)
+  const [reasonDetail, setReasonDetail] = useState('')
 
   const handleDelete = async () => {
     if (!confirmed || deleting) return
     setDeleting(true)
     try {
-      await api.delete('/auth/account')
+      await api.delete('/auth/account', { reason, reasonDetail: reasonDetail.trim() || undefined })
       clearAuth()
       navigate('/', { replace: true })
     } catch (err) {
@@ -33,7 +38,7 @@ export default function DeleteAccount() {
         <h1 className="text-base font-semibold text-white">{t('deleteAccount.title')}</h1>
       </header>
 
-      <div className="flex-1 px-5 py-6">
+      <div className="flex-1 overflow-y-auto px-5 py-6" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>
         <div className="bg-gray-900 rounded-xl border border-gray-800 p-5 mb-6">
           <p className="text-white font-semibold mb-3">{t('deleteAccount.infoTitle')}</p>
           <ul className="space-y-2 text-sm text-gray-400">
@@ -56,6 +61,34 @@ export default function DeleteAccount() {
           </ul>
           <p className="text-xs text-red-400 mt-4">{t('deleteAccount.irreversible')}</p>
           <p className="text-xs text-red-400 mt-1">{t('deleteAccount.noResignup')}</p>
+        </div>
+
+        <div className="mb-6">
+          <p className="text-sm font-semibold text-white mb-3">{t('deleteAccount.reasonTitle')}</p>
+          <div className="flex flex-wrap gap-2">
+            {REASONS.map((code) => (
+              <button
+                key={code}
+                onClick={() => setReason((cur) => (cur === code ? null : code))}
+                className={`px-3 py-2 rounded-full text-xs border transition-colors ${
+                  reason === code ? 'bg-gray-100 text-gray-900 border-gray-100' : 'text-gray-300 border-gray-700'
+                }`}
+                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              >
+                {t(`deleteAccount.reasons.${code}`)}
+              </button>
+            ))}
+          </div>
+          {reason && (
+            <textarea
+              value={reasonDetail}
+              onChange={(e) => setReasonDetail(e.target.value.slice(0, 500))}
+              placeholder={t('deleteAccount.reasonDetailPlaceholder')}
+              rows={3}
+              className="mt-3 w-full rounded-xl bg-gray-900 border border-gray-800 px-3 py-2 text-sm text-gray-200 placeholder-gray-600 resize-none"
+              style={{ outline: 'none' }}
+            />
+          )}
         </div>
 
         <button

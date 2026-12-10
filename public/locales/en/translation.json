@@ -606,7 +606,18 @@
     "irreversible": "Deleted data cannot be recovered.",
     "noResignup": "After deletion, you cannot re-register with the same Google account.",
     "confirmCheckbox": "I have read the above and agree to delete my account",
-    "button": "Delete Account"
+    "button": "Delete Account",
+    "reasonTitle": "Tell us why you're leaving (optional)",
+    "reasonDetailPlaceholder": "Any details help us improve the service",
+    "reasons": {
+      "NOT_FUN": "Chats weren't as fun as I expected",
+      "TOO_EXPENSIVE": "Masks are too expensive",
+      "NO_CONTENT": "No characters or content I want",
+      "BUGS": "Too many errors or hard to use",
+      "PRIVACY": "I want to erase my history",
+      "OTHER_ACCOUNT": "I'll use another account",
+      "OTHER": "Other"
+    }
   },
   "feed": {
     "title": "Feed",

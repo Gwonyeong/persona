@@ -606,7 +606,18 @@
     "irreversible": "삭제된 데이터는 복구할 수 없습니다.",
     "noResignup": "탈퇴 후에는 동일한 Google 계정으로 다시 가입할 수 없습니다.",
     "confirmCheckbox": "위 내용을 확인했으며, 탈퇴에 동의합니다",
-    "button": "탈퇴하기"
+    "button": "탈퇴하기",
+    "reasonTitle": "떠나시는 이유를 알려주세요 (선택)",
+    "reasonDetailPlaceholder": "자세히 적어주시면 서비스 개선에 큰 도움이 돼요",
+    "reasons": {
+      "NOT_FUN": "대화가 기대보다 재미없어요",
+      "TOO_EXPENSIVE": "마스크가 너무 비싸요",
+      "NO_CONTENT": "원하는 캐릭터·콘텐츠가 없어요",
+      "BUGS": "오류가 많거나 사용이 불편해요",
+      "PRIVACY": "기록을 지우고 싶어요",
+      "OTHER_ACCOUNT": "다른 계정을 사용할게요",
+      "OTHER": "기타"
+    }
   },
   "feed": {
     "title": "피드",

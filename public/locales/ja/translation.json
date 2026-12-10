@@ -606,7 +606,18 @@
     "irreversible": "削除されたデータは復元できません。",
     "noResignup": "退会後は同じGoogleアカウントで再登録できません。",
     "confirmCheckbox": "上記の内容を確認し、アカウント削除に同意します",
-    "button": "アカウントを削除"
+    "button": "アカウントを削除",
+    "reasonTitle": "退会の理由を教えてください（任意）",
+    "reasonDetailPlaceholder": "詳しく書いていただけるとサービス改善の参考になります",
+    "reasons": {
+      "NOT_FUN": "会話が期待ほど楽しくなかった",
+      "TOO_EXPENSIVE": "マスクが高すぎる",
+      "NO_CONTENT": "好みのキャラクター・コンテンツがない",
+      "BUGS": "エラーが多い・使いにくい",
+      "PRIVACY": "履歴を消したい",
+      "OTHER_ACCOUNT": "別のアカウントを使う",
+      "OTHER": "その他"
+    }
   },
   "feed": {
     "title": "フィード",
