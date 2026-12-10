@@ -509,7 +509,7 @@ function FinanceMaskPurchasesView({ items, summary }) {
                   <tr key={item.id} className="border-b border-gray-800/50 text-sm">
                     <td className="p-3">
                       <div className="flex items-center gap-2">
-                        {item.user.avatarUrl ? (
+                        {item.user?.avatarUrl ? (
                           <img
                             src={item.user.avatarUrl}
                             alt=""
@@ -519,8 +519,8 @@ function FinanceMaskPurchasesView({ items, summary }) {
                           <div className="w-7 h-7 rounded-full bg-gray-800" />
                         )}
                         <div className="leading-tight">
-                          <div className="text-gray-100">{item.user.name || '-'}</div>
-                          <div className="text-xs text-gray-500">{item.user.email}</div>
+                          <div className="text-gray-100">{item.user ? item.user.name || '-' : '탈퇴한 유저'}</div>
+                          <div className="text-xs text-gray-500">{item.user?.email}</div>
                         </div>
                       </div>
                     </td>
