@@ -10,21 +10,24 @@ import { resizedImageUrl, IMG_W } from '../lib/imageUrl'
 // 미인증/비로그인 유저에게 성인전용 의상은 SAFETY 처리(썸네일 완전 숨김).
 export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = false }) {
   const { t } = useTranslation()
-  const [outfits, setOutfits] = useState(null)
+  // 응답을 요청 키(SAFE·인증 상태)와 함께 저장 — 렌더 시 현재 키와 다르면 이전 응답을 쓰지 않는다.
+  // effect 의 초기화는 커밋 뒤에 돌아서, SAFE 로 바뀐 첫 렌더에 SAFE OFF 응답이 그려지는 틈이 생긴다.
+  const [result, setResult] = useState(null)
   const navigate = useNavigate()
   const user = useStore((s) => s.user)
 
   // SAFE ON → safe=1 로 미인증과 같은 계약(성인전용 제외 + 흥분 이미지 썸네일 금지)을 받는다.
   // 토글 시 이전 응답은 즉시 비우고(null) 다시 받는다.
+  const requestKey = `${safetyMode ? 1 : 0}:${user?.id ?? ''}:${user?.adultVerified ? 1 : 0}`
   useEffect(() => {
     let cancelled = false
-    setOutfits(null)
     api
       .get(`/characters/shop/new-styles?limit=10${safetyMode ? '&safe=1' : ''}`)
-      .then(({ items }) => { if (!cancelled) setOutfits(items || []) })
-      .catch(() => { if (!cancelled) setOutfits([]) })
+      .then(({ items }) => { if (!cancelled) setResult({ key: requestKey, items: items || [] }) })
+      .catch(() => { if (!cancelled) setResult({ key: requestKey, items: [] }) })
     return () => { cancelled = true }
-  }, [safetyMode, user?.adultVerified])
+  }, [requestKey, safetyMode])
+  const outfits = result?.key === requestKey ? result.items : null
 
   // 로딩 중 깜빡임 방지 — 비어있는 게 확정된 후에만 처리
   if (outfits === null || (hideWhenEmpty && outfits.length === 0)) return null

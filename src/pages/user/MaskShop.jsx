@@ -312,12 +312,18 @@ export default function MaskShop() {
   useEffect(() => {
     if (!token) return
     // 패스 탭 수령 POST 가 먼저 끝나면 이 스냅샷은 낡은 값 — 세대가 바뀌었으면 버린다
+    // 로그아웃(clearAuth 도 세대를 올림)·계정 전환·언마운트 뒤 도착한 응답도 버린다
+    let cancelled = false
     const masksVersion = useStore.getState().masksVersion
-    api.get('/masks/balance').then(({ masks }) => useStore.getState().setMasksIfFresh(masks, masksVersion)).catch(() => {})
+    api.get('/masks/balance').then(({ masks }) => {
+      if (cancelled || useStore.getState().token !== token) return
+      useStore.getState().setMasksIfFresh(masks, masksVersion)
+    }).catch(() => {})
     api.get('/masks/ad-reward/available').then(({ available, remaining }) => { setAdRewardAvailable(available); setAdRewardRemaining(remaining) }).catch(() => {})
     api.get('/masks/missions').then(({ missions }) => setMissions(missions)).catch(() => {})
     api.get('/masks/checkin/available').then(({ claimed }) => setCheckinClaimed(claimed)).catch(() => {})
     api.get('/masks/first-purchase-eligible').then(({ eligible }) => setFirstPurchaseEligible(eligible)).catch(() => {})
+    return () => { cancelled = true }
   }, [token])
 
   // 구독 탭 진입 시 라이트 구독자에게 마스크 지급 기록 지연 로드

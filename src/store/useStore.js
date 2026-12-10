@@ -39,7 +39,7 @@ const useStore = create((set) => ({
     })),
   clearAuth: () => {
     localStorage.removeItem('token')
-    set({ user: null, token: null, masks: 0, subscription: null })
+    set((s) => ({ user: null, token: null, masks: 0, masksVersion: s.masksVersion + 1, subscription: null }))
   },
 }))
 
