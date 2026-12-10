@@ -8,21 +8,26 @@ import { resizedImageUrl, IMG_W } from '../lib/imageUrl'
 // 홈 '새로운 의상' 로우 — 상점에 공개된 최신 의상을 의상 썸네일 원형으로 노출.
 // RecentStoriesRow와 동일한 UI 패턴(그라데이션 링 원형 + 하단 라벨).
 // 미인증/비로그인 유저에게 성인전용 의상은 SAFETY 처리(썸네일 완전 숨김).
-export default function NewOutfitsRow() {
+export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = false }) {
   const { t } = useTranslation()
   const [outfits, setOutfits] = useState(null)
   const navigate = useNavigate()
   const user = useStore((s) => s.user)
 
+  // SAFE ON → safe=1 로 미인증과 같은 계약(성인전용 제외 + 흥분 이미지 썸네일 금지)을 받는다.
+  // 토글 시 이전 응답은 즉시 비우고(null) 다시 받는다.
   useEffect(() => {
+    let cancelled = false
+    setOutfits(null)
     api
-      .get('/characters/shop/new-styles?limit=10')
-      .then(({ items }) => setOutfits(items || []))
-      .catch(() => setOutfits([]))
-  }, [])
+      .get(`/characters/shop/new-styles?limit=10${safetyMode ? '&safe=1' : ''}`)
+      .then(({ items }) => { if (!cancelled) setOutfits(items || []) })
+      .catch(() => { if (!cancelled) setOutfits([]) })
+    return () => { cancelled = true }
+  }, [safetyMode, user?.adultVerified])
 
   // 로딩 중 깜빡임 방지 — 비어있는 게 확정된 후에만 처리
-  if (outfits === null) return null
+  if (outfits === null || (hideWhenEmpty && outfits.length === 0)) return null
 
   return (
     <div className="mb-3">
@@ -47,7 +52,7 @@ export default function NewOutfitsRow() {
       ) : (
         <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-1">
           {outfits.map((o) => {
-            const needVerify = o.adultOnly && !user?.adultVerified
+            const needVerify = o.adultOnly && (safetyMode || !user?.adultVerified)
             return (
               <button
                 key={o.styleId}

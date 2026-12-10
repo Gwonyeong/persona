@@ -1,0 +1,143 @@
+import { useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useTagCategories } from '../lib/useTagCategories'
+import { buildHomeGroups, homeCharacterMedia } from '../lib/homeDiscovery'
+import { resizedImageUrl } from '../lib/imageUrl'
+import HomeIcon from './HomeIcon'
+import HomeStoryGrid from './HomeStoryGrid'
+import HomeBannerSlider from './HomeBannerSlider'
+import NewOutfitsRow from './NewOutfitsRow'
+import LazyVideo from './LazyVideo'
+import './HomeDiscovery.css'
+
+function CharacterMedia({ character, reducedData, safetyMode, hero = false }) {
+  const { t } = useTranslation()
+  const src = homeCharacterMedia(character, reducedData, safetyMode)
+  const [failedUrls, setFailedUrls] = useState([])
+  const displaySrc = [src, character.profileImage].find((url) => url && !failedUrls.includes(url))
+  if (!displaySrc) return <span className="home-media-empty">{t('home.discovery.noPortrait')}</span>
+  if (/\.(mp4|webm)(\?|$)/i.test(displaySrc)) {
+    return <LazyVideo src={displaySrc} poster={resizedImageUrl(character.profileImage, 400)} className="h-full w-full" rootMargin="40px" />
+  }
+  return (
+    <img src={resizedImageUrl(displaySrc, hero ? 360 : 400)} alt="" draggable={false}
+      loading={hero ? 'eager' : 'lazy'} decoding="async"
+      onError={() => setFailedUrls((urls) => [...urls, displaySrc])} />
+  )
+}
+
+function CharacterTile({ character, labels, reducedData, safetyMode }) {
+  const navigate = useNavigate()
+  const relationship = character.tags?.find((tag) => tag.startsWith('relation:') && labels.has(tag))
+  const mood = character.tags?.find((tag) => tag.startsWith('mood:') && labels.has(tag))
+  const tags = [relationship, mood].filter(Boolean)
+  return (
+    <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-character-tile" onClick={() => navigate(`/characters/${character.id}`)}>
+      <div className="home-character-photo"><CharacterMedia character={character} reducedData={reducedData} safetyMode={safetyMode} /></div>
+      <div className="home-character-caption">
+        <h3>{character.name}</h3>
+        <p className="home-character-premise">{character.description}</p>
+        {tags.length > 0 && <p className="home-character-tags">{tags.map((tag) => <span key={tag}>#{labels.get(tag)}</span>)}</p>}
+      </div>
+    </button>
+  )
+}
+
+function CharacterShelf({ title, characters, labels, reducedData, safetyMode }) {
+  const { t } = useTranslation()
+  const [expanded, setExpanded] = useState(false)
+  if (!characters.length) return null
+  return (
+    <section className="home-character-shelf" aria-label={title}>
+      <div className="home-section-heading">
+        <h2>{title}</h2>
+        <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? t('common.collapse') : t('common.seeMore')}<HomeIcon name="chevron" />
+        </button>
+      </div>
+      <div className={expanded ? 'home-character-grid' : 'home-character-track'}>
+        {characters.map((character) => <CharacterTile key={character.id} character={character} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />)}
+      </div>
+    </section>
+  )
+}
+
+export default function HomeDiscovery({ characters, search, loading, error, onRetry, reducedData, safetyMode }) {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState('characters')
+  const [relation, setRelation] = useState('all')
+  const categories = useTagCategories()
+  const sectionRef = useRef(null)
+  const tabRefs = useRef({})
+  const labels = useMemo(() => new Map(categories.flatMap((category) => category.options.map((option) => [option.value, option.label]))), [categories])
+  const groups = useMemo(() => buildHomeGroups(characters, categories.find((category) => category.key === 'relation')?.options || []), [characters, categories])
+  const activeGroup = groups.find((group) => group.id === relation && group.allItems.length)
+  const visibleGroups = activeGroup ? [{ ...activeGroup, items: activeGroup.allItems }] : groups.filter((group) => group.items.length)
+  const featured = groups.find((group) => group.id === 'neighbor')?.allItems[0]
+  const titleFor = (group) => group.titleKey ? t(`home.discovery.shelves.${group.titleKey}`) : group.label
+  const chipFor = (group) => ['neighbor', 'work', 'stranger'].includes(group.id) ? t(`home.discovery.filters.${group.id}`) : titleFor(group)
+
+  const selectTab = (next) => {
+    setTab(next)
+    sectionRef.current?.scrollIntoView({ block: 'start' })
+  }
+  const handleTabKey = (event, current) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const next = event.key === 'Home' ? 'characters' : event.key === 'End' ? 'stories' : current === 'characters' ? 'stories' : 'characters'
+    selectTab(next)
+    tabRefs.current[next]?.focus()
+  }
+  const chooseRelation = (value) => setRelation(value)
+
+  return (
+    <div className="home-discovery" ref={sectionRef}>
+      <div className="home-content-tabs" role="tablist" aria-label={t('home.discovery.browse')}>
+        {['characters', 'stories'].map((value) => (
+          <button key={value} ref={(element) => { tabRefs.current[value] = element }} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} role="tab"
+            id={`home-tab-${value}`} aria-selected={tab === value} aria-controls={`home-panel-${value}`}
+            tabIndex={tab === value ? 0 : -1} onKeyDown={(event) => handleTabKey(event, value)} onClick={() => selectTab(value)}>
+            {t(`home.discovery.tabs.${value}`)}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="home-panel-characters" aria-labelledby="home-tab-characters" hidden={tab !== 'characters'}>
+        <div className="home-relation-filters" role="group" aria-label={t('home.discovery.relationships')}>
+          <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-pressed={!activeGroup} onClick={() => chooseRelation('all')}><span>{t('home.discovery.filters.all')}</span></button>
+          {groups.filter((group) => group.id !== 'other' && group.allItems.length > 0).map((group) => (
+            <button key={group.id} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-pressed={activeGroup?.id === group.id} onClick={() => chooseRelation(group.id)}><span>{chipFor(group)}</span></button>
+          ))}
+        </div>
+
+        {search && !loading && !error && <p className="home-search-summary" role="status">{t('home.discovery.searchResults', { query: search, count: activeGroup?.allItems.length ?? characters.length })}</p>}
+
+        {loading ? (
+          <div className="home-loading" role="status"><span>{t('home.discovery.loading')}</span><div className="home-loading-tiles" aria-hidden="true"><div /><div /><div /></div></div>
+        ) : error ? (
+          <div className="home-discovery-empty" role="alert"><p>{t('home.discovery.loadError')}</p><button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} onClick={onRetry}>{t('home.discovery.retry')}</button></div>
+        ) : characters.length === 0 ? (
+          <div className="home-discovery-empty"><p>{t(search ? 'home.discovery.noResults' : 'home.emptyCharacters')}</p></div>
+        ) : (
+          <div id="home-character-shelves">
+            {!activeGroup && !search && <>
+              <HomeBannerSlider />
+              <CharacterShelf title={t('home.recentJoined')} characters={characters.filter((character) => character.publishedAt).slice(0, 4)} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
+            </>}
+            {!activeGroup && !search && featured && (
+              <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-discovery-hero" onClick={() => chooseRelation('neighbor')}>
+                <div className="home-hero-photo"><CharacterMedia character={featured} reducedData={reducedData} safetyMode={safetyMode} hero /></div>
+                <div className="home-hero-copy"><h2>{t('home.discovery.heroTitle')}</h2><span>{t('home.discovery.heroAction')}<HomeIcon name="chevron" /></span></div>
+              </button>
+            )}
+            {visibleGroups.map((group) => <CharacterShelf key={`${group.id}-${activeGroup?.id || 'all'}`} title={titleFor(group)} characters={group.items} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />)}
+          </div>
+        )}
+        {!search && !activeGroup && !loading && !error && <div className="home-secondary-content"><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></div>}
+      </div>
+
+      <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <><HomeStoryGrid showEmpty safetyMode={safetyMode} /><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></>}</div>
+    </div>
+  )
+}
