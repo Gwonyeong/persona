@@ -633,6 +633,7 @@
     "heroSubtitle": "나를 이해해주는 AI 여자친구",
     "termsAgreement": "진행함으로써 약관과 개인정보처리방침에 동의합니다.",
     "resignupBlocked": "이 계정은 회원 탈퇴 처리되어 재가입이 불가능합니다. 다른 Google 계정으로 시도해 주세요.",
+    "failed": "로그인에 실패했습니다. 다시 시도해 주세요.",
     "adminId": "아이디",
     "adminPw": "비밀번호",
     "adminSigningIn": "로그인 중...",

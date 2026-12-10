@@ -32,6 +32,14 @@ export default function Login() {
   const [testBusy, setTestBusy] = useState(false)
 
   const returnTo = searchParams.get('returnTo') || '/'
+  const authError = searchParams.get('authError')
+
+  // 앱(WebView) 로그인은 시스템 브라우저를 거쳐 딥링크로 돌아오므로, 서버 거부 사유가
+  // 쿼리(?authError=)로 들어온다 — App.jsx __handleNativeAuth 참조.
+  useEffect(() => {
+    if (!authError) return
+    setErrorMessage(authError === 'RESIGNUP_BLOCKED' ? t('login.resignupBlocked') : t('login.failed'))
+  }, [authError])
 
   const goBack = () => {
     navigate(returnTo, { replace: true })

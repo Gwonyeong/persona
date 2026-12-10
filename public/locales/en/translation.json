@@ -633,6 +633,7 @@
     "heroSubtitle": "Your AI girlfriend who truly understands you",
     "termsAgreement": "By continuing, you agree to the Terms of Service and Privacy Policy.",
     "resignupBlocked": "This account has been deleted and cannot be re-registered. Please use a different Google account.",
+    "failed": "Login failed. Please try again.",
     "adminId": "ID",
     "adminPw": "Password",
     "adminSigningIn": "Signing in...",

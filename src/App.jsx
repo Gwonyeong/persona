@@ -170,6 +170,17 @@ function App() {
   useEffect(() => {
     window.__handleNativeAuth = (nativeToken, nativeUser, isNewUserFlag) => {
       try {
+        // 빈 token = 서버가 로그인을 거부한 경우 (예: 탈퇴 계정 재가입 차단).
+        // user 자리에 { error } 가 실려 온다 — server routes/auth.js /google/callback 참조.
+        // 로그인 화면에 ?authError= 로 넘겨 안내를 띄운다.
+        if (!nativeToken) {
+          let code = 'UNKNOWN'
+          try { code = JSON.parse(decodeURIComponent(nativeUser))?.error || code } catch { /* noop */ }
+          const params = new URLSearchParams(window.location.pathname === '/login' ? window.location.search : '')
+          params.set('authError', code)
+          navigate(`/login?${params.toString()}`, { replace: window.location.pathname === '/login' })
+          return
+        }
         setToken(nativeToken)
         setUser(JSON.parse(decodeURIComponent(nativeUser)))
         if (isNewUserFlag === '1' || isNewUserFlag === 1 || isNewUserFlag === true) {

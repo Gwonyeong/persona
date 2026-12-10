@@ -633,6 +633,7 @@
     "heroSubtitle": "あなたを理解してくれるAI彼女",
     "termsAgreement": "続行することで、利用規約とプライバシーポリシーに同意したものとみなされます。",
     "resignupBlocked": "このアカウントは退会済みのため、再登録できません。別のGoogleアカウントをお試しください。",
+    "failed": "ログインに失敗しました。もう一度お試しください。",
     "adminId": "ID",
     "adminPw": "パスワード",
     "adminSigningIn": "ログイン中...",
