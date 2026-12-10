@@ -137,6 +137,8 @@ export default function UserLayout() {
             {i === 2 && (
               <div className="flex-1 flex items-center justify-center">
                 <button
+                  type="button"
+                  aria-label={t('home.discovery.maskShop')}
                   onClick={() => navigate('/mask-shop')}
                   className="absolute -top-5 z-[60] w-14 h-14 rounded-full bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-colors"
                   style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
