@@ -724,9 +724,6 @@
   "characterTour": {
     "follow": "팔로우 누르고 이 페소나 새 소식 받아보실래요?",
     "message": "여기 누르면 이 페소나랑 두근두근 대화 시작이에요!",
-    "feedTab": "여기는 이 페소나의 피드구요~",
-    "affinityTab": "호감도 차곡차곡 쌓이면 {{name}}님만을 위한 특별한 사진이 짠~ 하고 나타나요♡",
-    "missionTab": "대화하다 페소나가 살짝 보여줬던 사진들이 여기 다 모여있어요!",
     "reset": "한 페소나랑은 한 번에 하나의 대화만 할 수 있어요. 새로하기 누르면 우리가 나눈 이야기가 모두 사라지니까... 신중하게 눌러주실거죠?"
   },
   "chatTour": {
@@ -739,20 +736,13 @@
     "changeBg": "어두운 채팅방, 페소나 사진으로 화사하게 꾸며볼래요?"
   },
   "gallery": {
-    "unlockDesc": "마스크를 사용하여 이미지를 해금할 수 있어요",
-    "unlockCost": "해금 비용",
-    "currentBalance": "현재 보유: {{count}}개",
     "insufficient": "마스크가 부족합니다",
-    "unlockButton": "🎭 {{cost}}개로 해금하기",
-    "goCharge": "마스크 충전하러 가기",
     "unlockFailed": "해금에 실패했습니다",
-    "empty": "등록된 갤러리가 없습니다.",
     "noImage": "이미지 없음",
     "loading": "불러오는 중...",
     "emptyPosts": "게시물이 없습니다.",
     "attachFeed": "피드 첨부하기",
     "loadMore": "더 보기",
-    "imageCount": "이미지 {{count}}장",
     "tabFeed": "피드",
     "tabMission": "미션",
     "tabMemories": "추억",

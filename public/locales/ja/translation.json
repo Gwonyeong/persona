@@ -724,9 +724,6 @@
   "characterTour": {
     "follow": "フォローしてこのペソナの最新情報を受け取りましょ！",
     "message": "ここをタップしたらこのペソナとドキドキ会話スタート！",
-    "feedTab": "ここはこのペソナのフィードですよ～",
-    "affinityTab": "好感度をコツコツ上げると{{name}}さんだけの特別な写真がふわっと現れますよ♡",
-    "missionTab": "会話中にペソナがチラッと見せてくれた写真もここに全部集まっています！",
     "reset": "1人のペソナとは1回だけ会話できるんです。リスタートを押すと交わした思い出が全部消えちゃうので…慎重に押してくださいね！"
   },
   "chatTour": {
@@ -739,20 +736,13 @@
     "changeBg": "暗いチャット画面、ペソナの写真でパッと明るくしてみませんか？"
   },
   "gallery": {
-    "unlockDesc": "マスクを使って画像を解放できます",
-    "unlockCost": "解放コスト",
-    "currentBalance": "残高: {{count}}個",
     "insufficient": "マスクが不足しています",
-    "unlockButton": "🎭 {{cost}}個で解放する",
-    "goCharge": "マスクをチャージ",
     "unlockFailed": "解放に失敗しました",
-    "empty": "ギャラリーがありません。",
     "noImage": "画像なし",
     "loading": "読み込み中...",
     "emptyPosts": "投稿がありません。",
     "attachFeed": "フィードを添付する",
     "loadMore": "もっと見る",
-    "imageCount": "画像{{count}}枚",
     "tabFeed": "フィード",
     "tabMission": "ミッション",
     "tabMemories": "思い出",

@@ -92,8 +92,6 @@ function getCharacterOnlineStatus(activeHours) {
 }
 
 import StoryViewer from '../../components/StoryViewer'
-import GalleryGrid from '../../components/GalleryGrid'
-import GalleryUnlockModal from '../../components/GalleryUnlockModal'
 import ImageSlideViewer from '../../components/ImageSlideViewer'
 import ReportModal from '../../components/ReportModal'
 import ProfileVariantPicker from '../../components/ProfileVariantPicker'
@@ -121,13 +119,9 @@ export default function CharacterDetail() {
     catch { return false }
   })
   const [isFollowing, setIsFollowing] = useState(false)
-  const [activeTab, setActiveTab] = useState('feed')
-  const [galleryContents, setGalleryContents] = useState([])
-  const [gallerySlideViewer, setGallerySlideViewer] = useState(null)
   const [expressionViewer, setExpressionViewer] = useState(null) // { images, initialIndex }
   const [playingVoice, setPlayingVoice] = useState(null) // null | 'normal' | 'aroused'
   const voiceAudioRef = useRef(null)
-  const [unlockTarget, setUnlockTarget] = useState(null)
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [v2Presets, setV2Presets] = useState(null)        // { v2Enabled, startingPresets } | null
   const [existingV2Conv, setExistingV2Conv] = useState(null) // V2(스토리) conversation 별도 체크
@@ -184,9 +178,7 @@ export default function CharacterDetail() {
     } catch {}
   })
   useBackHandler(showResetModal, () => setShowResetModal(false))
-  useBackHandler(!!gallerySlideViewer, () => setGallerySlideViewer(null))
   useBackHandler(!!expressionViewer, () => setExpressionViewer(null))
-  useBackHandler(!!unlockTarget, () => setUnlockTarget(null))
   useBackHandler(showReport, () => setShowReport(false))
 
   useEffect(() => {
@@ -195,9 +187,6 @@ export default function CharacterDetail() {
       window.gtag?.('event', 'character_view', { character_id: id, character_name: character.name })
     })
     api.get('/characters/tags').then(({ categories }) => setTagCategories(categories)).catch(() => {})
-    api.get(`/characters/${id}/gallery`)
-      .then(({ galleryContents }) => setGalleryContents(galleryContents || []))
-      .catch(() => setGalleryContents([]))
     api.get(`/characters/${id}/storylines`)
       .then(({ scenarios, storylines }) => {
         setScenarios(scenarios || [])
@@ -349,26 +338,8 @@ export default function CharacterDetail() {
   const tourSteps = useMemo(() => [
     { page: 'characterTour', key: 'follow', target: '[data-onboarding-target="follow"]', caption: t('characterTour.follow') },
     { page: 'characterTour', key: 'message', target: '[data-onboarding-target="message"]', caption: t('characterTour.message') },
-    {
-      page: 'characterTour', key: 'feedTab',
-      target: '[data-onboarding-target="tab-feed"]',
-      caption: t('characterTour.feedTab'),
-      onEnter: () => setActiveTab('feed'),
-    },
-    {
-      page: 'characterTour', key: 'affinityTab',
-      target: '[data-onboarding-target="tab-affinity"]',
-      caption: t('characterTour.affinityTab', { name: user?.name || '' }),
-      onEnter: () => setActiveTab('affinity'),
-    },
-    {
-      page: 'characterTour', key: 'missionTab',
-      target: '[data-onboarding-target="tab-mission"]',
-      caption: t('characterTour.missionTab'),
-      onEnter: () => setActiveTab('mission'),
-    },
     { page: 'characterTour', key: 'reset', target: '[data-onboarding-target="restart"]', caption: t('characterTour.reset') },
-  ], [user?.name, t])
+  ], [t])
 
   // 음성 샘플 재생/정지 토글. 다른 샘플로 전환 시 기존 audio 정리. 언마운트/캐릭터 전환 시도 정리.
   const toggleVoiceSample = (kind, audioUrl) => {
@@ -565,7 +536,6 @@ export default function CharacterDetail() {
   const heroVideoUrl = isVideoUrl(heroMedia) ? heroMedia : null
   const onlineStatus = getCharacterOnlineStatus(character.activeHours)
 
-  const feedPosts = character.feedPosts || []
   const completeTour = () => {
     setUser({
       ...user,
@@ -1101,137 +1071,6 @@ export default function CharacterDetail() {
             </div>
           )}
         </div>
-
-        {/* 탭 바 */}
-        <div className="border-t border-gray-800 mt-2">
-          <div className="flex">
-            <button
-              onClick={() => setActiveTab('feed')}
-              className={`flex-1 flex justify-center py-2.5 border-b-2 transition-colors ${activeTab === 'feed' ? 'border-white text-white' : 'border-transparent text-gray-500'}`}
-              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              data-onboarding-target="tab-feed"
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7" />
-                <rect x="14" y="3" width="7" height="7" />
-                <rect x="3" y="14" width="7" height="7" />
-                <rect x="14" y="14" width="7" height="7" />
-              </svg>
-            </button>
-            <button
-              onClick={() => setActiveTab('affinity')}
-              className={`flex-1 flex justify-center py-2.5 border-b-2 transition-colors ${activeTab === 'affinity' ? 'border-white text-white' : 'border-transparent text-gray-500'}`}
-              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              data-onboarding-target="tab-affinity"
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-              </svg>
-            </button>
-            <button
-              onClick={() => setActiveTab('mission')}
-              className={`flex-1 flex justify-center py-2.5 border-b-2 transition-colors ${activeTab === 'mission' ? 'border-white text-white' : 'border-transparent text-gray-500'}`}
-              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              data-onboarding-target="tab-mission"
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* 피드 그리드 (3열) */}
-        {activeTab === 'feed' && (
-          <>
-            <div className="grid grid-cols-3 gap-[1px]">
-              {feedPosts.map((post) => {
-                const imageList = post.images?.length ? post.images : (post.filePath ? [{ filePath: post.filePath }] : [])
-                const isMulti = imageList.length > 1
-                const activeIdx = isMulti ? slideTick % imageList.length : 0
-                return (
-                  <button
-                    key={post.id}
-                    onClick={() => navigate(`/characters/${id}/feed?postId=${post.id}`)}
-                    className="aspect-[3/4] overflow-hidden relative bg-gray-900"
-                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                  >
-                    {imageList.length > 0 ? (
-                      imageList.map((img, idx) => (
-                        <img
-                          key={img.id ?? idx}
-                          src={img.filePath}
-                          alt={post.caption || ''}
-                          className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500 ${idx === activeIdx ? 'opacity-100' : 'opacity-0'}`}
-                          loading="lazy"
-                          draggable={false}
-                        />
-                      ))
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">?</div>
-                    )}
-                    {isMulti && (
-                      <div className="absolute top-1.5 right-1.5">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" className="drop-shadow">
-                          <rect x="3" y="3" width="15" height="15" rx="2" />
-                          <rect x="6" y="6" width="15" height="15" rx="2" />
-                        </svg>
-                      </div>
-                    )}
-
-                    {/* 좋아요 인디케이터 (좌측 하단) */}
-                    <div className="absolute bottom-1 left-1 pointer-events-none drop-shadow">
-                      {post.liked ? (
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="#ef4444" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                      ) : (
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                      )}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-            {feedPosts.length === 0 && (
-              <div className="text-center text-gray-500 py-16">
-                <p className="text-sm">{t('character.emptyPosts')}</p>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* 호감도 갤러리 */}
-        {activeTab === 'affinity' && (
-          <GalleryGrid
-            contents={galleryContents.filter((c) => c.unlockType === 'AFFINITY')}
-            affinity={existingConv?.affinity ?? 0}
-            onContentClick={(content) => setGallerySlideViewer({
-              images: content.images,
-              title: content.title,
-              description: content.description,
-              initialIndex: 0,
-            })}
-            onLockedClick={(content) => setUnlockTarget(content)}
-          />
-        )}
-
-        {/* 미션 갤러리 */}
-        {activeTab === 'mission' && (
-          <GalleryGrid
-            contents={galleryContents.filter((c) => c.unlockType === 'MISSION')}
-            affinity={existingConv?.affinity ?? 0}
-            onContentClick={(content) => setGallerySlideViewer({
-              images: content.images,
-              title: content.title,
-              description: content.description,
-              initialIndex: 0,
-            })}
-            onLockedClick={(content) => setUnlockTarget(content)}
-          />
-        )}
       </div>
 
       {/* 하단 고정 CTA — 메시지 보내기 */}
@@ -1271,17 +1110,6 @@ export default function CharacterDetail() {
         />
       )}
 
-      {/* 갤러리 슬라이드 뷰어 */}
-      {gallerySlideViewer && (
-        <ImageSlideViewer
-          images={gallerySlideViewer.images}
-          initialIndex={gallerySlideViewer.initialIndex}
-          title={gallerySlideViewer.title}
-          description={gallerySlideViewer.description}
-          onClose={() => setGallerySlideViewer(null)}
-        />
-      )}
-
       {/* 표정 슬라이드 뷰어 */}
       {expressionViewer && (
         <ImageSlideViewer
@@ -1317,21 +1145,6 @@ export default function CharacterDetail() {
             </svg>
           </button>
         </div>
-      )}
-
-      {/* 갤러리 해금 모달 */}
-      {unlockTarget && (
-        <GalleryUnlockModal
-          content={unlockTarget}
-          characterId={parseInt(id)}
-          onClose={() => setUnlockTarget(null)}
-          onUnlocked={(contentId) => {
-            setGalleryContents((prev) =>
-              prev.map((c) => c.id === contentId ? { ...c, unlocked: true } : c)
-            )
-            setUnlockTarget(null)
-          }}
-        />
       )}
 
       {/* 후기 유도 모달 */}

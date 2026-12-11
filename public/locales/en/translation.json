@@ -725,9 +725,6 @@
   "characterTour": {
     "follow": "Tap follow so you don't miss their news!",
     "message": "Tap here to start chatting with this Pesona — exciting!",
-    "feedTab": "This is their feed~",
-    "affinityTab": "Build up affinity and special pictures just for {{name}} will appear♡",
-    "missionTab": "Pictures they shared during chats are all gathered here as memories!",
     "reset": "You only get one chat per Pesona. Restarting wipes everything you've shared — please tap carefully, okay?"
   },
   "chatTour": {
@@ -740,20 +737,13 @@
     "changeBg": "Want to brighten up the dark chat with one of your Pesona's pictures?"
   },
   "gallery": {
-    "unlockDesc": "Use masks to unlock images",
-    "unlockCost": "Unlock cost",
-    "currentBalance": "Balance: {{count}}",
     "insufficient": "Not enough masks",
-    "unlockButton": "🎭 Unlock for {{cost}}",
-    "goCharge": "Get more masks",
     "unlockFailed": "Unlock failed",
-    "empty": "No gallery content.",
     "noImage": "No image",
     "loading": "Loading...",
     "emptyPosts": "No posts.",
     "attachFeed": "Attach feed post",
     "loadMore": "Load more",
-    "imageCount": "{{count}} images",
     "tabFeed": "Feed",
     "tabMission": "Mission",
     "tabMemories": "Memories",
