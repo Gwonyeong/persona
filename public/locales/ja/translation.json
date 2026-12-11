@@ -1213,7 +1213,14 @@
     "conceptsHint": "シチュエーションを選び、キャラを配役にキャスティング",
     "freeCombo": "キャラを自分で選ぶ",
     "createRoom": "新規ルーム",
-    "starting": "作成中..."
+    "starting": "作成中...",
+    "sceneHeading": "どんなシーンで会いますか？",
+    "castAllRoles": "{{count}}つの配役をすべてキャスティングします",
+    "castOneRole": "配役を1つキャスティングします",
+    "pickRoles": "配役を選ぶ",
+    "freeComboDesc": "2〜4人で自由に会話できます",
+    "loadError": "コンセプトチャットを読み込めませんでした",
+    "noConcepts": "まだ準備されたシチュエーションはありません"
   },
   "groupChatCast": {
     "title": "配役キャスティング",

@@ -1213,7 +1213,14 @@
     "conceptsHint": "Pick a situation and cast characters into roles",
     "freeCombo": "Pick characters yourself",
     "createRoom": "New room",
-    "starting": "Creating..."
+    "starting": "Creating...",
+    "sceneHeading": "Which scene will you meet them in?",
+    "castAllRoles": "Cast all {{count}} roles",
+    "castOneRole": "Cast 1 role",
+    "pickRoles": "Choose roles",
+    "freeComboDesc": "Chat freely with 2–4 characters",
+    "loadError": "Couldn’t load concept chats",
+    "noConcepts": "No scenarios are ready yet"
   },
   "groupChatCast": {
     "title": "Cast roles",

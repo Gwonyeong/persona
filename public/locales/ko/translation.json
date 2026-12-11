@@ -1213,7 +1213,14 @@
     "conceptsHint": "상황을 고르고 원하는 캐릭터를 배역에 캐스팅하세요",
     "freeCombo": "캐릭터 직접 고르기",
     "createRoom": "새 대화방",
-    "starting": "만드는 중..."
+    "starting": "만드는 중...",
+    "sceneHeading": "어떤 장면에서 만나볼까요?",
+    "castAllRoles": "배역 {{count}}개를 모두 캐스팅해요",
+    "castOneRole": "배역 1개를 캐스팅해요",
+    "pickRoles": "배역 고르기",
+    "freeComboDesc": "2~4명으로 자유롭게 대화해요",
+    "loadError": "컨셉 채팅을 불러오지 못했어요",
+    "noConcepts": "아직 준비된 상황극이 없어요"
   },
   "groupChatCast": {
     "title": "배역 캐스팅",
