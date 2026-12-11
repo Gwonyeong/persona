@@ -1184,7 +1184,13 @@
     "videoRewardDesc": "성인인증 보상으로 랜덤 표정영상이 해금됐어요.",
     "videoRewardView": "보러가기",
     "tabPass": "패스",
-    "tabGacha": "가챠"
+    "tabGacha": "가챠",
+    "chargeHeading": "마스크 충전",
+    "balanceAria": "보유 마스크 {{count}}개",
+    "directoryAria": "상점 더 둘러보기",
+    "passBadgeAria": "{{label}}, 받을 수 있는 보상 {{count}}개",
+    "gachaBadgeAria": "{{label}}, 무료 {{count}}회",
+    "gachaFreeBadge": "무료 {{n}}회"
   },
   "groupChatList": {
     "title": "컨셉 채팅 - Pesona",

@@ -1184,7 +1184,13 @@
     "videoRewardDesc": "A random expression video was unlocked as your age-verification reward.",
     "videoRewardView": "View it",
     "tabPass": "Pass",
-    "tabGacha": "Gacha"
+    "tabGacha": "Gacha",
+    "chargeHeading": "Get Masks",
+    "balanceAria": "{{count}} masks",
+    "directoryAria": "More in the shop",
+    "passBadgeAria": "{{label}}, {{count}} rewards to claim",
+    "gachaBadgeAria": "{{label}}, {{count}} free draws",
+    "gachaFreeBadge": "{{n}} free"
   },
   "groupChatList": {
     "title": "Concept Chat - Pesona",

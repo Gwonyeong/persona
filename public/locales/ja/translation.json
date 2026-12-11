@@ -1184,7 +1184,13 @@
     "videoRewardDesc": "成人認証の特典としてランダム表情動画が解放されました。",
     "videoRewardView": "見に行く",
     "tabPass": "パス",
-    "tabGacha": "ガチャ"
+    "tabGacha": "ガチャ",
+    "chargeHeading": "マスクをチャージ",
+    "balanceAria": "所持マスク{{count}}個",
+    "directoryAria": "ショップのその他メニュー",
+    "passBadgeAria": "{{label}}、受け取れる報酬{{count}}個",
+    "gachaBadgeAria": "{{label}}、無料{{count}}回",
+    "gachaFreeBadge": "無料{{n}}回"
   },
   "groupChatList": {
     "title": "コンセプトチャット - Pesona",

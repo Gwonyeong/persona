@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation, Trans } from 'react-i18next'
 import i18n from '../../i18n'
@@ -15,7 +15,7 @@ import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
 import MaskPass from './MaskPass'
 import Gacha from './Gacha'
-import { MASK_SHOP_TABS, maskShopTab, maskShopTabParams } from '../../lib/maskShopNavigation'
+import { MASK_SHOP_DIRECTORY, MASK_SHOP_OVERVIEW, maskShopTab, maskShopTabParams } from '../../lib/maskShopNavigation'
 import {
   isNativeApp,
   isPortOneConfigured,
@@ -33,14 +33,25 @@ export default function MaskShop() {
   const styleTickets = user?.styleTickets ?? 0
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = maskShopTab(searchParams.get('tab'))
-  const tabRefs = useRef({})
+  const location = useLocation()
+  const rawTab = searchParams.get('tab')
+  // C안 — 'shop'(기본)은 overview(라이트 + 마스크 충전 + 디렉터리), 나머지는 하위 화면
+  const activeTab = maskShopTab(rawTab)
+  const isOverview = activeTab === MASK_SHOP_OVERVIEW
+  const chargeRef = useRef(null)
   const paymentImpUid = searchParams.get('imp_uid')
   const paymentMerchantUid = searchParams.get('merchant_uid')
   const paymentProductId = searchParams.get('productId')
 
+  // overview 에서 들어간 하위 화면은 history state 로 표시 — 상단 뒤로가기가 overview 로 되돌아간다
   function setActiveTab(tab) {
-    setSearchParams((current) => maskShopTabParams(current, tab))
+    setSearchParams((current) => maskShopTabParams(current, tab), { state: tab === MASK_SHOP_OVERVIEW ? null : { fromOverview: true } })
+  }
+  const handleBack = () => {
+    if (isOverview) return navigate(-1)
+    // overview 에서 들어왔으면 history 를 되감고, 딥링크로 바로 들어왔으면 overview 로 교체한다
+    if (location.state?.fromOverview) return navigate(-1)
+    setSearchParams((current) => maskShopTabParams(current, MASK_SHOP_OVERVIEW), { replace: true })
   }
 
   const PACKAGES = [
@@ -95,16 +106,16 @@ export default function MaskShop() {
 
   // 다른 페이지에서 스크롤된 상태로 진입해도 상점은 항상 최상단부터 보이게.
   // UserLayout 의 main 이 실제 스크롤 컨테이너 — 그쪽을 0 으로.
+  // 화면(overview ↔ 하위 화면)이 바뀔 때도 맨 위부터. ?tab=shop 으로 명시해 들어오면(잔액 부족 등) 충전 섹션으로.
   useEffect(() => {
     const main = document.querySelector('main')
+    if (rawTab === 'shop' && chargeRef.current) {
+      chargeRef.current.scrollIntoView({ block: 'start' })
+      return
+    }
     if (main) main.scrollTop = 0
     else window.scrollTo(0, 0)
-  }, [])
-
-  // 패스·가챠 배지가 늦게 붙으면 탭 폭이 늘어 선택 탭이 밀려난다 — 배지 수가 바뀔 때도 다시 맞춘다
-  useEffect(() => {
-    tabRefs.current[activeTab]?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [activeTab, unclaimedPassCount, gachaFreeRemaining])
+  }, [activeTab, rawTab])
 
   // 배지 소유자는 하나 — 패스 탭(MaskPass)이 보고한 값이 있으면 그게 최신이므로, 그 뒤 도착한 초기 스냅샷은 버린다
   const passBadgeEpochRef = useRef(0)
@@ -567,49 +578,38 @@ export default function MaskShop() {
         <title>{t('maskShop.title')}</title>
       </Helmet>
 
-      {/* 뒤로가기 + 타이틀 + 잔액 */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
+      {/* 뒤로가기 + 타이틀 + 잔액 — 하위 화면이면 제목이 목적지 이름, 뒤로가기는 overview 로 */}
+      <div className="flex min-h-12 items-center justify-between gap-2 mb-4">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             type="button"
             aria-label={t('common.back')}
-            onClick={() => navigate(-1)}
-            className="w-8 h-8 flex items-center justify-center text-gray-400"
+            onClick={handleBack}
+            className="-ml-3 w-11 h-11 shrink-0 flex items-center justify-center text-gray-400 rounded-xl focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
-          <h1 className="text-xl font-bold">{t('maskShop.heading')}</h1>
+          <h1 className="truncate text-xl font-bold text-[#F5F5F7]">{isOverview ? t('maskShop.heading') : t(`maskShop.tab${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}`)}</h1>
         </div>
-        <div className="flex items-center gap-1.5">
-          <MaskIcon className="text-xl" />
-          <span className="text-lg font-bold text-indigo-400">{masks}</span>
-        </div>
-      </div>
-
-      {/* 메인 탭 */}
-      <div className="flex gap-1 mb-4 bg-gray-800 rounded-lg p-1 overflow-x-auto scrollbar-hide" role="group" aria-label={t('maskShop.heading')}>
-        {MASK_SHOP_TABS.map((tab) => (
+        {/* 잔액 — 비로그인은 개인 숫자 대신 로그인 진입점, /auth/me 응답 전에는 0 이 아니라 '—' */}
+        {token ? (
+          <div className="flex shrink-0 items-center gap-1.5" aria-label={user ? t('maskShop.balanceAria', { count: masks }) : undefined}>
+            <MaskIcon style={{ width: 20, height: 20 }} />
+            <span className="text-base font-bold text-[#A78BFA] tabular-nums" aria-hidden={user ? 'true' : undefined}>{user ? masks.toLocaleString(i18n.language) : '—'}</span>
+          </div>
+        ) : (
           <button
-            key={tab}
-            ref={(element) => { tabRefs.current[tab] = element }}
             type="button"
-            aria-pressed={activeTab === tab}
-            onClick={() => setActiveTab(tab)}
-            className={`relative flex-1 flex-shrink-0 min-w-max min-h-11 px-3 py-2.5 text-sm font-medium rounded-md transition-colors ${
-              activeTab === tab
-                ? 'bg-gray-700 text-white'
-                : 'text-gray-400'
-            }`}
+            onClick={() => goToLogin(navigate)}
+            className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-[#A78BFA] focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
-            {t(`maskShop.tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`)}
-            {tab === 'pass' && unclaimedPassCount > 0 && <span className="ml-1.5 inline-block min-w-4 rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{unclaimedPassCount}</span>}
-            {tab === 'gacha' && token && gachaFreeRemaining > 0 && <span className="ml-1.5 inline-block min-w-4 rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-emerald-950" title={t('gacha.freeBadge', { count: gachaFreeRemaining })}>{gachaFreeRemaining}</span>}
+            {t('common.login')}
           </button>
-        ))}
+        )}
       </div>
 
       {activeTab === 'pass' && <MaskPass embedded onUnclaimedChange={handleUnclaimedChange} />}
@@ -784,85 +784,145 @@ export default function MaskShop() {
         </>
       )}
 
-      {/* 상점 탭 */}
-      {activeTab === 'shop' && (
+      {/* overview — 라이트 구독 → 마스크 충전 → 하단 디렉터리 (C안 라이트 중심 통합 상점) */}
+      {isOverview && (
         <>
-        <div className="p-4 bg-gray-900 rounded-xl border border-gray-800">
-          <div className="flex items-center justify-between mb-4">
+          {/* 라이트 모듈 — CTA 는 바로 결제하지 않고 기존 구독 상세(?tab=subscription)로 보낸다 */}
+          <section aria-labelledby="shop-light-title" className="rounded-[14px] border border-[#303441] bg-[#1C1730] p-4">
             <div className="flex items-center gap-2">
-              <MaskIcon className="text-3xl" />
-              <div>
-                <p className="text-sm font-bold text-gray-100">{t('myPage.masks')}</p>
-                <p className="text-xs text-gray-400">{t('myPage.masksDesc')}</p>
-              </div>
+              <h2 id="shop-light-title" className="text-lg font-bold text-[#F5F5F7]">{t('subscription.light')}</h2>
+              {currentTier === 'LIGHT' && (
+                <span className="rounded px-1.5 py-0.5 bg-green-600/80 text-[11px] font-bold text-white">{t('subscription.current')}</span>
+              )}
             </div>
-            <span className="text-lg font-bold text-indigo-400">{t('myPage.masksCount', { count: masks })}</span>
-          </div>
+            <p className="mt-1 flex items-baseline gap-1">
+              <span className="text-2xl font-bold text-[#F5F5F7] tabular-nums">{t('pricing.light')}</span>
+              <span className="text-sm text-[#BDB9CA]">{t('subscription.perMonth')}</span>
+            </p>
+            <ul className="mt-3 space-y-1.5">
+              {[1, 2, 4].map((i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-[#F5F5F7]">
+                  <svg className="mt-0.5 shrink-0 text-[#A78BFA]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <Trans i18nKey={`subscription.lightBenefit${i}`} components={{ mask: <MaskIcon style={{ width: 20, height: 20 }} /> }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-[#BDB9CA]">{t('subscription.lightNote')}</p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('subscription')}
+              className="mt-4 w-full min-h-12 rounded-xl border-2 border-[#A78BFA] text-[15px] font-bold text-[#C4B5FD] focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
+              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            >
+              {currentTier === 'LIGHT' ? t('subscription.manageSubscription') : t('subscription.startFree')}
+            </button>
+          </section>
 
-          {firstPurchaseEligible && (
-            <div className="mb-3 p-3 bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 rounded-xl flex items-center gap-3">
-              <span className="text-2xl">🎉</span>
-              <div>
-                <p className="text-sm font-bold text-amber-300">{t('masks.firstPurchaseBanner')}</p>
-                <p className="text-xs text-amber-400/70">{t('masks.firstPurchaseDesc')}</p>
+          {/* 마스크 충전 — 상품 선택·결제 로직은 기존 그대로 (selectedPkg / handlePurchase) */}
+          <section ref={chargeRef} aria-labelledby="shop-charge-title" className="mt-6 scroll-mt-4">
+            <h2 id="shop-charge-title" className="mb-3 text-lg font-bold text-[#F5F5F7]">{t('maskShop.chargeHeading')}</h2>
+
+            {firstPurchaseEligible && (
+              <div className="mb-3 p-3 bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 rounded-xl flex items-center gap-3">
+                <span className="text-2xl" aria-hidden="true">🎉</span>
+                <div>
+                  <p className="text-sm font-bold text-amber-300">{t('masks.firstPurchaseBanner')}</p>
+                  <p className="text-xs text-amber-400/70">{t('masks.firstPurchaseDesc')}</p>
+                </div>
               </div>
+            )}
+
+            <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby="shop-charge-title">
+              {PACKAGES.map((pkg, i) => {
+                const selected = selectedPkg === i
+                return (
+                  <button
+                    key={pkg.amount}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setSelectedPkg(i)}
+                    className={`flex min-h-14 items-center justify-between gap-2 rounded-xl px-4 py-3 text-left transition-colors focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA] ${
+                      selected ? 'border-2 border-[#A78BFA] bg-[#1C1730]' : 'border border-[#303441] bg-[#111827]'
+                    }`}
+                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-[#A78BFA]' : 'border-gray-500'}`} aria-hidden="true">
+                        {selected && <span className="h-2.5 w-2.5 rounded-full bg-[#A78BFA]" />}
+                      </span>
+                      <MaskIcon style={{ width: 24, height: 24 }} />
+                      <span className="whitespace-nowrap text-base font-semibold text-[#F5F5F7]">{pkg.label}</span>
+                      {pkg.badge && <span className="rounded-full bg-[#8055DF] px-2 py-0.5 text-[11px] font-bold text-white">{pkg.badge}</span>}
+                      {firstPurchaseEligible && (
+                        <span className="text-xs font-bold text-amber-400">{t('masks.firstPurchaseBonus', { count: Math.floor(pkg.amount / 2) })}</span>
+                      )}
+                    </span>
+                    {/* 정가는 판매가 위에 작게 — 320px 에서도 수량·배지·판매가가 한 줄에 남는다 */}
+                    <span className="flex shrink-0 flex-col items-end whitespace-nowrap leading-tight">
+                      {pkg.originalPrice && <span className="text-[11px] text-gray-500 line-through">{pkg.originalPrice}</span>}
+                      <span className="text-base font-bold text-[#F5F5F7]">{pkg.price}</span>
+                    </span>
+                  </button>
+                )
+              })}
             </div>
-          )}
 
-          <div className="flex flex-col gap-2 mb-3">
-            {PACKAGES.map((pkg, i) => (
-              <button
-                key={pkg.amount}
-                onClick={() => setSelectedPkg(i)}
-                className={`relative flex items-center justify-between px-4 py-3 rounded-xl border transition-all ${
-                  selectedPkg === i
-                    ? 'border-indigo-500 bg-indigo-500/10'
-                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-600'
-                }`}
-                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              >
-                <div className="flex items-center gap-2">
-                  <MaskIcon className="text-xl" />
-                  <span className="font-semibold text-sm text-gray-100">{pkg.label}</span>
-                  {firstPurchaseEligible && (
-                    <span className="text-xs font-bold text-amber-400">
-                      {t('masks.firstPurchaseBonus', { count: Math.floor(pkg.amount / 2) })}
-                    </span>
-                  )}
-                  {pkg.badge && (
-                    <span className="px-1.5 py-0.5 bg-indigo-600 rounded text-[10px] font-bold text-white">
-                      {pkg.badge}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {pkg.originalPrice && (
-                    <span className="text-xs text-gray-500 line-through">{pkg.originalPrice}</span>
-                  )}
-                  <span className="text-sm font-medium text-gray-300">{pkg.price}</span>
-                </div>
-              </button>
-            ))}
-          </div>
+            {purchaseError && (
+              <p className="mt-3 text-sm text-red-400 text-center" role="alert">{purchaseError}</p>
+            )}
 
-          <p className="text-xs text-gray-500 text-center mb-3">
-            {t('myPage.masksHint')}
-          </p>
+            <button
+              type="button"
+              onClick={handlePurchase}
+              disabled={purchasing}
+              className="mt-4 w-full min-h-12 rounded-xl bg-[#8055DF] text-base font-bold text-white transition-colors hover:bg-[#8f66ea] disabled:opacity-50 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
+              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            >
+              {purchasing ? t('common.processing') : t('myPage.purchase', { price: PACKAGES[selectedPkg].price })}
+            </button>
+            <p className="mt-2 flex items-center justify-center gap-1 text-xs text-[#BDB9CA]">
+              <MaskIcon style={{ width: 20, height: 20 }} />
+              {t('myPage.masksHint')}
+            </p>
+          </section>
 
-          {purchaseError && (
-            <p className="text-sm text-red-400 text-center mb-3">{purchaseError}</p>
-          )}
+          {/* 디렉터리 — 패스 · 가챠 / 의상 · 무료. 배지는 목적지별로 따로 (합산 배지는 하단 내비 상점 버튼에만) */}
+          <nav aria-label={t('maskShop.directoryAria')} className="mt-6 grid grid-cols-2 gap-x-4 border-t border-[#303441]">
+            {MASK_SHOP_DIRECTORY.map((tab) => {
+              const label = t(`maskShop.tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`)
+              const passCount = tab === 'pass' && token ? unclaimedPassCount : 0
+              const freeDraws = tab === 'gacha' && token ? gachaFreeRemaining : 0
+              const aria = passCount > 0
+                ? t('maskShop.passBadgeAria', { label, count: passCount })
+                : freeDraws > 0 ? t('maskShop.gachaBadgeAria', { label, count: freeDraws }) : label
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  aria-label={aria}
+                  onClick={() => setActiveTab(tab)}
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-1 border-b border-[#303441] py-2 text-left focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="whitespace-nowrap text-base font-semibold text-[#F5F5F7]">{label}</span>
+                    {passCount > 0 && (
+                      <span className="rounded-full bg-[#8055DF] px-1.5 min-w-5 text-center text-[11px] font-bold leading-5 text-white" aria-hidden="true">{passCount > 99 ? '99+' : passCount}</span>
+                    )}
+                    {freeDraws > 0 && (
+                      <span className="truncate rounded-full bg-[#A7F3D0] px-2 text-[11px] font-bold leading-5 text-[#064E3B]" aria-hidden="true">{t('maskShop.gachaFreeBadge', { n: freeDraws > 99 ? '99+' : freeDraws })}</span>
+                    )}
+                  </span>
+                  <svg className="shrink-0 text-gray-500" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+                </button>
+              )
+            })}
+          </nav>
 
-          <button
-            onClick={handlePurchase}
-            disabled={purchasing}
-            className="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-500 transition-colors disabled:opacity-50"
-            style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-          >
-            {purchasing ? t('common.processing') : t('myPage.purchase', { price: PACKAGES[selectedPkg].price })}
-          </button>
-        </div>
-        <ShopPromoSection />
+          <ShopPromoSection />
         </>
       )}
 
