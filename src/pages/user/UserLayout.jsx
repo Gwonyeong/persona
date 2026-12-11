@@ -140,14 +140,14 @@ export default function UserLayout() {
         {/* 푸터 */}
         {!hideFooter && (
           <footer className="px-4 py-6 mt-4 border-t border-gray-800">
-            <div className="flex justify-center gap-3 text-xs text-gray-500">
-              <Link to="/about" className="hover:text-gray-300 transition-colors">{t('footer.about')}</Link>
+            <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-gray-500 break-keep">
+              <Link to="/about" className="whitespace-nowrap hover:text-gray-300 transition-colors">{t('footer.about')}</Link>
               <span>·</span>
-              <Link to="/terms" className="hover:text-gray-300 transition-colors">{t('footer.terms')}</Link>
+              <Link to="/terms" className="whitespace-nowrap hover:text-gray-300 transition-colors">{t('footer.terms')}</Link>
               <span>·</span>
-              <Link to="/refund" className="hover:text-gray-300 transition-colors">{t('footer.refund')}</Link>
+              <Link to="/refund" className="whitespace-nowrap hover:text-gray-300 transition-colors">{t('footer.refund')}</Link>
               <span>·</span>
-              <Link to="/privacy" className="hover:text-gray-300 transition-colors">{t('footer.privacy')}</Link>
+              <Link to="/privacy" className="whitespace-nowrap hover:text-gray-300 transition-colors">{t('footer.privacy')}</Link>
             </div>
             <p className="text-center text-[10px] text-gray-600 mt-2">© 2026 Pesona. All rights reserved.</p>
           </footer>
