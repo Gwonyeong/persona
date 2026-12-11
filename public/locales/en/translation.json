@@ -229,7 +229,19 @@
     "tabNormal": "Chats",
     "tabSituation": "Roleplay",
     "tabGroup": "Concept",
-    "deleteSituationDescription": "All progress in the roleplay \"{{title}}\" will be deleted. This cannot be undone."
+    "deleteSituationDescription": "All progress in the roleplay \"{{title}}\" will be deleted. This cannot be undone.",
+    "unreadAria": "Unread",
+    "editAria": "Edit chats",
+    "doneEditAria": "Done editing",
+    "deleteAria": "Delete chat with {{name}}",
+    "loadError": "Couldn’t load your chats",
+    "clearSearch": "Clear search",
+    "goHome": "Go to Home",
+    "recentChat": "Recent chat",
+    "continueChat": "Continue chat",
+    "otherChats": "Other chats",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members"
   },
   "chat": {
     "prologueSkip": "Skip",

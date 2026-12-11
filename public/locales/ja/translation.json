@@ -229,7 +229,18 @@
     "tabNormal": "チャット",
     "tabSituation": "シチュエーション",
     "tabGroup": "コンセプト",
-    "deleteSituationDescription": "「{{title}}」の進行データはすべて削除されます。この操作は取り消せません。"
+    "deleteSituationDescription": "「{{title}}」の進行データはすべて削除されます。この操作は取り消せません。",
+    "unreadAria": "未読",
+    "editAria": "会話を編集",
+    "doneEditAria": "編集を終了",
+    "deleteAria": "{{name}}との会話を削除",
+    "loadError": "会話を読み込めませんでした",
+    "clearSearch": "検索をクリア",
+    "goHome": "ホームへ",
+    "recentChat": "最近の会話",
+    "continueChat": "会話を続ける",
+    "otherChats": "ほかの会話",
+    "memberCount": "{{count}}人"
   },
   "chat": {
     "prologueSkip": "スキップ",
