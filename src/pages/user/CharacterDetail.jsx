@@ -452,7 +452,7 @@ export default function CharacterDetail() {
     if (!user) return goToLogin()
     if ((user.masks ?? 0) < EXPRESSION_VIDEO_COST) {
       alert(t('character.insufficientMasks'))
-      navigate('/mask-shop?tab=subscription')
+      navigate('/mask-shop')
       return
     }
     setUnlockingExpImageId(img.id)
@@ -475,7 +475,7 @@ export default function CharacterDetail() {
     } catch (err) {
       if (err?.error === 'INSUFFICIENT_MASKS') {
         alert(t('character.insufficientMasks'))
-        navigate('/mask-shop?tab=subscription')
+        navigate('/mask-shop')
       } else {
         alert(t('character.unlockFailed'))
       }
@@ -502,7 +502,7 @@ export default function CharacterDetail() {
       if (!window.confirm(t('maskShop.styleTicketConfirm', { name: style.name || '' }))) return
     } else if ((user.masks ?? 0) < cost) {
       alert(t('character.insufficientMasks'))
-      navigate('/mask-shop?tab=subscription')
+      navigate('/mask-shop')
       return
     }
     // 구매권은 항상 세트(영상 포함)
@@ -543,7 +543,7 @@ export default function CharacterDetail() {
     } catch (err) {
       if (err?.error === 'INSUFFICIENT_MASKS') {
         alert(t('character.insufficientMasks'))
-        navigate('/mask-shop?tab=subscription')
+        navigate('/mask-shop')
       } else if (err?.error === 'NO_STYLE_TICKET') {
         setUser({ ...user, styleTickets: 0 })
         alert(t('maskShop.styleTicketNone'))

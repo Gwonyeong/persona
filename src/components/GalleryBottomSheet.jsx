@@ -97,7 +97,7 @@ export default function GalleryBottomSheet({ characterId, characterName, convers
     if (masks < EXPRESSION_VIDEO_COST) {
       alert(t('gallery.insufficient'))
       onClose?.()
-      navigate('/mask-shop?tab=subscription')
+      navigate('/mask-shop')
       return
     }
     setUnlockingImageId(exp.characterImageId)
@@ -116,7 +116,7 @@ export default function GalleryBottomSheet({ characterId, characterName, convers
       if (err?.error === 'INSUFFICIENT_MASKS') {
         alert(t('gallery.insufficient'))
         onClose?.()
-        navigate('/mask-shop?tab=subscription')
+        navigate('/mask-shop')
       } else {
         alert(t('gallery.unlockFailed'))
       }
@@ -157,7 +157,7 @@ export default function GalleryBottomSheet({ characterId, characterName, convers
     if (masks < pendingGift.maskCost) {
       alert(t('gallery.insufficient'))
       onClose?.()
-      navigate('/mask-shop?tab=subscription')
+      navigate('/mask-shop')
       return
     }
     setSending(true)
@@ -181,7 +181,7 @@ export default function GalleryBottomSheet({ characterId, characterName, convers
       if (err.status === 402) {
         alert(t('gallery.insufficient'))
         onClose?.()
-        navigate('/mask-shop?tab=subscription')
+        navigate('/mask-shop')
       } else if (err.status === 409) {
         alert(t('gallery.giftAlreadySent'))
         setGifts((prev) => prev.map((g) => (g.id === pendingGift.id ? { ...g, unlocked: true } : g)))

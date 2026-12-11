@@ -62,7 +62,7 @@ export default function CharacterCollection() {
   const unlockVideo = async (vid) => {
     if (unlockingImageId) return
     if (masks < EXPRESSION_VIDEO_COST) {
-      navigate('/mask-shop?tab=subscription')
+      navigate('/mask-shop')
       return
     }
     setUnlockingImageId(vid.characterImageId)
@@ -72,7 +72,7 @@ export default function CharacterCollection() {
       const fresh = await api.get(`/collection/${characterId}`)
       setData(fresh)
     } catch (err) {
-      if (err?.error === 'INSUFFICIENT_MASKS') navigate('/mask-shop?tab=subscription')
+      if (err?.error === 'INSUFFICIENT_MASKS') navigate('/mask-shop')
       else alert(t('common.error') || '해금에 실패했어요.')
     } finally {
       setUnlockingImageId(null)
@@ -104,7 +104,7 @@ export default function CharacterCollection() {
       // 구매권은 되돌릴 수 없으니 한 번 더 확인한다
       if (!window.confirm(t('maskShop.styleTicketConfirm', { name: buyStyle.name || '' }))) return
     } else if (masks < cost) {
-      navigate('/mask-shop?tab=subscription')
+      navigate('/mask-shop')
       return
     }
     setPurchasing(true)
@@ -119,7 +119,7 @@ export default function CharacterCollection() {
       setData(fresh)
       setBuyStyle(null)
     } catch (err) {
-      if (err?.error === 'INSUFFICIENT_MASKS') navigate('/mask-shop?tab=subscription')
+      if (err?.error === 'INSUFFICIENT_MASKS') navigate('/mask-shop')
       else if (err?.error === 'NO_STYLE_TICKET') {
         setStyleTickets(0)
         alert(t('maskShop.styleTicketNone'))
