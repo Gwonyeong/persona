@@ -163,7 +163,7 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
         {!search && !activeGroup && !loading && !error && <div className="home-secondary-content"><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></div>}
       </div>
 
-      <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <><HomeStoryGrid showEmpty safetyMode={safetyMode} /><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></>}</div>
+      <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <HomeStoryGrid showEmpty safetyMode={safetyMode} />}</div>
 
       <div role="tabpanel" id="home-panel-outfits" aria-labelledby="home-tab-outfits" hidden={tab !== 'outfits'}>{tab === 'outfits' && <HomeOutfitGrid safetyMode={safetyMode} />}</div>
     </div>
