@@ -115,7 +115,7 @@ export default function Home() {
                 <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-icon-button" aria-label={t('home.searchPlaceholder')} onClick={() => setShowSearch(true)}><HomeIcon name="search" /></button>
                 <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-icon-button home-notif-button" aria-label={notifLabel} onClick={openNotifications}>
                   <HomeIcon name="notifications" />
-                  {notifCount > 0 && <span className="home-notif-badge" aria-hidden="true">{notifCount > 99 ? '99+' : notifCount}</span>}
+                  {notifCount > 0 && <span className="home-notif-badge" aria-hidden="true">{notifCount > 9 ? '9+' : notifCount}</span>}
                 </button>
                 <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-safe" role="switch" aria-checked={safetyMode} aria-label={t('home.discovery.safety')} disabled={safetyBusy} onClick={toggleSafety}>
                   <span className="home-safe-inner">{safetyMode ? 'SAFE' : '19+'}<span className="home-safe-state">{safetyMode ? 'ON' : 'OFF'}</span></span>
