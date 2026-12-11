@@ -13,7 +13,7 @@ import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
-import LightCardBackdrop from '../../components/LightCardBackdrop'
+import LightCardBackdrop, { CHARGE_ROW_CHARACTERS, ChargeRowBackdrop } from '../../components/LightCardBackdrop'
 import MaskPass from './MaskPass'
 import Gacha from './Gacha'
 import { MASK_SHOP_DIRECTORY, MASK_SHOP_OVERVIEW, maskShopTab, maskShopTabParams } from '../../lib/maskShopNavigation'
@@ -849,12 +849,13 @@ export default function MaskShop() {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setSelectedPkg(i)}
-                    className={`flex min-h-14 items-center justify-between gap-2 rounded-xl px-4 py-3 text-left transition-colors focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA] ${
+                    className={`relative isolate flex min-h-14 items-center justify-between gap-2 overflow-hidden rounded-xl px-4 py-3 text-left transition-colors focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA] ${
                       selected ? 'border-2 border-[#A78BFA] bg-[#1C1730]' : 'border border-[#303441] bg-[#111827]'
                     }`}
                     style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    <ChargeRowBackdrop character={CHARGE_ROW_CHARACTERS[i]} bg={selected ? '#1C1730' : '#111827'} />
+                    <span className="relative flex min-w-0 items-center gap-2">
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-[#A78BFA]' : 'border-gray-500'}`} aria-hidden="true">
                         {selected && <span className="h-2.5 w-2.5 rounded-full bg-[#A78BFA]" />}
                       </span>
@@ -866,7 +867,7 @@ export default function MaskShop() {
                       )}
                     </span>
                     {/* 정가는 판매가 위에 작게 — 320px 에서도 수량·배지·판매가가 한 줄에 남는다 */}
-                    <span className="flex shrink-0 flex-col items-end whitespace-nowrap leading-tight">
+                    <span className="relative flex shrink-0 flex-col items-end whitespace-nowrap leading-tight" style={LIGHT_TEXT_SHADOW}>
                       {pkg.originalPrice && <span className="text-[11px] text-gray-500 line-through">{pkg.originalPrice}</span>}
                       <span className="text-base font-bold text-[#F5F5F7]">{pkg.price}</span>
                     </span>

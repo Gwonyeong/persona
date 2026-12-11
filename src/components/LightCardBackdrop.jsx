@@ -21,6 +21,62 @@ function loadProfile(id) {
   return cache.get(id)
 }
 
+// 마스크 충전 상품 3행 배경 — 행마다 다른 캐릭터의 눈 높이만, 가격 왼쪽에 살짝. 순서 = 30 / 120 / 450개.
+// eye·face = 원본 이미지에서 눈의 세로 위치 / 얼굴 중심의 가로 위치(0~1), scale = 행 높이 대비 이미지 높이(얼굴이 작은 프로필일수록 크게).
+// 눈은 행 가운데, 얼굴 중심은 가격 왼쪽(오른쪽 끝에서 FACE_ANCHOR_PX)에 오게 맞춘다. 같은 SFW 기본 프로필 규칙.
+export const CHARGE_ROW_CHARACTERS = [
+  { id: 81, eye: 0.35, face: 0.5, scale: 3 }, // 한지유
+  { id: 176, eye: 0.21, face: 0.36, scale: 4.6 }, // 미나세 리오
+  { id: 175, eye: 0.28, face: 0.36, scale: 4.2 }, // 권소은
+]
+const FACE_ANCHOR_PX = 125
+
+function useAnonymousProfile(characterId) {
+  const [src, setSrc] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    if (characterId) loadProfile(characterId).then((url) => { if (!cancelled) setSrc(url) })
+    return () => { cancelled = true }
+  }, [characterId])
+  return src
+}
+
+// bg = 행 배경색 — 선택 행(#1C1730)과 기본 행(#111827)의 그라데이션 색을 맞춘다
+export function ChargeRowBackdrop({ character, bg }) {
+  const src = useAnonymousProfile(character?.id)
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) return null
+  const rgb = bg === '#1C1730' ? '28,23,48' : '17,24,39'
+  // 이미지 자체의 좌우 끝이 행 안에서 선으로 보이지 않게, 얼굴 중심 기준으로 양옆을 페이드
+  const f = character.face * 100
+  const edgeMask = `linear-gradient(90deg, transparent ${f - 32}%, #000 ${f - 14}%, #000 ${f + 14}%, transparent ${f + 32}%)`
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <img
+        src={resizedImageUrl(src, 240, 70)}
+        alt=""
+        draggable={false}
+        decoding="async"
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="absolute w-auto max-w-none"
+        style={{
+          height: `${character.scale * 100}%`,
+          top: `calc(50% - ${character.scale * character.eye * 100}%)`,
+          left: `calc(100% - ${FACE_ANCHOR_PX}px)`,
+          transform: `translateX(-${character.face * 100}%)`,
+          opacity: 0.6,
+          filter: 'saturate(0.9)',
+          WebkitMaskImage: edgeMask,
+          maskImage: edgeMask,
+        }}
+      />
+      {/* 수량·배지 쪽은 행 배경색으로 덮고, 가격 쪽은 살짝만 어둡게 */}
+      <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgb(${rgb}) 0%, rgb(${rgb}) 38%, rgba(${rgb},0) 58%, rgba(${rgb},0) 72%, rgba(${rgb},0.7) 100%)` }} />
+    </div>
+  )
+}
+
 export default function LightCardBackdrop({ characterId = LIGHT_CARD_CHARACTER_ID }) {
   const [src, setSrc] = useState(null)
   const [failed, setFailed] = useState(false)
