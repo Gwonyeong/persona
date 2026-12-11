@@ -45,6 +45,8 @@ const useStore = create((set) => ({
     })),
   clearAuth: () => {
     localStorage.removeItem('token')
+    // 로컬 dev 자동 로그인 — 로그아웃했으면 이 탭에서는 다시 자동 로그인하지 않는다 (프로덕션 빌드에선 제거됨)
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_AUTO_LOGIN === 'true') sessionStorage.setItem('devAutoLoginOff', '1')
     set((s) => ({ user: null, token: null, masks: 0, masksVersion: s.masksVersion + 1, subscription: null, gachaFreeRemaining: 0, passUnclaimed: 0 }))
   },
 }))

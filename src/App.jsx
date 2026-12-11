@@ -194,6 +194,22 @@ function App() {
     return () => { delete window.__handleNativeAuth }
   }, [])
 
+  // 로컬 dev 전용 자동 로그인 — 토큰이 없으면 서버 DEV_AUTO_LOGIN_USER_ID 유저로 로그인.
+  // 조건식이 프로덕션 빌드에서 false 상수가 되어 블록째 제거된다(번들에 'dev-login' 문자열이 남지 않음).
+  // 로그아웃하면 clearAuth 가 세션 플래그를 세워 같은 탭에서 다시 붙지 않는다(다른 계정 테스트용).
+  useEffect(() => {
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_AUTO_LOGIN === 'true') {
+      if (token || sessionStorage.getItem('devAutoLoginOff')) return
+      api.post('/auth/dev-login')
+        .then(({ token: devToken, user }) => {
+          setToken(devToken)
+          setUser(user)
+          console.info(`[dev-login] user #${user.id} 로 자동 로그인`)
+        })
+        .catch((err) => console.warn('[dev-login] 자동 로그인 실패', err?.status || err))
+    }
+  }, [token])
+
   useEffect(() => {
     if (!token) return
     api
@@ -207,7 +223,11 @@ function App() {
           if (synced) setUser({ ...user, language: synced })
         })
       })
-      .catch(() => clearAuth())
+      .catch(() => {
+        clearAuth()
+        // 토큰 만료/무효로 인한 정리는 로그아웃이 아니다 — dev 자동 로그인을 막지 않는다
+        if (import.meta.env.DEV && import.meta.env.VITE_DEV_AUTO_LOGIN === 'true') sessionStorage.removeItem('devAutoLoginOff')
+      })
   }, [token])
 
   // 지급되지 않은 결제 복구.
