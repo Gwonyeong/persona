@@ -110,6 +110,7 @@ export default function MaskShop() {
   const handleUnclaimedChange = useCallback((count) => {
     passBadgeEpochRef.current += 1
     setUnclaimedPassCount(count)
+    useStore.getState().setPassUnclaimed(count)
   }, [])
   useEffect(() => {
     let cancelled = false

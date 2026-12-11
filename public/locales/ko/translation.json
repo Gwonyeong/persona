@@ -205,17 +205,11 @@
       "noPortrait": "사진 준비 중",
       "clearSearch": "검색어 지우기",
       "safety": "세이프티 모드",
-      "maskShop": "마스크 상점",
-      "shortcuts": "자주 쓰는 기능"
+      "maskShop": "마스크 상점"
     },
     "topbar": {
-      "loginToCheck": "로그인 후 확인",
-      "rewardBadge": "보상 {{count}}",
       "notificationsAria": "알림, 읽지 않음 {{count}}개",
-      "shopAriaBalance": "마스크 상점, 잔액 {{balance}}개",
-      "shopAriaRewards": "받을 보상 {{count}}개",
-      "shopAriaGuest": "마스크 상점, 잔액은 로그인 후 확인",
-      "notifications": "알림"
+      "rewardsAria": "받을 보상 {{count}}개"
     }
   },
   "chatList": {

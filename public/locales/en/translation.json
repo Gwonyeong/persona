@@ -205,17 +205,11 @@
       "noPortrait": "Photo coming soon",
       "clearSearch": "Clear search",
       "safety": "Safety mode",
-      "maskShop": "Mask shop",
-      "shortcuts": "Quick access"
+      "maskShop": "Mask shop"
     },
     "topbar": {
-      "loginToCheck": "Log in to check",
-      "rewardBadge": "Rewards {{count}}",
       "notificationsAria": "Notifications, {{count}} unread",
-      "shopAriaBalance": "Mask shop, balance {{balance}}",
-      "shopAriaRewards": "{{count}} rewards to claim",
-      "shopAriaGuest": "Mask shop, log in to see your balance",
-      "notifications": "Alerts"
+      "rewardsAria": "{{count}} rewards to claim"
     }
   },
   "chatList": {

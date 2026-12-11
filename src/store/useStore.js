@@ -10,6 +10,9 @@ const useStore = create((set) => ({
   // 남은 무료 뽑기 수 (전 박스 합) — 하단 상점 버튼·홈 상점 바로가기·상점 가챠 탭 배지 공용
   gachaFreeRemaining: 0,
   setGachaFreeRemaining: (gachaFreeRemaining) => set({ gachaFreeRemaining }),
+  // 받을 수 있는 패스 보상 수 — 하단 상점 버튼 보상 배지(= 패스 미수령 + 무료 뽑기)
+  passUnclaimed: 0,
+  setPassUnclaimed: (passUnclaimed) => set({ passUnclaimed }),
   setUser: (user) => set((s) => ({
     user,
     masks: user?.masks ?? 0,
@@ -42,7 +45,7 @@ const useStore = create((set) => ({
     })),
   clearAuth: () => {
     localStorage.removeItem('token')
-    set((s) => ({ user: null, token: null, masks: 0, masksVersion: s.masksVersion + 1, subscription: null, gachaFreeRemaining: 0 }))
+    set((s) => ({ user: null, token: null, masks: 0, masksVersion: s.masksVersion + 1, subscription: null, gachaFreeRemaining: 0, passUnclaimed: 0 }))
   },
 }))
 

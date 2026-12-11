@@ -8,11 +8,10 @@ import useStore from '../../store/useStore'
 import usePrefersReducedData from '../../hooks/usePrefersReducedData'
 import HomeDiscovery from '../../components/HomeDiscovery'
 import HomeIcon from '../../components/HomeIcon'
-import MaskIcon from '../../components/MaskIcon'
 
 export default function Home() {
   const { t, i18n } = useTranslation()
-  const { token, masks, setMasks, user, setSafetyMode } = useStore()
+  const { token, user, setSafetyMode } = useStore()
   const navigate = useNavigate()
   const reducedData = usePrefersReducedData()
   const safetyMode = !token || !user?.adultVerified || user.safetyMode !== false
@@ -27,9 +26,6 @@ export default function Home() {
   const requestKey = JSON.stringify([debouncedSearch, i18n.language, safetyMode, token])
   const [showSearch, setShowSearch] = useState(false)
   const [unreadNotifCount, setUnreadNotifCount] = useState(0)
-  const [unclaimedPassCount, setUnclaimedPassCount] = useState(0)
-  // 무료 뽑기 수는 UserLayout 이 받아 스토어에 둔다 — 상점 바로가기 배지에 패스 미수령과 합산
-  const gachaFreeRemaining = useStore((s) => s.gachaFreeRemaining)
   const [appVersion, setAppVersion] = useState(null)
 
   const toggleSafety = async () => {
@@ -50,11 +46,9 @@ export default function Home() {
   useEffect(() => {
     if (!token) return
     let cancelled = false
-    api.get('/masks/balance').then(({ masks }) => { if (!cancelled) setMasks(masks) }).catch(() => {})
     api.get('/notifications/unread-count').then(({ count }) => { if (!cancelled) setUnreadNotifCount(count) }).catch(() => {})
-    api.get('/mask-pass?minimal=true').then(({ unclaimedEligibleCount }) => { if (!cancelled) setUnclaimedPassCount(unclaimedEligibleCount || 0) }).catch(() => {})
     return () => { cancelled = true }
-  }, [token, setMasks])
+  }, [token])
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
@@ -90,25 +84,10 @@ export default function Home() {
     return () => { cancelled = true }
   }, [debouncedSearch, i18n.language, safetyMode, token, retry, requestKey])
 
-  const openShortcut = (path) => {
-    navigate(token || path === '/mask-shop' ? path : `/login?returnTo=${encodeURIComponent(path)}`)
-  }
-
-  // 상단 유틸리티 바 (3안 · 플랫) — 알림 | 마스크 상점. 상세 스펙: design/topbar-2026-12-11/SPEC.md
-  const lang = i18n.language
-  const balanceKnown = !!token && !!user // /auth/me 전에는 잔액을 0 으로 단정하지 않고 '—'
-  const rewardCount = token ? unclaimedPassCount + gachaFreeRemaining : 0
+  // 알림은 브랜드 행 아이콘 버튼. 마스크 상점 진입점은 하단 내비 상점 버튼만 (보상 배지도 거기에)
   const notifCount = token ? unreadNotifCount : 0
-  const cap99 = (n) => (n > 99 ? '99+' : String(n))
-  const fullNumber = (n) => new Intl.NumberFormat(lang).format(n)
-  const shortNumber = (n) => (n >= 10000 ? new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n) : fullNumber(n))
   const notifLabel = notifCount > 0 ? t('home.topbar.notificationsAria', { count: notifCount }) : t('notifications.title')
-  const shopLabel = !token
-    ? t('home.topbar.shopAriaGuest')
-    : [
-        balanceKnown ? t('home.topbar.shopAriaBalance', { balance: fullNumber(masks) }) : t('home.discovery.maskShop'),
-        rewardCount > 0 && t('home.topbar.shopAriaRewards', { count: rewardCount }),
-      ].filter(Boolean).join(', ')
+  const openNotifications = () => navigate(token ? '/notifications' : `/login?returnTo=${encodeURIComponent('/notifications')}`)
 
   return (
     <div className="home-main relative">
@@ -134,6 +113,10 @@ export default function Home() {
               <h1 className="home-wordmark">Pesona</h1>
               <div className="home-header-actions">
                 <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-icon-button" aria-label={t('home.searchPlaceholder')} onClick={() => setShowSearch(true)}><HomeIcon name="search" /></button>
+                <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-icon-button home-notif-button" aria-label={notifLabel} onClick={openNotifications}>
+                  <HomeIcon name="notifications" />
+                  {notifCount > 0 && <span className="home-notif-badge" aria-hidden="true">{notifCount > 99 ? '99+' : notifCount}</span>}
+                </button>
                 <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-safe" role="switch" aria-checked={safetyMode} aria-label={t('home.discovery.safety')} disabled={safetyBusy} onClick={toggleSafety}>
                   <span className="home-safe-inner">{safetyMode ? 'SAFE' : '19+'}<span className="home-safe-state">{safetyMode ? 'ON' : 'OFF'}</span></span>
                 </button>
@@ -141,27 +124,6 @@ export default function Home() {
             </>
           )}
         </div>
-        {!showSearch && (
-          <div className="home-utility" role="group" aria-label={t('home.discovery.shortcuts')}>
-            <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-util-notif" aria-label={notifLabel} onClick={() => openShortcut('/notifications')}>
-              <span className="home-util-bell"><HomeIcon name="notifications" />{notifCount > 0 && <span className="home-util-notif-badge" aria-hidden="true">{cap99(notifCount)}</span>}</span>
-              <span className="home-util-label" aria-hidden="true">{t('home.topbar.notifications')}</span>
-            </button>
-            <span className="home-util-divider" aria-hidden="true" />
-            <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-util-shop" aria-label={shopLabel} onClick={() => openShortcut('/mask-shop')}>
-              <MaskIcon style={{ width: 24, height: 24, flexShrink: 0 }} />
-              <span className="home-util-text" aria-hidden="true">
-                <span className="home-util-name">{t('home.discovery.maskShop')}</span>
-                {token
-                  ? <span className="home-util-balance">{balanceKnown ? shortNumber(masks) : '—'}</span>
-                  : <span className="home-util-guest">{t('home.topbar.loginToCheck')}</span>}
-              </span>
-              {rewardCount > 0 && (
-                <span className="home-util-reward" aria-hidden="true">{t('home.topbar.rewardBadge', { count: cap99(rewardCount) })}<HomeIcon name="chevron" /></span>
-              )}
-            </button>
-          </div>
-        )}
       </header>
       <HomeDiscovery key={debouncedSearch} characters={dataKey === requestKey ? characters : []} search={debouncedSearch} loading={loading || dataKey !== requestKey} error={error} onRetry={() => setRetry((value) => value + 1)} reducedData={reducedData} safetyMode={safetyMode} />
       {/* 사업자 정보 푸터 */}

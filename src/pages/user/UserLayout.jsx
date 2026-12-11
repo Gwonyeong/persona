@@ -75,19 +75,28 @@ export default function UserLayout() {
   const hideFooter = isFullscreenPage || isGachaPage
   const hideNav = isFullscreenPage || isGachaPage
   const gachaFreeRemaining = useStore((s) => s.gachaFreeRemaining)
+  const passUnclaimed = useStore((s) => s.passUnclaimed)
+  const setPassUnclaimed = useStore((s) => s.setPassUnclaimed)
+  const isMaskShop = location.pathname === '/mask-shop'
+  // 보상 배지 = 패스 미수령 + 무료 뽑기. 홈 상단에서 상점 진입점이 빠져 이 버튼이 유일한 노출 위치
+  const rewardCount = token ? passUnclaimed + gachaFreeRemaining : 0
   const setGachaFreeRemaining = useStore((s) => s.setGachaFreeRemaining)
 
   // 무료 뽑기 배지 — 가챠 목록이 상점 탭으로 들어가 홈 바로가기가 없어졌으니 상점 버튼에 띄운다.
   // 로그인 시 + 박스 상세(/gacha/:id)에서 나올 때(뽑기로 수가 바뀜) 다시 읽는다.
   useEffect(() => {
-    if (!token) { setGachaFreeRemaining(0); return }
+    if (!token) { setGachaFreeRemaining(0); setPassUnclaimed(0); return }
     if (isGachaPage) return
     let cancelled = false
+    api.get('/mask-pass?minimal=true')
+      .then(({ unclaimedEligibleCount }) => { if (!cancelled) setPassUnclaimed(unclaimedEligibleCount || 0) })
+      .catch(() => {})
     api.get('/gacha/boxes')
       .then(({ boxes }) => { if (!cancelled) setGachaFreeRemaining(freeDrawsLeft(boxes)) })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [token, isGachaPage, setGachaFreeRemaining])
+  // 상점(보상 수령)·박스 상세(뽑기)에서 나올 때 다시 읽는다
+  }, [token, isGachaPage, isMaskShop, setGachaFreeRemaining, setPassUnclaimed])
 
   // 티어를 아직 모르는 구간(로그인 직후 /auth/me 응답 전)에는 배너를 띄우지 않는다.
   // 'subscription 이 없으면 FREE' 로 두면 그 찰나에 유료 유저에게 광고가 붙는다.
@@ -154,15 +163,15 @@ export default function UserLayout() {
               <div className="flex-1 flex items-center justify-center">
                 <button
                   type="button"
-                  aria-label={t('home.discovery.maskShop')}
+                  aria-label={rewardCount > 0 ? `${t('home.discovery.maskShop')}, ${t('home.topbar.rewardsAria', { count: rewardCount })}` : t('home.discovery.maskShop')}
                   onClick={() => navigate('/mask-shop')}
                   className="absolute -top-5 z-[60] w-14 h-14 rounded-full bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-colors"
                   style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                 >
                   <MaskIcon style={{ width: 44, height: 44 }} />
-                  {gachaFreeRemaining > 0 ? (
-                    <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 flex items-center justify-center bg-emerald-500 text-emerald-950 text-[10px] font-bold rounded-full border-2 border-gray-900" title={t('gacha.freeBadge', { count: gachaFreeRemaining })}>
-                      {gachaFreeRemaining}
+                  {rewardCount > 0 ? (
+                    <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 flex items-center justify-center bg-emerald-500 text-emerald-950 text-[10px] font-bold rounded-full border-2 border-gray-900" aria-hidden="true">
+                      {rewardCount > 99 ? '99+' : rewardCount}
                     </span>
                   ) : subscription?.tier !== 'LIGHT' && (
                     <span className="absolute top-0 right-0 w-3 h-3 bg-red-500 rounded-full border-2 border-gray-900" />
