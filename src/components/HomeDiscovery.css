@@ -14,11 +14,15 @@
 /* 알림 — 검색과 같은 아이콘 버튼, 우상단 빨간 배지 */
 .home-notif-button { position: relative; }
 .home-notif-badge { position: absolute; top: 6px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: #dc354b; color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; pointer-events: none; }
-/* 320–359px: 로고 + 검색 + 알림 + SAFE 를 한 줄에 — 아이콘 버튼 40px(최소 터치), 간격 축소 */
+/* 320–359px: 로고 + 검색 + 알림 + 언어 + SAFE 를 한 줄에 */
 @media (max-width: 359px) {
+  .home-wordmark { font-size: 18px; }
   .home-header-actions { gap: 2px; }
   .home-header-actions .home-icon-button { width: 40px; min-height: 40px; }
 }
+.home-language-modal { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); background: rgb(0 0 0 / .6); }
+.home-language-panel { width: 100%; max-width: 320px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 20px; border: 1px solid #1f2937; border-radius: 16px; background: #111827; }
+.home-language-panel button:focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 2px; }
 .home-search-form { display: flex; width: 100%; align-items: center; gap: 8px; }
 .home-search-field { display: flex; flex: 1; min-width: 0; align-items: center; border: 1px solid #3a3b49; border-radius: 12px; background: #161b28; padding-left: 12px; }
 .home-search-field input { min-width: 0; width: 100%; background: transparent; padding: 11px 0; font-size: 16px; outline: none; }

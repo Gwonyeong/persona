@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +8,13 @@ import useStore from '../../store/useStore'
 import usePrefersReducedData from '../../hooks/usePrefersReducedData'
 import HomeDiscovery from '../../components/HomeDiscovery'
 import HomeIcon from '../../components/HomeIcon'
+import LayoutPortal from '../../components/LayoutPortal'
+
+const LANGUAGES = [
+  { code: 'ko', label: '한국어' },
+  { code: 'en', label: 'English' },
+  { code: 'ja', label: '日本語' },
+]
 
 export default function Home() {
   const { t, i18n } = useTranslation()
@@ -27,6 +34,46 @@ export default function Home() {
   const [showSearch, setShowSearch] = useState(false)
   const [unreadNotifCount, setUnreadNotifCount] = useState(0)
   const [appVersion, setAppVersion] = useState(null)
+  const [showLangModal, setShowLangModal] = useState(false)
+  const languageButtonRef = useRef(null)
+  const languageModalRef = useRef(null)
+  const currentLang = LANGUAGES.find((lang) => lang.code === (i18n.resolvedLanguage || i18n.language)?.split('-')[0]) || LANGUAGES[1]
+
+  const changeLanguage = async (code) => {
+    await i18n.changeLanguage(code)
+    setShowLangModal(false)
+    if (token) api.put('/auth/language', { language: code }).catch(() => {})
+  }
+
+  useEffect(() => {
+    if (!showLangModal) return
+    const modal = languageModalRef.current
+    const buttons = modal.querySelectorAll('button')
+    const trigger = languageButtonRef.current
+    modal.querySelector('[aria-pressed="true"]')?.focus()
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setShowLangModal(false)
+      }
+      if (event.key === 'Tab') {
+        const first = buttons[0]
+        const last = buttons[buttons.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    modal.addEventListener('keydown', handleKeyDown)
+    return () => {
+      modal.removeEventListener('keydown', handleKeyDown)
+      trigger?.focus()
+    }
+  }, [showLangModal])
 
   const toggleSafety = async () => {
     if (!token) return navigate('/login')
@@ -117,6 +164,9 @@ export default function Home() {
                   <HomeIcon name="notifications" />
                   {notifCount > 0 && <span className="home-notif-badge" aria-hidden="true">{notifCount > 9 ? '9+' : notifCount}</span>}
                 </button>
+                <button ref={languageButtonRef} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-icon-button text-xs font-semibold uppercase" aria-label={`${t('myPage.language')}: ${currentLang.label}`} aria-haspopup="dialog" aria-expanded={showLangModal} onClick={() => setShowLangModal(true)}>
+                  {currentLang.code}
+                </button>
                 <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-safe" role="switch" aria-checked={safetyMode} aria-label={t('home.discovery.safety')} disabled={safetyBusy} onClick={toggleSafety}>
                   <span className="home-safe-inner">{safetyMode ? 'SAFE' : '19+'}<span className="home-safe-state">{safetyMode ? 'ON' : 'OFF'}</span></span>
                 </button>
@@ -160,6 +210,26 @@ export default function Home() {
         )}
       </footer>
 
+      {showLangModal && (
+        <LayoutPortal>
+          <div className="home-language-modal" onClick={() => setShowLangModal(false)}>
+            <div ref={languageModalRef} role="dialog" aria-modal="true" aria-labelledby="home-language-title" className="home-language-panel" onClick={(event) => event.stopPropagation()}>
+              <h2 id="home-language-title" className="mb-4 text-center text-base font-bold text-white">{t('myPage.language')}</h2>
+              <div className="flex flex-col gap-2">
+                {LANGUAGES.map((lang) => (
+                  <button key={lang.code} type="button" lang={lang.code} aria-pressed={currentLang.code === lang.code} onClick={() => changeLanguage(lang.code)}
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium ${currentLang.code === lang.code ? 'border-indigo-500/50 bg-indigo-600/15 text-indigo-300' : 'border-gray-700 bg-gray-800/50 text-gray-200'}`}
+                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+                    {lang.label}
+                    {currentLang.code === lang.code && <span aria-hidden="true">✓</span>}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setShowLangModal(false)} className="mt-4 min-h-11 w-full rounded-xl text-sm text-gray-400" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>{t('common.close')}</button>
+            </div>
+          </div>
+        </LayoutPortal>
+      )}
     </div>
   )
 }
