@@ -17,24 +17,27 @@ export default function HomeStoryGrid({ showEmpty = false, safetyMode = false })
   const navigate = useNavigate()
   const token = useStore((state) => state.token)
   const adultVerified = useStore((state) => state.user?.adultVerified)
-  const [stories, setStories] = useState(null)
-  const [failed, setFailed] = useState(false)
+  // 응답을 요청 키와 함께 저장 — SAFE 를 토글한 직후 첫 렌더나, 늦게 도착한 이전 요청 응답이 새 목록을 덮지 않게 한다
+  const [result, setResult] = useState(null)
   const [retry, setRetry] = useState(0)
+  const requestKey = `${safetyMode ? 1 : 0}:${i18n.language}:${token || ''}:${adultVerified ? 1 : 0}:${retry}`
 
   // 언어 게이트 없음 — 2026-10-06 라이브 스토리 전편 ja 번역 완료(server/docs/storyline-i18n.md).
   // 서버가 Accept-Language 에 맞춰 제목·대사를 내려준다. 음성은 ja 가 없으면 ko 로 폴백.
+  // SAFE ON → safe=1: 서버가 19금을 빼고 limit 을 채운다 (클라이언트에서 거르면 최신 6개가 전부 19금일 때 비어 버린다)
   useEffect(() => {
     let cancelled = false
-    setStories(null)
-    setFailed(false)
     api
-      .get(`/storylines/recent?limit=${LIMIT}`)
-      .then(({ storylines }) => { if (!cancelled) setStories((storylines || []).slice(0, LIMIT)) })
-      .catch(() => { if (!cancelled) { setFailed(true); setStories([]) } })
+      .get(`/storylines/recent?limit=${LIMIT}${safetyMode ? '&safe=1' : ''}`)
+      .then(({ storylines }) => { if (!cancelled) setResult({ key: requestKey, stories: (storylines || []).slice(0, LIMIT), failed: false }) })
+      .catch(() => { if (!cancelled) setResult({ key: requestKey, stories: [], failed: true }) })
     return () => { cancelled = true }
-  }, [i18n.language, retry, token, adultVerified])
+  }, [requestKey, safetyMode])
+  const current = result?.key === requestKey ? result : null
+  const stories = current ? current.stories : null
+  const failed = !!current?.failed
 
-  // SAFE ON 이면 성인 인증 계정이라도 19금 스토리를 렌더 단계에서 즉시 뺀다 (토글 직후 이전 응답도 숨김)
+  // 서버 safe=1 에 더해 렌더 단계에서도 19금을 뺀다 (방어선)
   const visible = stories && (safetyMode ? stories.filter((s) => !s.adultOnly) : stories)
   const empty = !visible || visible.length === 0
   if (empty && !showEmpty) return null
