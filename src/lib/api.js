@@ -41,8 +41,10 @@ function handleUnauthorized(sentToken) {
   else store.clearAuth()
 }
 
-async function request(path, options = {}) {
-  const token = useStore.getState().token
+async function request(path, requestOptions = {}) {
+  // anonymous — 로그인 상태여도 토큰 없이 요청한다 (유저별 오버라이드가 없는 공개 응답이 필요할 때)
+  const { anonymous = false, ...options } = requestOptions
+  const token = anonymous ? null : useStore.getState().token
   const headers = { ...options.headers }
 
   headers['Accept-Language'] = i18n.language || 'en'
@@ -140,6 +142,8 @@ async function streamRequest(path, body, onEvent) {
 
 export const api = {
   get: (path) => request(path),
+  // 토큰 없이 GET — 예: 캐릭터 기본 프로필(마스크 패스 프로필 보상으로 바뀌기 전 공개 이미지)
+  getAnonymous: (path) => request(path, { anonymous: true }),
   post: (path, body, options = {}) =>
     request(path, {
       method: 'POST',

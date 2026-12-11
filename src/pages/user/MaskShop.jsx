@@ -13,6 +13,7 @@ import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
+import LightCardBackdrop from '../../components/LightCardBackdrop'
 import MaskPass from './MaskPass'
 import Gacha from './Gacha'
 import { MASK_SHOP_DIRECTORY, MASK_SHOP_OVERVIEW, maskShopTab, maskShopTabParams } from '../../lib/maskShopNavigation'
@@ -788,18 +789,19 @@ export default function MaskShop() {
       {isOverview && (
         <>
           {/* 라이트 모듈 — CTA 는 바로 결제하지 않고 기존 구독 상세(?tab=subscription)로 보낸다 */}
-          <section aria-labelledby="shop-light-title" className="rounded-[14px] border border-[#303441] bg-[#1C1730] p-4">
-            <div className="flex items-center gap-2">
+          <section aria-labelledby="shop-light-title" className="relative isolate overflow-hidden rounded-[14px] border border-[#303441] bg-[#1C1730] p-4">
+            <LightCardBackdrop />
+            <div className="relative flex items-center gap-2">
               <h2 id="shop-light-title" className="text-lg font-bold text-[#F5F5F7]">{t('subscription.light')}</h2>
               {currentTier === 'LIGHT' && (
                 <span className="rounded px-1.5 py-0.5 bg-green-600/80 text-[11px] font-bold text-white">{t('subscription.current')}</span>
               )}
             </div>
-            <p className="mt-1 flex items-baseline gap-1">
+            <p className="relative mt-1 flex items-baseline gap-1">
               <span className="text-2xl font-bold text-[#F5F5F7] tabular-nums">{t('pricing.light')}</span>
               <span className="text-sm text-[#BDB9CA]">{t('subscription.perMonth')}</span>
             </p>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="relative mt-3 space-y-1.5">
               {[1, 2, 4].map((i) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-[#F5F5F7]">
                   <svg className="mt-0.5 shrink-0 text-[#A78BFA]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
@@ -809,11 +811,11 @@ export default function MaskShop() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-[#BDB9CA]">{t('subscription.lightNote')}</p>
+            <p className="relative mt-2 text-xs text-[#BDB9CA]">{t('subscription.lightNote')}</p>
             <button
               type="button"
               onClick={() => setActiveTab('subscription')}
-              className="mt-4 w-full min-h-12 rounded-xl border-2 border-[#A78BFA] text-[15px] font-bold text-[#C4B5FD] focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
+              className="relative mt-4 w-full min-h-12 rounded-xl border-2 border-[#A78BFA] bg-[#1C1730]/60 text-[15px] font-bold text-[#C4B5FD] focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
               {currentTier === 'LIGHT' ? t('subscription.manageSubscription') : t('subscription.startFree')}
