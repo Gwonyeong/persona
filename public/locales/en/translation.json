@@ -1142,8 +1142,7 @@
       "chat": {
         "title": "Deeper chats with AI characters",
         "description": "Affinity grows with every message — tone and behavior shift as you bond. Voice available too.",
-        "previewLabel": "Preview character voices",
-        "affinityLabel": "Glimpses you'll see as you bond"
+        "previewLabel": "Preview character voices"
       },
       "premium": {
         "title": "Premium Stories",

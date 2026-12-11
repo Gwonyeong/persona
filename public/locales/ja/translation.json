@@ -1142,8 +1142,7 @@
       "chat": {
         "title": "AIキャラクターとの深い会話",
         "description": "会話するほど親密度が上がり、口調や反応が変化します。音声でも楽しめます。",
-        "previewLabel": "キャラクターの声を試聴",
-        "affinityLabel": "親密になると見られる姿"
+        "previewLabel": "キャラクターの声を試聴"
       },
       "premium": {
         "title": "プレミアムストーリー",

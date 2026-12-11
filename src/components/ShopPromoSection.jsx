@@ -71,7 +71,7 @@ function CharacterCorner({ character }) {
   )
 }
 
-function ChatVoiceCard({ voiceCharacters, affinityShowcase, t }) {
+function ChatVoiceCard({ voiceCharacters, t }) {
   const [playingIdx, setPlayingIdx] = useState(null)
   const audioRefs = useRef([])
 
@@ -165,30 +165,6 @@ function ChatVoiceCard({ voiceCharacters, affinityShowcase, t }) {
           <span className="text-xs text-gray-500">{t('maskShop.promo.comingSoon')}</span>
         </div>
       )}
-
-      {affinityShowcase.length > 0 && (
-        <div className="mt-4">
-          <p className="text-[11px] text-gray-500 mb-2 px-0.5">
-            {t('maskShop.promo.chat.affinityLabel')}
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {affinityShowcase.map((item, i) => (
-              <div
-                key={i}
-                className="relative aspect-[9/16] rounded-lg overflow-hidden bg-gray-800"
-              >
-                <img
-                  src={item.imageUrl}
-                  alt=""
-                  className="w-full h-full object-cover"
-                  style={{ filter: 'blur(4px)', transform: 'scale(1.03)' }}
-                />
-                <CharacterCorner character={item.character} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -245,7 +221,6 @@ export default function ShopPromoSection() {
   const { t } = useTranslation()
   const [voiceCharacters, setVoiceCharacters] = useState([])
   const [premiumMedia, setPremiumMedia] = useState(null)
-  const [affinityShowcase, setAffinityShowcase] = useState([])
 
   useEffect(() => {
     const voiceIds = VOICE_PREVIEW_CHARACTERS
@@ -257,7 +232,6 @@ export default function ShopPromoSection() {
       .then((data) => {
         setVoiceCharacters(data.voiceCharacters || [])
         setPremiumMedia(data.premiumMedia || null)
-        setAffinityShowcase(data.affinityShowcase || [])
       })
       .catch(() => {})
   }, [])
@@ -267,7 +241,7 @@ export default function ShopPromoSection() {
       <h2 className="text-sm font-bold text-gray-100 px-1">
         {t('maskShop.promo.heading')}
       </h2>
-      <ChatVoiceCard voiceCharacters={voiceCharacters} affinityShowcase={affinityShowcase} t={t} />
+      <ChatVoiceCard voiceCharacters={voiceCharacters} t={t} />
       <PremiumStoryCard data={premiumMedia} t={t} />
     </div>
   )

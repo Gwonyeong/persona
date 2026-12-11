@@ -1142,8 +1142,7 @@
       "chat": {
         "title": "AI 캐릭터와의 깊은 대화",
         "description": "대화할수록 친밀도가 오르고 말투와 행동이 달라져요. 음성으로도 들을 수 있어요.",
-        "previewLabel": "캐릭터 음성 미리 들어보기",
-        "affinityLabel": "친밀해지면 볼 수 있는 모습"
+        "previewLabel": "캐릭터 음성 미리 들어보기"
       },
       "premium": {
         "title": "프리미엄 스토리",
