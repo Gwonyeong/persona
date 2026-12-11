@@ -3,17 +3,24 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
+import { goToLogin } from '../../lib/auth'
+import useStore from '../../store/useStore'
+
+const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
+const FOCUS = 'focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]'
 
 // 알림 상세 — 제목/본문/이미지 출력. 경로: /notifications/:id
 export default function NotificationDetail() {
   const { id } = useParams()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const token = useStore((s) => s.token)
   const [notification, setNotification] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
   useEffect(() => {
+    if (!token) { setLoading(false); return }
     let cancelled = false
     api
       .get(`/notifications/${id}`)
@@ -36,11 +43,11 @@ export default function NotificationDetail() {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, token])
 
   const formatDate = (dateStr) => {
     if (!dateStr) return ''
-    return new Date(dateStr).toLocaleString()
+    return new Date(dateStr).toLocaleString(i18n.language, { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   }
 
   const goBack = () => {
@@ -49,55 +56,66 @@ export default function NotificationDetail() {
   }
 
   return (
-    <div className="px-4 pt-4 pb-8">
+    <div className="px-4 pt-2 pb-8">
       <Helmet>
         <title>{notification?.title || t('notifications.title')}</title>
       </Helmet>
 
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex min-h-12 items-center gap-1">
         <button
+          type="button"
+          aria-label={t('common.back')}
           onClick={goBack}
-          className="w-8 h-8 flex items-center justify-center text-gray-400"
-          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+          className={`-ml-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-400 ${FOCUS}`}
+          style={NO_TAP}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="15 18 9 12 15 6" />
           </svg>
         </button>
-        <h1 className="text-lg font-bold">{t('notifications.title')}</h1>
+        <h1 className="text-[22px] font-bold text-[#F5F5F7]">{t('notifications.title')}</h1>
       </div>
 
-      {loading ? (
-        <div className="text-center text-gray-500 py-20">...</div>
+      {!token ? (
+        <div className="flex flex-col items-center py-20 text-center">
+          <p className="text-sm text-[#BDB9CA]">{t('notifications.loginPrompt')}</p>
+          <button
+            type="button"
+            onClick={() => goToLogin(navigate)}
+            className={`mt-5 min-h-12 rounded-xl bg-[#8055DF] px-8 text-sm font-bold text-white ${FOCUS}`}
+            style={NO_TAP}
+          >
+            {t('common.login')}
+          </button>
+        </div>
+      ) : loading ? (
+        <div className="py-20 text-center text-sm text-gray-500" role="status">{t('notifications.loading')}</div>
       ) : error || !notification ? (
-        <div className="text-center text-gray-500 py-20">{t('notifications.detailNotFound', { defaultValue: '알림을 불러오지 못했어요' })}</div>
+        <div className="py-20 text-center text-sm text-gray-500" role="alert">{t('notifications.detailNotFound')}</div>
       ) : (
-        <div>
-          <h2 className="text-xl font-bold text-white leading-snug">{notification.title}</h2>
-          <p className="text-xs text-gray-500 mt-2">{formatDate(notification.createdAt)}</p>
+        <article className="mt-4">
+          <h2 className="text-xl font-bold leading-[1.4] text-[#F5F5F7]">{notification.title}</h2>
+          <p className="mt-2 text-xs text-[#BDB9CA]">{formatDate(notification.createdAt)}</p>
 
           {notification.imageUrl && (
-            <img
-              src={notification.imageUrl}
-              alt=""
-              className="w-full rounded-xl object-cover mt-4"
-            />
+            <img src={notification.imageUrl} alt="" className="mt-4 h-auto w-full rounded-xl" />
           )}
 
-          <p className="text-sm text-gray-200 whitespace-pre-line leading-relaxed mt-4">
-            {notification.body}
-          </p>
+          {notification.body && (
+            <p className="mt-4 whitespace-pre-line text-sm leading-[1.65] text-gray-200">{notification.body}</p>
+          )}
 
           {notification.linkPath && (
             <button
+              type="button"
               onClick={() => navigate(notification.linkPath)}
-              className="mt-6 w-full py-3 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-colors"
-              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              className={`mt-6 min-h-12 w-full rounded-xl bg-[#8055DF] text-sm font-bold text-white ${FOCUS}`}
+              style={NO_TAP}
             >
               {t('notifications.goToPage')}
             </button>
           )}
-        </div>
+        </article>
       )}
     </div>
   )

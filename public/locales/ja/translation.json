@@ -1128,7 +1128,17 @@
     "markAllRead": "すべて既読",
     "justNow": "たった今",
     "goToPage": "移動する",
-    "detailNotFound": "お知らせを読み込めませんでした"
+    "detailNotFound": "お知らせを読み込めませんでした",
+    "filterAll": "すべて",
+    "filterUnread": "未読",
+    "filterAria": "お知らせの表示",
+    "unreadEmpty": "未読のお知らせはありません",
+    "showAll": "すべて表示",
+    "loginPrompt": "ログインしてお知らせを確認しましょう",
+    "loading": "読み込み中...",
+    "unreadAria": "未読のお知らせ{{count}}件",
+    "unreadDot": "未読",
+    "readAllFailed": "すべて既読にできませんでした。もう一度お試しください。"
   },
   "maskShop": {
     "title": "マスクショップ",

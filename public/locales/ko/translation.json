@@ -1128,7 +1128,17 @@
     "markAllRead": "모두 읽음",
     "justNow": "방금",
     "goToPage": "이동하기",
-    "detailNotFound": "알림을 불러오지 못했어요"
+    "detailNotFound": "알림을 불러오지 못했어요",
+    "filterAll": "전체",
+    "filterUnread": "안 읽음",
+    "filterAria": "알림 보기",
+    "unreadEmpty": "안 읽은 알림이 없어요",
+    "showAll": "전체 보기",
+    "loginPrompt": "로그인하고 알림을 확인하세요",
+    "loading": "불러오는 중...",
+    "unreadAria": "안 읽은 알림 {{count}}개",
+    "unreadDot": "안 읽음",
+    "readAllFailed": "모두 읽음 처리에 실패했어요. 다시 시도해 주세요."
   },
   "maskShop": {
     "title": "마스크 상점",

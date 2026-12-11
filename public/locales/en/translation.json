@@ -1128,7 +1128,17 @@
     "markAllRead": "Mark all read",
     "justNow": "Just now",
     "goToPage": "Go",
-    "detailNotFound": "Could not load the notification"
+    "detailNotFound": "Could not load the notification",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "filterAria": "Show notifications",
+    "unreadEmpty": "No unread notifications",
+    "showAll": "Show all",
+    "loginPrompt": "Log in to see your notifications",
+    "loading": "Loading...",
+    "unreadAria": "{{count}} unread notifications",
+    "unreadDot": "Unread",
+    "readAllFailed": "Couldn't mark all as read. Please try again."
   },
   "maskShop": {
     "title": "Mask Shop",
