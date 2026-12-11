@@ -74,7 +74,7 @@ function StoryPages({ showEmpty, safetyMode }) {
     <div className="mb-4">
       <h2 className="mb-2 text-lg font-bold text-white">{t('storyline.allTitle')}</h2>
       {visible.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="home-character-grid">
           {visible.map((story) => <StoryGridCard key={storyKey(story)} story={story} />)}
         </div>
       ) : status}
