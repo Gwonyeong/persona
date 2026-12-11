@@ -155,10 +155,12 @@
     "followedCharacters": "Followed Personas",
     "noFollowedCharacters": "You haven't followed any personas yet",
     "followedFilter": {
+      "segmentLabel": "Following",
       "label": "Only show Pesonas I follow",
       "storiesTitle": "Stories from Pesonas I follow",
       "storiesEmpty": "No stories from Pesonas you follow yet",
-      "outfitsEmpty": "No outfits from Pesonas you follow yet"
+      "outfitsEmpty": "No outfits from Pesonas you follow yet",
+      "emptyHint": "Follow characters to find their stories and outfits here."
     },
     "recentJoined": "Recently Joined Personas",
     "recommended": "Recommended Personas for You",

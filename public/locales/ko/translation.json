@@ -155,10 +155,12 @@
     "followedCharacters": "팔로우한 페소나",
     "noFollowedCharacters": "아직 팔로우한 페소나가 없어요",
     "followedFilter": {
+      "segmentLabel": "팔로우한 페소나",
       "label": "내가 팔로우한 페소나만 보기",
       "storiesTitle": "팔로우한 페소나의 스토리",
       "storiesEmpty": "팔로우한 페소나의 스토리가 아직 없어요",
-      "outfitsEmpty": "팔로우한 페소나의 의상이 아직 없어요"
+      "outfitsEmpty": "팔로우한 페소나의 의상이 아직 없어요",
+      "emptyHint": "캐릭터를 팔로우하면 여기서 모아볼 수 있어요"
     },
     "recentJoined": "최근에 합류한 페소나들",
     "recommended": "당신을 위한 추천 페소나",

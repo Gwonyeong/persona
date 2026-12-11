@@ -155,10 +155,12 @@
     "followedCharacters": "フォロー中のペソナ",
     "noFollowedCharacters": "まだフォローしているペソナがありません",
     "followedFilter": {
+      "segmentLabel": "フォロー中",
       "label": "フォロー中のペソナのみ表示",
       "storiesTitle": "フォロー中のペソナのストーリー",
       "storiesEmpty": "フォロー中のペソナのストーリーはまだありません",
-      "outfitsEmpty": "フォロー中のペソナの衣装はまだありません"
+      "outfitsEmpty": "フォロー中のペソナの衣装はまだありません",
+      "emptyHint": "キャラクターをフォローすると、ここでまとめて見られます"
     },
     "recentJoined": "最近加入したペソナ",
     "recommended": "あなたへのおすすめペソナ",

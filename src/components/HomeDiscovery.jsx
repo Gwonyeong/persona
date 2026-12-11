@@ -10,6 +10,7 @@ import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
 import HomeOutfitGrid from './HomeOutfitGrid'
+import HomeFollowFilter from './HomeFollowFilter'
 import HomeBannerSlider from './HomeBannerSlider'
 import NewOutfitsRow from './NewOutfitsRow'
 import LazyVideo from './LazyVideo'
@@ -108,9 +109,9 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   // 응답을 요청 키와 함께 저장 — SAFE 를 켠 직후 첫 렌더에 OFF 기준 숫자가 남지 않게 한다.
   const token = useStore((s) => s.token)
   const followedOnly = !!token && followFilter?.userId === userId && !!followFilter?.enabled
-  const toggleFollowed = () => {
-    if (!token) return goToLogin(navigate)
-    setFollowFilter({ userId, enabled: !followedOnly })
+  const selectFollowed = (enabled) => {
+    if (enabled && !token) return goToLogin(navigate)
+    setFollowFilter({ userId, enabled })
   }
   const storyKey = `${token || ''}:${safetyMode ? 1 : 0}`
   const [unstarted, setUnstarted] = useState(null)
@@ -139,12 +140,7 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
       </div>
 
       {tab !== 'characters' && (
-        <div className="home-follow-filter">
-          <button type="button" className="home-follow-toggle" role="switch" aria-checked={followedOnly} aria-controls={`home-panel-${tab}`} onClick={toggleFollowed} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
-            <span>{t('home.followedFilter.label')}</span>
-            <span className="home-follow-indicator" aria-hidden="true" />
-          </button>
-        </div>
+        <HomeFollowFilter followedOnly={followedOnly} onChange={selectFollowed} panelId={`home-panel-${tab}`} />
       )}
 
       <div role="tabpanel" id="home-panel-characters" aria-labelledby="home-tab-characters" hidden={tab !== 'characters'}>

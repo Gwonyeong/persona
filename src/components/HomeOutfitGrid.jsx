@@ -6,6 +6,7 @@ import useStore from '../store/useStore'
 import { goToLogin } from '../lib/auth'
 import { resizedImageUrl, IMG_W } from '../lib/imageUrl'
 import MaskIcon from './MaskIcon'
+import { FollowedContentEmpty } from './HomeFollowFilter'
 
 // 홈 '의상' 탭 — 상점 판매 의상 9:16 그리드 (최신순, 무한 스크롤).
 // 계약: GET /characters/shop/styles?limit&offset[&safe=1][&followed=1] → { items, total, limit, offset, nextOffset }
@@ -145,7 +146,7 @@ export default function HomeOutfitGrid({ safetyMode = false, followedOnly = fals
   return (
     <div className="home-outfits">
       {current.items.length === 0 ? (
-        <div className="home-discovery-empty" role="status"><p>{t(followedOnly ? 'home.followedFilter.outfitsEmpty' : 'home.outfits.empty')}</p></div>
+        followedOnly ? <FollowedContentEmpty kind="outfits" /> : <div className="home-discovery-empty" role="status"><p>{t('home.outfits.empty')}</p></div>
       ) : (
         <div className="home-character-grid">
           {current.items.map((item) => <OutfitCard key={item.styleId} item={item} safetyMode={safetyMode} adultVerified={adultVerified} />)}

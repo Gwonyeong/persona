@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import StoryGridCard from './StoryGridCard'
+import { FollowedContentEmpty } from './HomeFollowFilter'
 import useStore from '../store/useStore'
 
 // 전체 스토리(완료작 포함). total·offset은 시나리오/단독 스토리 카드 수 기준이다.
@@ -63,7 +64,7 @@ function StoryPages({ showEmpty, safetyMode, followedOnly }) {
   const visible = safetyMode ? page.stories.filter((story) => !story.adultOnly) : page.stories
   if (!visible.length && !showEmpty && !page.loading && !page.error && !page.hasMore) return null
 
-  const status = (
+  const status = followedOnly && !page.error && !page.loading && !page.hasMore ? <FollowedContentEmpty kind="stories" /> : (
     <div className="home-discovery-empty" role={page.error ? 'alert' : 'status'}>
       <p>{t(page.error ? 'home.discovery.loadError' : page.loading || page.hasMore ? 'home.discovery.loading' : followedOnly ? 'home.followedFilter.storiesEmpty' : 'home.noStories')}</p>
       {page.error && <button type="button" style={NO_TAP} onClick={() => setRetry((value) => value + 1)}>{t('home.discovery.retry')}</button>}

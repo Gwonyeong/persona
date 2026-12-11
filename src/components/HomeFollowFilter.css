@@ -1,0 +1,16 @@
+.home-follow-filter { padding: 8px 0 12px; }
+.home-follow-segments { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 280px; max-width: 100%; min-height: 44px; }
+.home-follow-rail { position: absolute; inset: 5px 0; border: 1px solid #303441; border-radius: 999px; background: #111827; pointer-events: none; }
+.home-follow-selection { position: absolute; left: 3px; top: 8px; bottom: 8px; width: calc(50% - 3px); border-radius: 999px; background: linear-gradient(110deg, #8055df, #a78bfa); pointer-events: none; }
+.home-follow-selection.is-followed { transform: translateX(100%); }
+.home-follow-segments button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 5px 8px; border-radius: 999px; color: #bdb9ca; font-size: 12px; line-height: 1.3; font-weight: 600; }
+.home-follow-segments button[aria-pressed="true"] { color: white; }
+.home-follow-segments button:focus-visible { box-shadow: inset 0 0 0 2px #ddd1ff; }
+.home-follow-segments button svg { flex-shrink: 0; }
+.home-follow-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px 40px; text-align: center; color: #e0dce9; font-size: 14px; line-height: 1.5; }
+.home-follow-empty-icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 2px; border-radius: 50%; background: #1c1730; color: #a78bfa; }
+.home-follow-empty-icon svg { width: 24px; height: 24px; }
+.home-follow-empty .home-follow-empty-hint { max-width: 260px; color: #bdb9ca; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-follow-selection { transition: transform 180ms ease; }
+}

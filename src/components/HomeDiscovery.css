@@ -68,13 +68,6 @@
 .home-search-summary { padding: 4px 0 16px; font-size: 14px; color: #b9b6c9; }
 .home-secondary-content { margin-top: 28px; }
 .home-stories-panel { padding-top: 0; }
-.home-follow-filter { padding: 12px 0 16px; }
-.home-follow-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #303441; border-radius: 12px; background: #191e2a; color: #d6d5de; font-size: 13px; text-align: left; }
-.home-follow-toggle[aria-checked="true"] { border-color: #8055df; color: #ede9fe; }
-.home-follow-indicator { position: relative; width: 32px; height: 18px; flex-shrink: 0; border-radius: 999px; background: #4b5060; }
-.home-follow-indicator::before { content: ''; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: white; }
-.home-follow-toggle[aria-checked="true"] .home-follow-indicator { background: #8055df; }
-.home-follow-toggle[aria-checked="true"] .home-follow-indicator::before { transform: translateX(14px); }
 @media (min-width: 440px) {
   .home-discovery-hero { height: 140px; }
   .home-character-track { grid-auto-columns: 36%; gap: 12px; }
