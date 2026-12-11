@@ -6,6 +6,7 @@ import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 import { GACHA_SHOP_URL } from '../../lib/maskShopNavigation'
 import MaskIcon from '../../components/MaskIcon'
+import LayoutPortal from '../../components/LayoutPortal'
 
 // rewardType → i18n 키. 라벨 렌더 시 t()로 해석(displayName 없을 때 폴백).
 const REWARD_TYPE_LABEL_KEY = {
@@ -55,7 +56,7 @@ function Spinner({ size = 18 }) {
 // --ad-banner-inset 은 lib/admob.js 가 실측 배너 높이(+safe-area)로 갱신한다.
 const BOTTOM_INSET = 'max(env(safe-area-inset-bottom), var(--ad-banner-inset, 0px))'
 
-// fixed 오버레이를 상태바 아래 ~ 배너 위 영역으로 한정한다.
+// 오버레이(LayoutPortal + absolute, 480px 앱 컨테이너 기준)를 상태바 아래 ~ 배너 위 영역으로 한정한다.
 // 안쪽 모달은 max-h-full 이라 이 영역을 넘지 않고, 넘치는 목록은 모달 안에서 스크롤된다.
 const OVERLAY_STYLE = { top: 'env(safe-area-inset-top)', bottom: BOTTOM_INSET }
 
@@ -343,7 +344,8 @@ export default function GachaBox() {
       {/* 추첨 진행 오버레이 — 마스크가 빠지는 동작이고 10연은 수 초가 걸린다.
           연타·이탈을 막고 진행 중임을 분명히 보여준다. */}
       {drawing && (
-        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 px-6 text-center" style={OVERLAY_STYLE}>
+        <LayoutPortal>
+        <div className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 px-6 text-center" style={OVERLAY_STYLE}>
           <Spinner size={40} />
           <p className="text-sm font-semibold text-white">
             {t('gacha.drawing')}
@@ -351,6 +353,7 @@ export default function GachaBox() {
           </p>
           <p className="text-xs text-gray-400">{t('gacha.drawingHint')}</p>
         </div>
+        </LayoutPortal>
       )}
 
       {drawResult && (
@@ -496,8 +499,9 @@ function DetailPreviewTile({ item }) {
 function PreviewVideoModal({ videoUrl, index, total, totalVideoCount, characterName, characterProfileImage, onNext, onClose }) {
   const { t } = useTranslation()
   return (
+    <LayoutPortal>
     <div
-      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" style={OVERLAY_STYLE}
+      className="absolute inset-0 z-50 bg-black/90 flex items-center justify-center p-4" style={OVERLAY_STYLE}
       onClick={onClose}
     >
       <div
@@ -567,6 +571,7 @@ function PreviewVideoModal({ videoUrl, index, total, totalVideoCount, characterN
         )}
       </div>
     </div>
+    </LayoutPortal>
   )
 }
 
@@ -610,8 +615,9 @@ function OddsModal({ box, items, previewItems, onClose }) {
   }
 
   return (
+    <LayoutPortal>
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-6" style={OVERLAY_STYLE}
+      className="absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-6" style={OVERLAY_STYLE}
       onClick={onClose}
     >
       <div
@@ -728,6 +734,7 @@ function OddsModal({ box, items, previewItems, onClose }) {
         </div>
       </div>
     </div>
+    </LayoutPortal>
   )
 }
 
@@ -779,7 +786,8 @@ function ResultModal({ result, items, onClose, onPityPick, onViewCharacter }) {
   const styleSetCharacterName = styleSetReward?.snapshot?.payload?.characterName
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
+    <LayoutPortal>
+    <div className="absolute inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
       <div className="bg-gradient-to-br from-gray-900 to-gray-800 border border-gray-700 rounded-2xl w-full max-w-md max-h-full flex flex-col">
         <div className="p-5 pb-3 flex-shrink-0">
           <h2 className="text-center text-base font-bold">
@@ -841,6 +849,7 @@ function ResultModal({ result, items, onClose, onPityPick, onViewCharacter }) {
         </div>
       </div>
     </div>
+    </LayoutPortal>
   )
 }
 
@@ -949,7 +958,8 @@ function PityPickModal({ box, items, onClose, onPick }) {
 
   if (!candidates.length) {
     return (
-      <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
+      <LayoutPortal>
+      <div className="absolute inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
         <div className="bg-gray-900 border border-gray-700 rounded-2xl p-5 max-w-sm">
           <p className="text-sm text-center">
             {t('gacha.pityFull', { rarity: pityRarity })}
@@ -963,11 +973,13 @@ function PityPickModal({ box, items, onClose, onPick }) {
           </button>
         </div>
       </div>
+      </LayoutPortal>
     )
   }
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
+    <LayoutPortal>
+    <div className="absolute inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50" style={OVERLAY_STYLE}>
       <div className="bg-gray-900 border border-emerald-700/50 rounded-2xl w-full max-w-md max-h-full flex flex-col">
         <div className="p-5 pb-3 flex-shrink-0 text-center">
           <h2 className="text-base font-bold text-emerald-200">{t('gacha.pityTitle')}</h2>
@@ -1023,6 +1035,7 @@ function PityPickModal({ box, items, onClose, onPick }) {
         </div>
       </div>
     </div>
+    </LayoutPortal>
   )
 }
 

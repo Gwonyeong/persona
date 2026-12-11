@@ -5,6 +5,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import i18n from '../../i18n'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
+import LayoutPortal from '../../components/LayoutPortal'
 import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, consumePurchase, getSubscriptionProducts, purchaseSubscription, getActiveSubscriptions, getLastBillingFailure } from '../../lib/billing'
 import { recoverPendingPurchases, queueFailedPurchase } from '../../lib/purchaseRecovery'
 import { isAdMobAvailable, initAdMob, showRewardedAd } from '../../lib/admob'
@@ -1267,8 +1268,9 @@ export default function MaskShop() {
 
       {/* 의상 상세 모달 — 흥분/도발 영상 블러 미리보기 + 구매 */}
       {detailStyle && (
+        <LayoutPortal>
         <div
-          className="fixed inset-0 z-[80] max-w-[480px] mx-auto bg-black/75 flex items-end"
+          className="absolute inset-0 z-[80] bg-black/75 flex items-end"
           onClick={() => { if (purchasingStyleId !== detailStyle.styleId) setDetailStyle(null) }}
         >
           <div
@@ -1451,12 +1453,14 @@ export default function MaskShop() {
             )}
           </div>
         </div>
+        </LayoutPortal>
       )}
 
       {/* 성인인증 보상: 랜덤 표정영상 지급 리빌 */}
       {videoReward && (
+        <LayoutPortal>
         <div
-          className="fixed inset-0 z-[90] max-w-[480px] mx-auto bg-black/85 flex items-center justify-center p-6"
+          className="absolute inset-0 z-[90] bg-black/85 flex items-center justify-center p-6"
           onClick={() => setVideoReward(null)}
         >
           <div
@@ -1502,6 +1506,7 @@ export default function MaskShop() {
             </button>
           </div>
         </div>
+        </LayoutPortal>
       )}
 
       {toast && (
