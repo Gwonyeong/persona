@@ -205,7 +205,8 @@
       "noPortrait": "Photo coming soon",
       "clearSearch": "Clear search",
       "safety": "Safety mode",
-      "maskShop": "Mask shop"
+      "maskShop": "Mask shop",
+      "storiesTabAria": "Stories, {{count}} new"
     },
     "topbar": {
       "notificationsAria": "Notifications, {{count}} unread",

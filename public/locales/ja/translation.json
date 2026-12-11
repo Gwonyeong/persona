@@ -205,7 +205,8 @@
       "noPortrait": "写真を準備中",
       "clearSearch": "検索をクリア",
       "safety": "セーフティモード",
-      "maskShop": "マスクショップ"
+      "maskShop": "マスクショップ",
+      "storiesTabAria": "ストーリー、新着 {{count}}件"
     },
     "topbar": {
       "notificationsAria": "お知らせ、未読 {{count}}件",

@@ -205,7 +205,8 @@
       "noPortrait": "사진 준비 중",
       "clearSearch": "검색어 지우기",
       "safety": "세이프티 모드",
-      "maskShop": "마스크 상점"
+      "maskShop": "마스크 상점",
+      "storiesTabAria": "스토리, 새 스토리 {{count}}개"
     },
     "topbar": {
       "notificationsAria": "알림, 읽지 않음 {{count}}개",

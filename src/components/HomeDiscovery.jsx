@@ -1,7 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useTagCategories } from '../lib/useTagCategories'
+import { api } from '../lib/api'
+import useStore from '../store/useStore'
 import { buildHomeGroups, homeCharacterMedia } from '../lib/homeDiscovery'
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
@@ -91,14 +93,32 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   }
   const chooseRelation = (value) => setRelation(value)
 
+  // '스토리' 탭 배지 — 1화를 아직 시작하지 않은 스토리 수. 비로그인·0 이면 숨김, 10 이상은 9+.
+  // Home 은 라우트라 스토리를 보고 돌아오면 다시 마운트되며 새로 읽는다.
+  // 응답을 요청 키와 함께 저장 — SAFE 를 켠 직후 첫 렌더에 OFF 기준 숫자가 남지 않게 한다.
+  const token = useStore((s) => s.token)
+  const storyKey = `${token || ''}:${safetyMode ? 1 : 0}`
+  const [unstarted, setUnstarted] = useState(null)
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    api.get(`/storylines/unstarted-count${safetyMode ? '?safe=1' : ''}`)
+      .then(({ count }) => { if (!cancelled) setUnstarted({ key: storyKey, count }) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [token, safetyMode, storyKey])
+  const newStoryCount = token && unstarted?.key === storyKey ? unstarted.count || 0 : 0
+
   return (
     <div className="home-discovery" ref={sectionRef}>
       <div className="home-content-tabs" role="tablist" aria-label={t('home.discovery.browse')}>
         {['characters', 'stories'].map((value) => (
           <button key={value} ref={(element) => { tabRefs.current[value] = element }} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} role="tab"
             id={`home-tab-${value}`} aria-selected={tab === value} aria-controls={`home-panel-${value}`}
-            tabIndex={tab === value ? 0 : -1} onKeyDown={(event) => handleTabKey(event, value)} onClick={() => selectTab(value)}>
+            tabIndex={tab === value ? 0 : -1} onKeyDown={(event) => handleTabKey(event, value)} onClick={() => selectTab(value)}
+            aria-label={value === 'stories' && newStoryCount > 0 ? t('home.discovery.storiesTabAria', { count: newStoryCount }) : undefined}>
             {t(`home.discovery.tabs.${value}`)}
+            {value === 'stories' && newStoryCount > 0 && <span className="home-tab-badge" aria-hidden="true">{newStoryCount > 9 ? '9+' : newStoryCount}</span>}
           </button>
         ))}
       </div>
