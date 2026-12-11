@@ -40,7 +40,7 @@ function StoryPages({ showEmpty, safetyMode }) {
             seen.add(key)
             return true
           })
-          const nextOffset = offset + PAGE
+          const nextOffset = offset + storylines.length
           return { stories: [...previous.stories, ...added], nextOffset, hasMore: storylines.length > 0 && nextOffset < total, loading: false, error: false }
         })
       })
