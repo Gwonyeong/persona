@@ -1148,10 +1148,6 @@
       "premium": {
         "title": "Premium Stories",
         "description": "Unlock premium choices and exclusive scenes in branching storylines."
-      },
-      "aiImage": {
-        "title": "AI Image Generation",
-        "description": "Instantly generate character images in the situations and expressions you want."
       }
     },
     "tabStyles": "Outfits",

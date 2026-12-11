@@ -241,42 +241,10 @@ function PremiumStoryCard({ data, t }) {
   )
 }
 
-function AiImageCard({ data, t }) {
-  return (
-    <div>
-      <div className="border-t border-gray-800 mb-3" />
-      <div className="mb-3 flex items-start gap-3">
-        <span className="text-2xl">✨</span>
-        <div className="flex-1">
-          <p className="text-sm font-bold text-gray-100">{t('maskShop.promo.aiImage.title')}</p>
-          <p className="text-xs text-gray-400 mt-0.5">{t('maskShop.promo.aiImage.description')}</p>
-        </div>
-      </div>
-      <div className="relative aspect-[9/16] bg-gray-800 rounded-xl overflow-hidden">
-        {data ? (
-          <>
-            <img
-              src={data.imageUrl}
-              alt=""
-              className="w-full h-full object-cover"
-            />
-            <CharacterCorner character={data.character} />
-          </>
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-xs text-gray-500">{t('maskShop.promo.comingSoon')}</span>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
 export default function ShopPromoSection() {
   const { t } = useTranslation()
   const [voiceCharacters, setVoiceCharacters] = useState([])
   const [premiumMedia, setPremiumMedia] = useState(null)
-  const [gallerySample, setGallerySample] = useState(null)
   const [affinityShowcase, setAffinityShowcase] = useState([])
 
   useEffect(() => {
@@ -289,7 +257,6 @@ export default function ShopPromoSection() {
       .then((data) => {
         setVoiceCharacters(data.voiceCharacters || [])
         setPremiumMedia(data.premiumMedia || null)
-        setGallerySample(data.gallerySample || null)
         setAffinityShowcase(data.affinityShowcase || [])
       })
       .catch(() => {})
@@ -302,7 +269,6 @@ export default function ShopPromoSection() {
       </h2>
       <ChatVoiceCard voiceCharacters={voiceCharacters} affinityShowcase={affinityShowcase} t={t} />
       <PremiumStoryCard data={premiumMedia} t={t} />
-      <AiImageCard data={gallerySample} t={t} />
     </div>
   )
 }
