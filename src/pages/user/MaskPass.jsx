@@ -269,7 +269,7 @@ function TierCard({ tier, onClaim, claiming, onConditionClick }) {
 
 const FOCUSABLE = 'button:not([disabled]), [href], audio[controls], video[controls], [tabindex]:not([tabindex="-1"])'
 
-function ClaimResultModal({ grant, onClose }) {
+function ClaimResultModal({ grant, onClose, fallbackFocusRef }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const dialogRef = useRef(null)
@@ -295,7 +295,9 @@ function ClaimResultModal({ grant, onClose }) {
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus()
+      // 수령하면 '받기' 버튼이 '수령 완료'로 바뀌어 사라진다 — 그때는 보상 목록으로 돌려보낸다
+      if (opener && typeof opener.focus === 'function' && document.contains(opener) && opener !== document.body) opener.focus()
+      else fallbackFocusRef?.current?.focus({ preventScroll: true })
     }
   }, [open])
 
@@ -461,6 +463,7 @@ export default function MaskPass({ embedded = false, onUnclaimedChange }) {
   kindRef.current = kind
   const { token, setMasks, setStyleTickets } = useStore()
   const requestRef = useRef(0)
+  const tierListRef = useRef(null)
   const [data, setData] = useState(null)
   const [unclaimedByKind, setUnclaimedByKind] = useState({ SPEND: 0, PURCHASE: 0 })
   const [loading, setLoading] = useState(true)
@@ -664,8 +667,8 @@ export default function MaskPass({ embedded = false, onUnclaimedChange }) {
         </div>
       </div>
 
-      {/* 티어 목록 */}
-      <div className={`${embedded ? '' : 'px-4 '}mt-3 space-y-2`}>
+      {/* 티어 목록 — 보상 모달이 닫힐 때 트리거 버튼이 사라졌으면 여기로 포커스 */}
+      <div ref={tierListRef} tabIndex={-1} aria-label={t(KIND_TAB_KEY[kind])} className={`${embedded ? '' : 'px-4 '}mt-3 space-y-2 outline-none`}>
         {loading && <p className="text-center text-sm text-gray-500 py-8">{t('common.loading')}</p>}
         {!loading && loadError && <div className="py-8 text-center"><p className="mb-3 text-sm text-red-300">{t('maskPass.loadFailed')}</p><button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-indigo-400 min-h-11 rounded-lg bg-gray-800 px-5 text-sm text-white" onClick={() => setRetry((value) => value + 1)}>{t('home.discovery.retry')}</button></div>}
         {!loading && data?.tiers?.length === 0 && (
@@ -683,7 +686,7 @@ export default function MaskPass({ embedded = false, onUnclaimedChange }) {
           ))}
       </div>
 
-      <ClaimResultModal grant={grant} onClose={() => setGrant(null)} />
+      <ClaimResultModal grant={grant} onClose={() => setGrant(null)} fallbackFocusRef={tierListRef} />
     </div>
   )
 }
