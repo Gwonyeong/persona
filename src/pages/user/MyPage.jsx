@@ -8,6 +8,9 @@ import useStore from '../../store/useStore'
 import { goToLogin } from '../../lib/auth'
 import { requestPushPermission, getPushPermissionStatus, unregisterPushNotifications, registerPushNotifications } from '../../lib/push'
 import MaskIcon from '../../components/MaskIcon'
+import HomeIcon from '../../components/HomeIcon'
+import LayoutPortal from '../../components/LayoutPortal'
+import './MyPage.css'
 
 const LANGUAGES = [
   { code: 'ko', flag: 'kr', label: '한국어' },
@@ -40,7 +43,7 @@ function resizeImage(file, maxSize = 512) {
 
 export default function MyPage() {
   const { t } = useTranslation()
-  const { token, masks, setMasks, clearAuth, user, setPushEnabled } = useStore()
+  const { token, masks, setMasks, clearAuth, user, subscription, setPushEnabled } = useStore()
   const navigate = useNavigate()
 
   const [dbUser, setDbUser] = useState(null)
@@ -134,15 +137,53 @@ export default function MyPage() {
     navigate('/')
   }
 
-  const avatarDisplay = previewUrl || dbUser?.avatarUrl
+  const account = dbUser || user
+  const avatarDisplay = previewUrl || account?.avatarUrl
+  const currentTier = dbUser?.subscriptionTier ?? user?.subscriptionTier ?? subscription?.tier ?? null
+  const isLight = currentTier === 'LIGHT'
+  const verificationKnown = typeof account?.adultVerified === 'boolean'
+  const needsVerification = verificationKnown && !account.adultVerified
+  const languageDialogRef = useRef(null)
+  const languageTriggerRef = useRef(null)
+
+  useEffect(() => {
+    if (!showLangModal) return
+    const dialog = languageDialogRef.current
+    const trigger = languageTriggerRef.current
+    const buttons = dialog.querySelectorAll('button')
+    dialog.querySelector('[aria-pressed="true"]')?.focus()
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); setShowLangModal(false) }
+      if (event.key === 'Tab') {
+        const first = buttons[0], last = buttons[buttons.length - 1]
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+      }
+    }
+    dialog.addEventListener('keydown', handleKeyDown)
+    return () => { dialog.removeEventListener('keydown', handleKeyDown); trigger?.focus() }
+  }, [showLangModal])
+
+  const verificationRow = (emphasized = false) => (
+    <button type="button" onClick={() => navigate('/adult-verify')} disabled={!verificationKnown}
+      className={`mypage-setting-row${emphasized ? ' mypage-verify-prompt' : ''}`}
+      style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+      <span>{t('myPage.adultVerify')}</span>
+      <span className="mypage-row-end">
+        {account?.adultVerified === true ? <span className="mypage-verified">{t('adultVerify.statusVerified')}</span>
+          : <span className="mypage-row-detail">{t(verificationKnown ? 'adultVerify.start' : 'common.loading')}</span>}
+        <HomeIcon name="chevron" />
+      </span>
+    </button>
+  )
 
   return (
-    <div className="relative px-4 pt-4">
+    <div className={activeTab === 'profile' ? 'mypage-page relative' : 'relative px-4 pt-4'}>
       <Helmet>
         <title>{t('myPage.title')}</title>
         <meta name="description" content={t('myPage.metaDescription')} />
       </Helmet>
-      <h1 className="text-xl font-bold mb-6">{t('myPage.heading')}</h1>
+      <h1 className={activeTab === 'profile' ? 'mypage-title' : 'text-xl font-bold mb-6'}>{t('myPage.heading')}</h1>
       {/* <div className="mb-4">
         <AdBanner slot="3193498609" />
       </div> */}
@@ -153,7 +194,7 @@ export default function MyPage() {
           <p className="text-sm text-gray-500 mb-6">{t('myPage.loginRequiredDesc')}</p>
           <button
             onClick={() => goToLogin(navigate)}
-            className="px-6 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-500 transition-colors"
+            className="min-h-12 px-6 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-500 transition-colors"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
             {t('common.login')}
@@ -162,15 +203,17 @@ export default function MyPage() {
       ) : (
       <>
       {/* 탭: 프로필 / 보관함 */}
-      <div className="flex gap-1 mb-4 bg-gray-900 border border-gray-800 rounded-xl p-1">
+      <div className={activeTab === 'profile' ? 'mypage-tabs' : 'flex gap-1 mb-4 bg-gray-900 border border-gray-800 rounded-xl p-1'} role="tablist" aria-label={t('myPage.heading')}>
         {[
           { key: 'profile', label: t('myPage.tabProfile') },
           { key: 'collection', label: t('myPage.tabCollection') },
         ].map((tb) => (
           <button
             key={tb.key}
+            role="tab"
+            aria-selected={activeTab === tb.key}
             onClick={() => selectTab(tb.key)}
-            className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${
+            className={activeTab === 'profile' ? `mypage-tab ${activeTab === tb.key ? 'is-active' : ''}` : `flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${
               activeTab === tb.key ? 'bg-gray-800 text-white' : 'text-gray-500'
             }`}
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
@@ -185,11 +228,12 @@ export default function MyPage() {
       ) : (
       <>
       {/* 프로필 */}
-      <div className="p-4 bg-gray-900 rounded-xl border border-gray-800">
+      <div className="mypage-summary">
         {editing ? (
           <div className="flex flex-col items-center gap-4">
             <button
               onClick={() => fileInputRef.current?.click()}
+              aria-label={t('common.edit')}
               className="relative w-20 h-20 rounded-full bg-gray-800 overflow-hidden flex-shrink-0 group"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
@@ -218,13 +262,14 @@ export default function MyPage() {
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               maxLength={20}
+              aria-label={t('myPage.nickname')}
               placeholder={t('myPage.nickname')}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none text-center"
             />
             <div className="flex gap-2 w-full">
               <button
                 onClick={cancelEdit}
-                className="flex-1 py-2 text-sm text-gray-400 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
+                className="flex-1 min-h-11 py-2 text-sm text-gray-400 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
               >
                 {t('common.cancel')}
@@ -232,7 +277,7 @@ export default function MyPage() {
               <button
                 onClick={handleSave}
                 disabled={saving || !editName.trim()}
-                className="flex-1 py-2 text-sm text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 disabled:opacity-40 transition-colors"
+                className="flex-1 min-h-11 py-2 text-sm text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 disabled:opacity-40 transition-colors"
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
               >
                 {saving ? t('common.saving') : t('common.save')}
@@ -240,51 +285,55 @@ export default function MyPage() {
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-gray-800 overflow-hidden flex-shrink-0">
-              {dbUser?.avatarUrl ? (
-                <img src={dbUser.avatarUrl} alt="" className="w-full h-full object-cover" />
+          <div className="mypage-profile-row">
+            <div className="mypage-avatar">
+              {account?.avatarUrl ? (
+                <img src={account.avatarUrl} alt="" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-600 text-xl">
-                  {dbUser?.name?.[0] || '?'}
+                  {account?.name?.[0] || '?'}
                 </div>
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold">{dbUser?.name || t('common.user')}</p>
-              <p className="text-sm text-gray-400">{dbUser?.email}</p>
+              <p className="mypage-name">{account?.name || t('common.user')}</p>
+              <p className="mypage-email">{account?.email}</p>
             </div>
             <button
               onClick={startEdit}
-              className="px-3 py-1.5 text-xs text-gray-300 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 transition-colors"
+              disabled={!dbUser}
+              className="mypage-edit-button"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
               {t('common.edit')}
             </button>
           </div>
         )}
-      </div>
-
-      {/* 마스크 상점 */}
-      <button
-        onClick={() => navigate('/mask-shop')}
-        className="w-full mt-4 p-4 bg-gray-900 rounded-xl border border-gray-800 flex items-center justify-between hover:bg-gray-800/50 transition-colors"
-        style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-      >
-        <div className="flex items-center gap-3">
-          <MaskIcon className="text-2xl" />
-          <div className="text-left">
-            <p className="text-sm font-bold text-gray-100">{t('maskShop.heading')}</p>
-            <p className="text-xs text-gray-400">{t('myPage.masksCount', { count: masks })}</p>
+        <div className="mypage-summary-details">
+          <button type="button" className="mypage-mask-summary" onClick={() => navigate('/mask-shop')} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+            <span className="mypage-summary-label"><MaskIcon className="text-xl" />{t('myPage.masks')}</span>
+            <span className="mypage-mask-count">{t('myPage.masksCount', { count: masks })}</span>
+          </button>
+          <div className="mypage-plan-summary">
+            <span className="mypage-summary-label">{t('myPage.subscriptionPlan')}</span>
+            <strong className="mypage-plan-name">{t(currentTier ? (isLight ? 'myPage.light' : 'myPage.free') : 'common.loading')}</strong>
+            <button type="button" disabled={!currentTier} className="mypage-subscribe-button" onClick={() => navigate('/mask-shop?tab=subscription')} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+              {t(currentTier ? (isLight ? 'subscription.manageSubscription' : 'myPage.subscribe') : 'common.loading')}
+            </button>
           </div>
         </div>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
+      </div>
+
+      {needsVerification && verificationRow(true)}
+
+      {/* 마스크 상점 */}
+      <button type="button" onClick={() => navigate('/mask-shop')} className="mypage-shop-row" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+        <span>{t('maskShop.heading')}</span><HomeIcon name="chevron" />
       </button>
 
       {/* 메뉴 */}
-      <div className="mt-4 bg-gray-900 rounded-xl border border-gray-800 divide-y divide-gray-800">
+      <div className="mypage-settings">
+        {!needsVerification && verificationRow()}
         {pushStatus !== 'unsupported' && (
           <button
             onClick={async () => {
@@ -313,22 +362,26 @@ export default function MyPage() {
               }
             }}
             disabled={pushBusy}
-            className={`w-full flex items-center justify-between px-4 py-3.5 text-sm hover:bg-gray-800/50 transition-colors ${pushBusy ? 'opacity-50' : ''}`}
+            role="switch"
+            aria-checked={pushOn}
+            aria-label={t('myPage.notifications')}
+            className={`mypage-setting-row ${pushBusy ? 'opacity-50' : ''}`}
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
             <span className="text-gray-200">{t('myPage.notifications')}</span>
-            <div className={`w-10 h-[22px] rounded-full relative transition-colors ${pushOn ? 'bg-indigo-600' : 'bg-gray-700'}`}>
-              <div className={`absolute top-0.5 w-[18px] h-[18px] rounded-full bg-white transition-transform ${pushOn ? 'translate-x-[20px]' : 'translate-x-0.5'}`} />
-            </div>
+            <span className={`mypage-push-indicator ${pushOn ? 'is-on' : ''}`} aria-hidden="true"><span /></span>
           </button>
         )}
         <button
+          ref={languageTriggerRef}
+          aria-haspopup="dialog"
+          aria-expanded={showLangModal}
           onClick={() => setShowLangModal(true)}
-          className="w-full flex items-center justify-between px-4 py-3.5 text-sm hover:bg-gray-800/50 transition-colors"
+          className="mypage-setting-row"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           <span className="text-gray-200">{t('myPage.language')}</span>
-          <div className="flex items-center gap-2">
+          <div className="mypage-row-end">
             <div className="w-5 h-5 rounded-full overflow-hidden ring-1 ring-gray-700 flex-shrink-0">
               <img
                 src={`https://flagcdn.com/w80/${currentLang.flag}.png`}
@@ -343,25 +396,8 @@ export default function MyPage() {
           </div>
         </button>
         <button
-          onClick={() => navigate('/adult-verify')}
-          className="w-full flex items-center justify-between px-4 py-3.5 text-sm hover:bg-gray-800/50 transition-colors"
-          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-        >
-          <span className="text-gray-200">{t('myPage.adultVerify')}</span>
-          <div className="flex items-center gap-2">
-            {dbUser?.adultVerified && (
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-600/20 text-emerald-400 border border-emerald-600/40">
-                {t('adultVerify.statusVerified')}
-              </span>
-            )}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </div>
-        </button>
-        <button
           onClick={() => navigate('/inquiry')}
-          className="w-full flex items-center justify-between px-4 py-3.5 text-sm hover:bg-gray-800/50 transition-colors"
+          className="mypage-setting-row"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           <span className="text-gray-200">{t('myPage.inquiry')}</span>
@@ -384,7 +420,7 @@ export default function MyPage() {
         {dbUser?.role === 'ADMIN' && (
           <button
             onClick={() => navigate('/admin')}
-            className="w-full flex items-center justify-between px-4 py-3.5 text-sm hover:bg-gray-800/50 transition-colors"
+            className="mypage-setting-row"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
             <span className="text-indigo-400">{t('myPage.adminPage')}</span>
@@ -395,14 +431,14 @@ export default function MyPage() {
         )}
         <button
           onClick={handleLogout}
-          className="w-full flex items-center px-4 py-3.5 text-sm text-red-400 hover:bg-gray-800/50 transition-colors"
+          className="mypage-setting-row mypage-logout"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           {t('common.logout')}
         </button>
         <button
           onClick={() => navigate('/account/delete')}
-          className="w-full flex items-center px-4 py-3.5 text-sm text-gray-500 hover:bg-gray-800/50 transition-colors"
+          className="mypage-setting-row mypage-delete"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           {t('myPage.deleteAccount')}
@@ -415,14 +451,18 @@ export default function MyPage() {
 
       {/* 언어 선택 모달 */}
       {showLangModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center px-6">
+        <LayoutPortal>
+        <div className="mypage-language-overlay">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowLangModal(false)} />
-          <div className="relative bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-xs">
-            <h2 className="text-base font-bold text-white text-center mb-4">{t('myPage.language')}</h2>
+          <div ref={languageDialogRef} role="dialog" aria-modal="true" aria-labelledby="mypage-language-title" className="mypage-language-dialog relative bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-xs">
+            <h2 id="mypage-language-title" className="text-base font-bold text-white text-center mb-4">{t('myPage.language')}</h2>
             <div className="flex flex-col gap-1.5">
               {LANGUAGES.map((lang) => (
                 <button
                   key={lang.code}
+                  type="button"
+                  lang={lang.code}
+                  aria-pressed={currentLang.code === lang.code}
                   onClick={() => changeLanguage(lang.code)}
                   className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
                     currentLang.code === lang.code
@@ -449,8 +489,10 @@ export default function MyPage() {
                 </button>
               ))}
             </div>
+            <button type="button" className="mt-3 min-h-11 w-full text-sm text-gray-400" onClick={() => setShowLangModal(false)} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>{t('common.close')}</button>
           </div>
         </div>
+        </LayoutPortal>
       )}
     </div>
   )
