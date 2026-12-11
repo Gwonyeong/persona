@@ -8,7 +8,7 @@ import { resizedImageUrl, IMG_W } from '../lib/imageUrl'
 import MaskIcon from './MaskIcon'
 
 // 홈 '의상' 탭 — 상점 판매 의상 9:16 그리드 (최신순, 무한 스크롤).
-// 계약: GET /characters/shop/styles?limit&offset[&safe=1] → { items, total, limit, offset, nextOffset }
+// 계약: GET /characters/shop/styles?limit&offset[&safe=1][&followed=1] → { items, total, limit, offset, nextOffset }
 // nextOffset 이 null 이면 끝. SAFE ON → safe=1. 미인증/비로그인은 서버가 거른다.
 // 카드를 누르면 상점 의상 화면의 기존 상세 모달(구매 동선 그대로)을 연다 — MaskShop 의 state.openStyleId.
 const PAGE = 20
@@ -59,14 +59,14 @@ function OutfitCard({ item, safetyMode, adultVerified }) {
   )
 }
 
-export default function HomeOutfitGrid({ safetyMode = false }) {
+export default function HomeOutfitGrid({ safetyMode = false, followedOnly = false }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const token = useStore((s) => s.token)
   const adultVerified = !!useStore((s) => s.user?.adultVerified)
   const [retry, setRetry] = useState(0)
   // 요청 키와 함께 저장 — SAFE 토글 직후 첫 렌더나 늦게 도착한 이전 응답이 새 목록을 덮지 않게 한다 (HomeStoryGrid 와 동일)
-  const requestKey = `${safetyMode ? 1 : 0}:${i18n.language}:${token || ''}:${adultVerified ? 1 : 0}:${retry}`
+  const requestKey = `${safetyMode ? 1 : 0}:${followedOnly ? 1 : 0}:${i18n.language}:${token || ''}:${adultVerified ? 1 : 0}:${retry}`
   const [state, setState] = useState(null) // { key, items, nextOffset, status: 'ready'|'error', pageError, loadingMore }
   const keyRef = useRef(requestKey)
   keyRef.current = requestKey
@@ -74,9 +74,9 @@ export default function HomeOutfitGrid({ safetyMode = false }) {
   const sentinelRef = useRef(null)
 
   const fetchPage = useCallback((offset) => {
-    const q = `limit=${PAGE}&offset=${offset}${safetyMode ? '&safe=1' : ''}`
+    const q = `limit=${PAGE}&offset=${offset}${safetyMode ? '&safe=1' : ''}${followedOnly ? '&followed=1' : ''}`
     return api.get(`/characters/shop/styles?${q}`)
-  }, [safetyMode])
+  }, [safetyMode, followedOnly])
 
   // 첫 페이지 — 키가 바뀌면 처음부터
   useEffect(() => {
@@ -145,7 +145,7 @@ export default function HomeOutfitGrid({ safetyMode = false }) {
   return (
     <div className="home-outfits">
       {current.items.length === 0 ? (
-        <div className="home-discovery-empty" role="status"><p>{t('home.outfits.empty')}</p></div>
+        <div className="home-discovery-empty" role="status"><p>{t(followedOnly ? 'home.followedFilter.outfitsEmpty' : 'home.outfits.empty')}</p></div>
       ) : (
         <div className="home-character-grid">
           {current.items.map((item) => <OutfitCard key={item.styleId} item={item} safetyMode={safetyMode} adultVerified={adultVerified} />)}

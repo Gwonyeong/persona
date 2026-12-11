@@ -5,21 +5,21 @@ import StoryGridCard from './StoryGridCard'
 import useStore from '../store/useStore'
 
 // 전체 스토리(완료작 포함). total·offset은 시나리오/단독 스토리 카드 수 기준이다.
-// GET /storylines?limit=30&offset=N[&safe=1] → { storylines, total, limit, offset }
+// GET /storylines?limit=30&offset=N[&safe=1][&followed=1] → { storylines, total, limit, offset }
 const PAGE = 30
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 const storyKey = (story) => story.scenarioId ? `scenario:${story.scenarioId}` : `story:${story.id}`
 
-export default function HomeStoryGrid({ showEmpty = false, safetyMode = false }) {
+export default function HomeStoryGrid({ showEmpty = false, safetyMode = false, followedOnly = false }) {
   const { i18n } = useTranslation()
   const token = useStore((state) => state.token)
   const adultVerified = !!useStore((state) => state.user?.adultVerified)
   // SAFE·언어·계정이 바뀐 첫 렌더부터 이전 카드를 지우고 페이지 상태를 초기화한다.
-  const requestKey = JSON.stringify([safetyMode, i18n.language, token, adultVerified])
-  return <StoryPages key={requestKey} showEmpty={showEmpty} safetyMode={safetyMode} />
+  const requestKey = JSON.stringify([safetyMode, followedOnly, i18n.language, token, adultVerified])
+  return <StoryPages key={requestKey} showEmpty={showEmpty} safetyMode={safetyMode} followedOnly={followedOnly} />
 }
 
-function StoryPages({ showEmpty, safetyMode }) {
+function StoryPages({ showEmpty, safetyMode, followedOnly }) {
   const { t } = useTranslation()
   const [offset, setOffset] = useState(0)
   const [retry, setRetry] = useState(0)
@@ -29,7 +29,7 @@ function StoryPages({ showEmpty, safetyMode }) {
   useEffect(() => {
     let cancelled = false
     setPage((previous) => ({ ...previous, loading: true, error: false }))
-    api.get(`/storylines?limit=${PAGE}&offset=${offset}${safetyMode ? '&safe=1' : ''}`)
+    api.get(`/storylines?limit=${PAGE}&offset=${offset}${safetyMode ? '&safe=1' : ''}${followedOnly ? '&followed=1' : ''}`)
       .then(({ storylines = [], total }) => {
         if (cancelled) return
         setPage((previous) => {
@@ -46,7 +46,7 @@ function StoryPages({ showEmpty, safetyMode }) {
       })
       .catch(() => { if (!cancelled) setPage((previous) => ({ ...previous, loading: false, error: true })) })
     return () => { cancelled = true }
-  }, [offset, retry, safetyMode])
+  }, [offset, retry, safetyMode, followedOnly])
 
   useEffect(() => {
     const sentinel = sentinelRef.current
@@ -65,14 +65,14 @@ function StoryPages({ showEmpty, safetyMode }) {
 
   const status = (
     <div className="home-discovery-empty" role={page.error ? 'alert' : 'status'}>
-      <p>{t(page.error ? 'home.discovery.loadError' : page.loading || page.hasMore ? 'home.discovery.loading' : 'home.noStories')}</p>
+      <p>{t(page.error ? 'home.discovery.loadError' : page.loading || page.hasMore ? 'home.discovery.loading' : followedOnly ? 'home.followedFilter.storiesEmpty' : 'home.noStories')}</p>
       {page.error && <button type="button" style={NO_TAP} onClick={() => setRetry((value) => value + 1)}>{t('home.discovery.retry')}</button>}
     </div>
   )
 
   return (
     <div className="mb-4">
-      <h2 className="mb-2 text-lg font-bold text-white">{t('storyline.allTitle')}</h2>
+      <h2 className="mb-2 text-lg font-bold text-white">{t(followedOnly ? 'home.followedFilter.storiesTitle' : 'storyline.allTitle')}</h2>
       {visible.length > 0 ? (
         <div className="home-character-grid">
           {visible.map((story) => <StoryGridCard key={storyKey(story)} story={story} />)}

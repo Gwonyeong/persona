@@ -154,6 +154,12 @@
     "noStories": "もうすぐ新しいストーリーが登場します！",
     "followedCharacters": "フォロー中のペソナ",
     "noFollowedCharacters": "まだフォローしているペソナがありません",
+    "followedFilter": {
+      "label": "フォロー中のペソナのみ表示",
+      "storiesTitle": "フォロー中のペソナのストーリー",
+      "storiesEmpty": "フォロー中のペソナのストーリーはまだありません",
+      "outfitsEmpty": "フォロー中のペソナの衣装はまだありません"
+    },
     "recentJoined": "最近加入したペソナ",
     "recommended": "あなたへのおすすめペソナ",
     "otherCharacters": "他の魅力的なペソナ",

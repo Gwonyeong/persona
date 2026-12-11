@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useTagCategories } from '../lib/useTagCategories'
 import { api } from '../lib/api'
+import { goToLogin } from '../lib/auth'
 import useStore from '../store/useStore'
 import { buildHomeGroups, homeCharacterMedia } from '../lib/homeDiscovery'
 import { resizedImageUrl } from '../lib/imageUrl'
@@ -70,7 +71,10 @@ const HOME_TABS = ['characters', 'stories', 'outfits']
 
 export default function HomeDiscovery({ characters, search, loading, error, onRetry, reducedData, safetyMode }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [tab, setTab] = useState('characters')
+  const userId = useStore((s) => s.user?.id)
+  const [followFilter, setFollowFilter] = useState(null)
   const [relation, setRelation] = useState('all')
   const categories = useTagCategories()
   const sectionRef = useRef(null)
@@ -103,6 +107,11 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   // Home 은 라우트라 스토리를 보고 돌아오면 다시 마운트되며 새로 읽는다.
   // 응답을 요청 키와 함께 저장 — SAFE 를 켠 직후 첫 렌더에 OFF 기준 숫자가 남지 않게 한다.
   const token = useStore((s) => s.token)
+  const followedOnly = !!token && followFilter?.userId === userId && !!followFilter?.enabled
+  const toggleFollowed = () => {
+    if (!token) return goToLogin(navigate)
+    setFollowFilter({ userId, enabled: !followedOnly })
+  }
   const storyKey = `${token || ''}:${safetyMode ? 1 : 0}`
   const [unstarted, setUnstarted] = useState(null)
   useEffect(() => {
@@ -128,6 +137,15 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
           </button>
         ))}
       </div>
+
+      {tab !== 'characters' && (
+        <div className="home-follow-filter">
+          <button type="button" className="home-follow-toggle" role="switch" aria-checked={followedOnly} aria-controls={`home-panel-${tab}`} onClick={toggleFollowed} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+            <span>{t('home.followedFilter.label')}</span>
+            <span className="home-follow-indicator" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div role="tabpanel" id="home-panel-characters" aria-labelledby="home-tab-characters" hidden={tab !== 'characters'}>
         <div className="home-relation-filters" role="group" aria-label={t('home.discovery.relationships')}>
@@ -163,9 +181,9 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
         {!search && !activeGroup && !loading && !error && <div className="home-secondary-content"><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></div>}
       </div>
 
-      <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <HomeStoryGrid showEmpty safetyMode={safetyMode} />}</div>
+      <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <HomeStoryGrid showEmpty safetyMode={safetyMode} followedOnly={followedOnly} />}</div>
 
-      <div role="tabpanel" id="home-panel-outfits" aria-labelledby="home-tab-outfits" hidden={tab !== 'outfits'}>{tab === 'outfits' && <HomeOutfitGrid safetyMode={safetyMode} />}</div>
+      <div role="tabpanel" id="home-panel-outfits" aria-labelledby="home-tab-outfits" hidden={tab !== 'outfits'}>{tab === 'outfits' && <HomeOutfitGrid key={`${userId || 'guest'}:${followedOnly}`} safetyMode={safetyMode} followedOnly={followedOnly} />}</div>
     </div>
   )
 }

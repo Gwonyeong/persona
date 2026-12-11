@@ -154,6 +154,12 @@
     "noStories": "New stories coming soon!",
     "followedCharacters": "Followed Personas",
     "noFollowedCharacters": "You haven't followed any personas yet",
+    "followedFilter": {
+      "label": "Only show Pesonas I follow",
+      "storiesTitle": "Stories from Pesonas I follow",
+      "storiesEmpty": "No stories from Pesonas you follow yet",
+      "outfitsEmpty": "No outfits from Pesonas you follow yet"
+    },
     "recentJoined": "Recently Joined Personas",
     "recommended": "Recommended Personas for You",
     "otherCharacters": "Other Charming Personas",
