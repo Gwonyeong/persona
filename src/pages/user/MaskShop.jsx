@@ -103,10 +103,17 @@ export default function MaskShop() {
   const [claimingCheckin, setClaimingCheckin] = useState(false)
   const [firstPurchaseEligible, setFirstPurchaseEligible] = useState(false)
   const [toast, setToast] = useState(null) // { kind: 'error' | 'success', text }
-  const [shopStyles, setShopStyles] = useState(null) // 상점 표정 스타일 목록 (lazy)
-  const [stylesLoading, setStylesLoading] = useState(false)
+  // 상점 의상 목록·상세는 유효 SAFE(홈과 같은 규칙: 비로그인·미인증·SAFE ON) 기준으로 받는다 — SAFE 면 safe=1.
+  // 응답·상세 모두 요청 키(SAFE·계정·인증·언어)와 함께 저장해, 키가 바뀌면 이전 목록/상세(성인 미리보기 포함)를 즉시 쓰지 않는다.
+  const effectiveSafe = !token || !user?.adultVerified || user?.safetyMode !== false
+  const stylesKey = `${effectiveSafe ? 1 : 0}:${token || ''}:${user?.adultVerified ? 1 : 0}:${i18n.language}`
+  const [shopStylesState, setShopStylesState] = useState(null) // { key, items } — 상점 표정 스타일 목록 (lazy)
+  const shopStyles = shopStylesState?.key === stylesKey ? shopStylesState.items : null
+  const stylesLoading = activeTab === 'styles' && shopStyles === null
   const [purchasingStyleId, setPurchasingStyleId] = useState(null)
-  const [detailStyle, setDetailStyle] = useState(null) // 의상 상세 모달 대상
+  const [detailState, setDetailState] = useState(null) // { key, item } — 의상 상세 모달 대상
+  const detailStyle = detailState?.key === stylesKey ? detailState.item : null
+  const setDetailStyle = (item) => setDetailState(item ? { key: stylesKey, item } : null)
 
   // 다른 페이지에서 스크롤된 상태로 진입해도 상점은 항상 최상단부터 보이게.
   // UserLayout 의 main 이 실제 스크롤 컨테이너 — 그쪽을 0 으로.
@@ -371,13 +378,17 @@ export default function MaskShop() {
 
   // 표정 스타일 탭 진입 시 지연 로드
   useEffect(() => {
-    if (activeTab !== 'styles' || shopStyles !== null || stylesLoading) return
-    setStylesLoading(true)
-    api.get('/characters/shop/styles')
-      .then(({ items }) => setShopStyles(items || []))
-      .catch(() => setShopStyles([]))
-      .finally(() => setStylesLoading(false))
-  }, [activeTab, shopStyles, stylesLoading])
+    if (activeTab !== 'styles' || shopStylesState?.key === stylesKey) return
+    let cancelled = false
+    const key = stylesKey
+    api.get(`/characters/shop/styles${effectiveSafe ? '?safe=1' : ''}`)
+      .then(({ items }) => { if (!cancelled) setShopStylesState({ key, items: items || [] }) })
+      .catch(() => { if (!cancelled) setShopStylesState({ key, items: [] }) })
+    return () => { cancelled = true }
+  }, [activeTab, stylesKey, effectiveSafe, shopStylesState?.key])
+
+  // SAFE·계정이 바뀌면 열려 있던 상세는 바로 닫는다 (렌더 단계에서도 키 불일치면 그리지 않는다)
+  useEffect(() => { setDetailState((d) => (d && d.key !== stylesKey ? null : d)) }, [stylesKey])
 
   // 홈 '의상' 탭 카드에서 들어오면(state.openStyleId) 목록 로드 후 그 의상의 상세 모달을 연다.
   // 구매는 기존 상세 모달 그대로. 한 번 열면 state 를 비워 뒤로/새로고침 때 다시 열리지 않게 한다.
@@ -418,7 +429,7 @@ export default function MaskShop() {
       )
       if (res.masks !== undefined) setMasks(res.masks)
       if (res.styleTickets !== undefined) setStyleTickets(res.styleTickets)
-      setShopStyles((prev) => prev.map((s) => (s.styleId === item.styleId ? { ...s, owned: true, ownedVariant: useTicket ? 'set' : variant } : s)))
+      setShopStylesState((prev) => (prev ? { ...prev, items: prev.items.map((s) => (s.styleId === item.styleId ? { ...s, owned: true, ownedVariant: useTicket ? 'set' : variant } : s)) } : prev))
       setDetailStyle(null)
       setToast({ kind: 'success', text: t(useTicket ? 'maskShop.styleTicketUsed' : 'maskShop.stylePurchased') })
     } catch (err) {
@@ -1294,7 +1305,8 @@ export default function MaskShop() {
               )}
             </div>
             <div className="grid grid-cols-2 gap-2 mb-4">
-              {(detailStyle.previewMedia?.length
+              {/* SAFE(비로그인·미인증·SAFE ON)에서는 서버 미리보기(흥분/도발 영상 포함)를 쓰지 않고 대표 썸네일만 — safe=1 응답에 더한 렌더 방어선 */}
+              {(!effectiveSafe && detailStyle.previewMedia?.length
                 ? detailStyle.previewMedia
                 : (detailStyle.thumbnailUrl ? [{ type: 'image', src: detailStyle.thumbnailUrl }] : [])
               ).slice(0, 2).map((m, idx) => (
