@@ -6,7 +6,6 @@ const paths = {
   close: <><path d="m18 6-12 12" /><path d="m6 6 12 12" /></>,
   notifications: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>,
   pass: <path d="M12 2l2.39 4.84 5.34.78-3.86 3.77.91 5.31L12 14.27l-4.78 2.51.91-5.31L4.27 7.7l5.34-.78L12 2z" />,
-  gacha: <><path d="M20 12v9H4v-9" /><path d="M22 7H2v5h20V7z" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></>,
 }
 
 export default function HomeIcon({ name, className = '' }) {

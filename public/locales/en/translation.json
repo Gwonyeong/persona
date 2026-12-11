@@ -205,9 +205,17 @@
       "noPortrait": "Photo coming soon",
       "clearSearch": "Clear search",
       "safety": "Safety mode",
-      "gacha": "Gacha",
       "maskShop": "Mask shop",
       "shortcuts": "Quick access"
+    },
+    "topbar": {
+      "loginToCheck": "Log in to check",
+      "rewardBadge": "Rewards {{count}}",
+      "notificationsAria": "Notifications, {{count}} unread",
+      "shopAriaBalance": "Mask shop, balance {{balance}}",
+      "shopAriaRewards": "{{count}} rewards to claim",
+      "shopAriaGuest": "Mask shop, log in to see your balance",
+      "notifications": "Alerts"
     }
   },
   "chatList": {

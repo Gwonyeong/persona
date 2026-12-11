@@ -205,9 +205,17 @@
       "noPortrait": "写真を準備中",
       "clearSearch": "検索をクリア",
       "safety": "セーフティモード",
-      "gacha": "ガチャ",
       "maskShop": "マスクショップ",
       "shortcuts": "よく使う機能"
+    },
+    "topbar": {
+      "loginToCheck": "ログイン後に確認",
+      "rewardBadge": "報酬 {{count}}",
+      "notificationsAria": "お知らせ、未読 {{count}}件",
+      "shopAriaBalance": "マスクショップ、残高 {{balance}}個",
+      "shopAriaRewards": "受け取れる報酬 {{count}}件",
+      "shopAriaGuest": "マスクショップ、残高はログイン後に確認",
+      "notifications": "通知"
     }
   },
   "chatList": {
