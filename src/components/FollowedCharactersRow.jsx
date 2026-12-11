@@ -37,7 +37,7 @@ export default function FollowedCharactersRow({ characters }) {
                           src={resizedImageUrl(thumb, IMG_W.LIST_THUMB)}
                           alt={c.name}
                           draggable={false}
-                          className="absolute inset-0 w-full h-full object-cover"
+                          className="absolute inset-0 w-full h-full object-cover avatar-crop"
                         />
                       ) : (
                         <div className="absolute inset-0 flex items-center justify-center text-lg text-gray-500">

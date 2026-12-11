@@ -1354,7 +1354,7 @@ function ChatBlockView({ chatBlock, storyline, posterMap, user, masks, showChoic
                     {!isConsecutive && (
                       <div className="w-7 h-7 rounded-full bg-gray-800 overflow-hidden">
                         {profileUrl
-                          ? <img src={profileUrl} alt="" className="w-full h-full object-cover" />
+                          ? <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" />
                           : <div className="w-full h-full flex items-center justify-center text-gray-300 text-[11px] font-semibold">{characterName?.[0] || ''}</div>}
                       </div>
                     )}
@@ -1488,7 +1488,7 @@ function ChatMediaBubble({ line, posterMap, profileUrl, characterName, isUnlocke
       <div className="w-7 flex-shrink-0 mr-2">
         <div className="w-7 h-7 rounded-full bg-gray-800 overflow-hidden">
           {profileUrl
-            ? <img src={profileUrl} alt="" className="w-full h-full object-cover" />
+            ? <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" />
             : <div className="w-full h-full flex items-center justify-center text-gray-300 text-[11px] font-semibold">{characterName?.[0] || ''}</div>}
         </div>
       </div>

@@ -122,7 +122,7 @@ export default function GroupChatMembers() {
               return (
                 <div key={m.characterId} className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-900 border border-gray-800">
                   <div className="w-11 h-11 rounded-full bg-gray-800 overflow-hidden flex-shrink-0">
-                    {avatar && <img src={avatar} alt="" className={`w-full h-full object-cover ${m.isActive ? '' : 'grayscale opacity-50'}`} />}
+                    {avatar && <img src={avatar} alt="" className={`w-full h-full object-cover avatar-crop ${m.isActive ? '' : 'grayscale opacity-50'}`} />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm text-white truncate">{m.character?.name}</div>
@@ -173,7 +173,7 @@ export default function GroupChatMembers() {
                   >
                     <div className="aspect-square bg-gray-800">
                       {thumbUrl ? (
-                        <img src={thumbUrl} alt="" className="w-full h-full object-cover" />
+                        <img src={thumbUrl} alt="" className="w-full h-full object-cover avatar-crop" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-600">?</div>
                       )}

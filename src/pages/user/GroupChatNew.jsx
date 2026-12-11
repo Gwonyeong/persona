@@ -160,7 +160,7 @@ export default function GroupChatNew() {
                 >
                   <div className="aspect-square bg-gray-800">
                     {thumbUrl ? (
-                      <img src={thumbUrl} alt="" className="w-full h-full object-cover" />
+                      <img src={thumbUrl} alt="" className="w-full h-full object-cover avatar-crop" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-gray-600 text-lg">?</div>
                     )}

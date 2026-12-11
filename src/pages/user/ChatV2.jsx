@@ -602,7 +602,7 @@ const MessageBubble = memo(function MessageBubble({
               </div>
             ) : (
               <div className="w-7 h-7 rounded-full bg-gray-800 overflow-hidden cursor-pointer" onClick={() => profileUrl && onLightbox(profileUrl)}>
-                {profileUrl ? <img src={profileUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-600 text-[10px]">?</div>}
+                {profileUrl ? <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" /> : <div className="w-full h-full flex items-center justify-center text-gray-600 text-[10px]">?</div>}
               </div>
             )
           ) : null}
@@ -1508,7 +1508,7 @@ export default function ChatV2() {
         >
           <div className="relative flex-shrink-0">
             <div className="w-8 h-8 rounded-full bg-gray-800 overflow-hidden">
-              {profileUrl ? <img src={profileUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">?</div>}
+              {profileUrl ? <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" /> : <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">?</div>}
             </div>
             {onlineStatus === 'free' && <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-gray-900" />}
           </div>
@@ -1696,7 +1696,7 @@ export default function ChatV2() {
             <div className="flex justify-start mt-3">
               <div className="w-7 flex-shrink-0 mr-2">
                 <div className="w-7 h-7 rounded-full bg-gray-800 overflow-hidden cursor-pointer" onClick={() => setLightboxUrl(profileUrl)}>
-                  <img src={profileUrl} alt="" className="w-full h-full object-cover" />
+                  <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" />
                 </div>
               </div>
               <div className="max-w-[75%]">
@@ -1705,7 +1705,7 @@ export default function ChatV2() {
                   className="rounded-2xl rounded-tl-none overflow-hidden bg-gray-800/80 cursor-pointer"
                   onClick={() => setLightboxUrl(profileUrl)}
                 >
-                  <img src={profileUrl} alt="" className="w-48 h-48 object-cover" />
+                  <img src={profileUrl} alt="" className="w-48 h-48 object-cover avatar-crop" />
                 </div>
               </div>
             </div>
@@ -1789,7 +1789,7 @@ export default function ChatV2() {
           <div className="flex justify-start mt-3">
             <div className="w-7 flex-shrink-0 mr-2">
               <div className="w-7 h-7 rounded-full bg-gray-800 overflow-hidden">
-                {profileUrl ? <img src={profileUrl} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-600 text-[10px]">?</div>}
+                {profileUrl ? <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" /> : <div className="w-full h-full flex items-center justify-center text-gray-600 text-[10px]">?</div>}
               </div>
             </div>
             <div className="bg-gray-800/80 rounded-2xl rounded-tl-none px-4 py-3">

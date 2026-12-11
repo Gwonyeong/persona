@@ -86,7 +86,7 @@ export default function ProfileVariantPicker({ open, characterId, onClose, onApp
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
               >
                 {character.profileImage ? (
-                  <img src={character.profileImage} alt={t('common.default')} className="w-full h-full object-cover" />
+                  <img src={character.profileImage} alt={t('common.default')} className="w-full h-full object-cover avatar-crop" />
                 ) : (
                   <div className="w-full h-full bg-gray-800" />
                 )}
@@ -103,7 +103,7 @@ export default function ProfileVariantPicker({ open, characterId, onClose, onApp
                   }`}
                   style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                 >
-                  <img src={v.imageUrl} alt={v.title || ''} className="w-full h-full object-cover" />
+                  <img src={v.imageUrl} alt={v.title || ''} className="w-full h-full object-cover avatar-crop" />
                   {v.title && (
                     <span className="absolute bottom-1 left-1 right-1 text-[10px] text-center bg-black/60 text-gray-200 rounded px-1 py-0.5 truncate">
                       {v.title}
@@ -118,7 +118,7 @@ export default function ProfileVariantPicker({ open, characterId, onClose, onApp
                   key={`locked-${v.id}`}
                   className="relative aspect-square rounded-xl overflow-hidden border-2 border-gray-800"
                 >
-                  <img src={v.imageUrl} alt={v.title || ''} className="w-full h-full object-cover grayscale opacity-70" />
+                  <img src={v.imageUrl} alt={v.title || ''} className="w-full h-full object-cover avatar-crop grayscale opacity-70" />
                   <span className={`absolute top-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded text-black ${v.source === 'GACHA' ? 'bg-fuchsia-400/90' : 'bg-amber-500/90'}`}>
                     {v.source === 'GACHA' ? 'Gacha' : 'Mask Pass'}
                   </span>

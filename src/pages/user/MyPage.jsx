@@ -479,7 +479,7 @@ function CollectionGrid({ navigate, t }) {
         >
           <div className="relative w-20 h-20 rounded-full overflow-hidden border border-gray-700 bg-gray-800">
             {character.profileImage ? (
-              <img src={character.profileImage} alt={character.name} className="w-full h-full object-cover" />
+              <img src={character.profileImage} alt={character.name} className="w-full h-full object-cover avatar-crop" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-600 text-xl">
                 {character.name?.[0] || '?'}

@@ -240,7 +240,7 @@ export default function ChatSettings() {
                               src={s.thumb}
                               alt={s.name}
                               draggable={false}
-                              className="absolute inset-0 w-full h-full object-cover"
+                              className="absolute inset-0 w-full h-full object-cover avatar-crop"
                               style={off ? { filter: 'grayscale(1) brightness(0.5)' } : undefined}
                             />
                           ) : (

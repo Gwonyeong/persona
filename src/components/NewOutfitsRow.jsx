@@ -72,7 +72,7 @@ export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = fals
                           src={resizedImageUrl(o.thumbnailUrl, IMG_W.LIST_THUMB)}
                           alt={o.name || ''}
                           draggable={false}
-                          className="absolute inset-0 w-full h-full object-cover"
+                          className="absolute inset-0 w-full h-full object-cover avatar-crop"
                         />
                       )}
                       {needVerify && (
@@ -91,7 +91,7 @@ export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = fals
                           src={resizedImageUrl(o.characterProfileImage, IMG_W.AVATAR_TINY)}
                           alt=""
                           draggable={false}
-                          className="w-3.5 h-3.5 rounded-full object-cover flex-shrink-0 ring-1 ring-gray-700"
+                          className="w-3.5 h-3.5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-gray-700"
                         />
                       ) : (
                         <div className="w-3.5 h-3.5 rounded-full bg-gray-800 flex-shrink-0" />

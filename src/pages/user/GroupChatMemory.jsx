@@ -100,7 +100,7 @@ export default function GroupChatMemory() {
                     {/* 캐릭터 헤더 — 아바타 + 이름(배역) + 슬롯 사용량 */}
                     <div className="flex items-center gap-3 mb-3">
                       <div className="w-10 h-10 rounded-full bg-gray-800 overflow-hidden flex-shrink-0">
-                        {thumb && <img src={thumb} alt="" className="w-full h-full object-cover" />}
+                        {thumb && <img src={thumb} alt="" className="w-full h-full object-cover avatar-crop" />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">

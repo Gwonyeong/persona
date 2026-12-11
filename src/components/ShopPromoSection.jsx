@@ -61,7 +61,7 @@ function CharacterCorner({ character }) {
         <img
           src={character.profileImage}
           alt=""
-          className="w-5 h-5 rounded-full object-cover"
+          className="w-5 h-5 rounded-full object-cover avatar-crop"
         />
       )}
       <span className="text-[11px] text-white font-medium max-w-[120px] truncate">
@@ -125,7 +125,7 @@ function ChatVoiceCard({ voiceCharacters, t }) {
                         <img
                           src={char.profileImage}
                           alt={char.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover avatar-crop"
                         />
                       )}
                       <div className={`absolute inset-0 flex items-center justify-center transition-opacity ${isPlaying ? 'bg-black/20' : 'bg-black/40'}`}>

@@ -128,3 +128,7 @@ body:has(.admin-layout) #root {
   background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, 0.26) 50%, transparent 68%);
   animation: gachaShimmer 1.25s ease-in-out infinite;
 }
+
+/* 캐릭터 프로필 아바타(원형·작은 정사각) 크롭 기준 — 세로 프로필의 얼굴이 보이도록 상단 10% 지점 기준.
+   object-cover 와 함께 쓴다. 0% 는 위 여백이 남는 컷이, 20% 는 이마가 잘리는 컷이 생겨 10% 로 정했다. */
+.avatar-crop { object-position: 50% 10%; }

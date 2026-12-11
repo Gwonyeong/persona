@@ -56,7 +56,7 @@ export default function MessageNotification() {
       >
         <div className="w-10 h-10 rounded-full bg-gray-700 overflow-hidden flex-shrink-0">
           {thumbUrl ? (
-            <img src={thumbUrl} alt="" className="w-full h-full object-cover" />
+            <img src={thumbUrl} alt="" className="w-full h-full object-cover avatar-crop" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-500 text-sm">?</div>
           )}

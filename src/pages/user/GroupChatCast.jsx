@@ -130,7 +130,7 @@ export default function GroupChatCast() {
       >
         <div className="aspect-square bg-gray-800">
           {thumbUrl ? (
-            <img src={thumbUrl} alt="" className="w-full h-full object-cover" />
+            <img src={thumbUrl} alt="" className="w-full h-full object-cover avatar-crop" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-600 text-lg">?</div>
           )}
@@ -248,7 +248,7 @@ export default function GroupChatCast() {
                   >
                     <div className="w-14 h-14 mx-auto rounded-full bg-gray-800 overflow-hidden mb-1 flex items-center justify-center">
                       {c ? (
-                        <img src={charThumb(c)} alt="" className="w-full h-full object-cover" />
+                        <img src={charThumb(c)} alt="" className="w-full h-full object-cover avatar-crop" />
                       ) : (
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-600">
                           <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />

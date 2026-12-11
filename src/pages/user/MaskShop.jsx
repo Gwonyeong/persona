@@ -1194,7 +1194,7 @@ export default function MaskShop() {
                               src={item.thumbnailUrl}
                               alt={item.name || ''}
                               draggable={false}
-                              className={`absolute inset-0 w-full h-full object-cover ${item.owned ? '' : 'brightness-[0.55]'}`}
+                              className={`absolute inset-0 w-full h-full object-cover avatar-crop ${item.owned ? '' : 'brightness-[0.55]'}`}
                               loading="lazy"
                             />
                           )}
@@ -1222,7 +1222,7 @@ export default function MaskShop() {
                           src={item.characterProfileImage}
                           alt=""
                           draggable={false}
-                          className="w-3.5 h-3.5 rounded-full object-cover flex-shrink-0 ring-1 ring-gray-700"
+                          className="w-3.5 h-3.5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-gray-700"
                         />
                       ) : (
                         <div className="w-3.5 h-3.5 rounded-full bg-gray-800 flex-shrink-0" />
@@ -1269,7 +1269,7 @@ export default function MaskShop() {
             {/* 헤더: 캐릭터 프로필 + 이름 + 의상명 */}
             <div className="flex items-center gap-2 mb-4">
               {detailStyle.characterProfileImage ? (
-                <img src={detailStyle.characterProfileImage} alt="" draggable={false} className="w-9 h-9 rounded-full object-cover ring-1 ring-gray-700" />
+                <img src={detailStyle.characterProfileImage} alt="" draggable={false} className="w-9 h-9 rounded-full object-cover avatar-crop ring-1 ring-gray-700" />
               ) : (
                 <div className="w-9 h-9 rounded-full bg-gray-800" />
               )}

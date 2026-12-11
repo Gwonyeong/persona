@@ -435,7 +435,7 @@ function DetailPreviewTile({ item }) {
                   <img
                     src={item.characterProfileImage}
                     alt=""
-                    className="w-4 h-4 rounded-full object-cover flex-shrink-0 ring-1 ring-white/30"
+                    className="w-4 h-4 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-white/30"
                   />
                 ) : null}
                 <span className="text-[9px] text-white font-semibold truncate">
@@ -452,7 +452,7 @@ function DetailPreviewTile({ item }) {
                 <img
                   src={item.characterProfileImage}
                   alt=""
-                  className="w-4 h-4 rounded-full object-cover flex-shrink-0 ring-1 ring-white/30"
+                  className="w-4 h-4 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-white/30"
                 />
               ) : null}
               <span className="text-[9px] text-white/90 font-semibold truncate">
@@ -521,7 +521,7 @@ function PreviewVideoModal({ videoUrl, index, total, totalVideoCount, characterN
             <img
               src={characterProfileImage}
               alt=""
-              className="w-7 h-7 rounded-full object-cover ring-1 ring-white/40"
+              className="w-7 h-7 rounded-full object-cover avatar-crop ring-1 ring-white/40"
             />
           )}
           <div className="flex-1 min-w-0">
@@ -912,7 +912,7 @@ function ResultCard({ result }) {
             <img
               src={characterProfileImage}
               alt=""
-              className="w-5 h-5 rounded-full object-cover flex-shrink-0 ring-1 ring-white/40"
+              className="w-5 h-5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-white/40"
             />
           )}
           <span className="text-[11px] text-white font-semibold truncate drop-shadow">
@@ -1050,7 +1050,7 @@ function PityCandidateTile({ item }) {
             <img
               src={characterProfileImage}
               alt=""
-              className="w-5 h-5 rounded-full object-cover flex-shrink-0 ring-1 ring-white/40"
+              className="w-5 h-5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-white/40"
             />
           )}
           <span className="text-[11px] text-white font-semibold truncate drop-shadow">

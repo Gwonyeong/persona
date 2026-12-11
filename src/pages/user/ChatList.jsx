@@ -65,7 +65,7 @@ function Avatar({ url }) {
   return (
     <div className="h-12 w-12 overflow-hidden rounded-full bg-gray-800">
       {url ? (
-        <img src={resizedImageUrl(url, IMG_W.LIST_THUMB)} alt="" className="h-full w-full object-cover" />
+        <img src={resizedImageUrl(url, IMG_W.LIST_THUMB)} alt="" className="h-full w-full object-cover avatar-crop" />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-lg text-gray-600">?</div>
       )}
@@ -325,7 +325,7 @@ export default function ChatList() {
             const url = groupMemberThumb(m.character)
             return (
               <div key={i} className="overflow-hidden bg-gray-700">
-                {url ? <img src={resizedImageUrl(url, IMG_W.LIST_THUMB)} alt="" className="h-full w-full object-cover" /> : null}
+                {url ? <img src={resizedImageUrl(url, IMG_W.LIST_THUMB)} alt="" className="h-full w-full object-cover avatar-crop" /> : null}
               </div>
             )
           })}

@@ -22,7 +22,7 @@ function TypingIndicator({ thumbUrl }) {
   return (
     <div className="flex gap-3 ml-12 mt-2.5">
       {thumbUrl ? (
-        <img src={thumbUrl} alt="" className="w-8 h-8 rounded-full object-cover flex-shrink-0 mt-0.5" />
+        <img src={thumbUrl} alt="" className="w-8 h-8 rounded-full object-cover avatar-crop flex-shrink-0 mt-0.5" />
       ) : (
         <div className="w-8 h-8 rounded-full bg-indigo-600/20 flex items-center justify-center flex-shrink-0 mt-0.5">
           <span className="text-[10px] font-medium text-indigo-400">AI</span>
@@ -48,7 +48,7 @@ function CommentItem({ item, isReply, t }) {
     <div className={`flex gap-3 ${isReply ? 'ml-12 mt-2.5' : ''}`}>
       {isCharacter ? (
         thumb ? (
-          <img src={thumb} alt="" className={`${size} rounded-full object-cover flex-shrink-0 mt-0.5`} />
+          <img src={thumb} alt="" className={`${size} rounded-full object-cover avatar-crop flex-shrink-0 mt-0.5`} />
         ) : (
           <div className={`${size} rounded-full bg-indigo-600/20 flex items-center justify-center flex-shrink-0 mt-0.5`}>
             <span className="text-[10px] font-medium text-indigo-400">AI</span>

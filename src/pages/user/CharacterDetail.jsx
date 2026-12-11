@@ -1476,7 +1476,7 @@ function StyleTabsRow({ styles, selectedStyleId, onSelect }) {
                         src={thumb}
                         alt={s.name}
                         draggable={false}
-                        className="absolute inset-0 w-full h-full object-cover"
+                        className="absolute inset-0 w-full h-full object-cover avatar-crop"
                         style={
                           locked
                             ? { filter: 'grayscale(1) brightness(0.15)' }

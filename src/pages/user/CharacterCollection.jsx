@@ -166,7 +166,7 @@ export default function CharacterCollection() {
           <BackIcon />
         </button>
         {data?.character?.profileImage && (
-          <img src={data.character.profileImage} alt="" className="w-7 h-7 rounded-full object-cover" />
+          <img src={data.character.profileImage} alt="" className="w-7 h-7 rounded-full object-cover avatar-crop" />
         )}
         <h1 className="text-base font-bold truncate">{data?.character?.name || t('collection.title')}</h1>
       </div>
@@ -245,7 +245,7 @@ export default function CharacterCollection() {
                         <img
                           src={data.character.profileImage}
                           alt={data.character.name || ''}
-                          className="w-28 h-28 rounded-2xl object-cover border border-gray-700"
+                          className="w-28 h-28 rounded-2xl object-cover avatar-crop border border-gray-700"
                         />
                         {/* 편집 배지 */}
                         <span className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-indigo-600 border-2 border-gray-950 flex items-center justify-center text-white">

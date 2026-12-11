@@ -106,7 +106,7 @@ export default function RecentStoriesRow() {
                         src={resizedImageUrl(fallbackThumb, IMG_W.LIST_THUMB)}
                         alt={s.title || ''}
                         draggable={false}
-                        className="absolute inset-0 w-full h-full object-cover"
+                        className="absolute inset-0 w-full h-full object-cover avatar-crop"
                         style={locked ? LOCKED_MEDIA_STYLE : undefined}
                       />
                     ) : (
@@ -136,7 +136,7 @@ export default function RecentStoriesRow() {
                         src={resizedImageUrl(s.character.profileImage, IMG_W.AVATAR_TINY)}
                         alt=""
                         draggable={false}
-                        className="w-3.5 h-3.5 rounded-full object-cover flex-shrink-0 ring-1 ring-gray-700"
+                        className="w-3.5 h-3.5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-gray-700"
                       />
                     ) : (
                       <div className="w-3.5 h-3.5 rounded-full bg-gray-800 flex-shrink-0" />

@@ -122,7 +122,7 @@ const GroupMessageBubble = memo(function GroupMessageBubble({ msg, character, is
         <div className="w-8 flex-shrink-0">
           {!isConsecutivePrev && (
             <div className="w-8 h-8 rounded-full bg-gray-800 overflow-hidden">
-              {avatar && <img src={avatar} alt="" className="w-full h-full object-cover" />}
+              {avatar && <img src={avatar} alt="" className="w-full h-full object-cover avatar-crop" />}
             </div>
           )}
         </div>
@@ -742,7 +742,7 @@ export default function GroupChat() {
               const src = getNeutralImage(m.character)
               return (
                 <div key={m.characterId} className="w-8 h-8 rounded-full bg-gray-800 border-2 border-gray-950 overflow-hidden">
-                  {src && <img src={src} alt="" className={`w-full h-full object-cover ${m.isActive ? '' : 'grayscale opacity-40'}`} />}
+                  {src && <img src={src} alt="" className={`w-full h-full object-cover avatar-crop ${m.isActive ? '' : 'grayscale opacity-40'}`} />}
                 </div>
               )
             })}
@@ -823,7 +823,7 @@ export default function GroupChat() {
                       title={excited ? t('groupChat.excitedHint', { defaultValue: '흥분 상태' }) : ''}
                     >
                       <div className="w-7 h-7 rounded-full bg-gray-800 overflow-hidden flex-shrink-0">
-                        {avatar && <img src={avatar} alt="" className={`w-full h-full object-cover ${participating && m.isActive ? '' : 'grayscale'}`} />}
+                        {avatar && <img src={avatar} alt="" className={`w-full h-full object-cover avatar-crop ${participating && m.isActive ? '' : 'grayscale'}`} />}
                       </div>
                       <div className="min-w-0 max-w-[140px]">
                         <div className={`text-[11px] leading-tight truncate flex items-center gap-0.5 ${nameClass}`}>
@@ -1068,7 +1068,7 @@ export default function GroupChat() {
               <div className="w-8 flex-shrink-0">
                 {!isConsecutivePrev && (
                   <div className="w-8 h-8 rounded-full bg-gray-800 overflow-hidden">
-                    {avatar && <img src={avatar} alt="" className="w-full h-full object-cover" />}
+                    {avatar && <img src={avatar} alt="" className="w-full h-full object-cover avatar-crop" />}
                   </div>
                 )}
               </div>

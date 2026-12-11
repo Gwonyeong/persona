@@ -69,7 +69,7 @@ export default function StoryViewer({ stories, character, profileUrl, currentInd
       <div className="flex items-center gap-3 px-3 py-2">
         <div className="w-8 h-8 rounded-full bg-gray-800 overflow-hidden">
           {profileUrl ? (
-            <img src={profileUrl} alt="" className="w-full h-full object-cover" />
+            <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs">?</div>
           )}
