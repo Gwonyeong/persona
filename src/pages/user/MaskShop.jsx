@@ -25,6 +25,9 @@ import {
   PORTONE_CHANNEL_KEY,
 } from '../../lib/webPayment'
 
+// LIGHT 카드 배경 캐릭터 위로 넘어가는 텍스트 가독성용
+const LIGHT_TEXT_SHADOW = { textShadow: '0 1px 2px rgba(12,10,24,0.9), 0 0 8px rgba(12,10,24,0.7)' }
+
 const YOONHARIN_IMAGE_URL = 'https://zstwgwszakivdnhwbuei.supabase.co/storage/v1/object/public/pesona/dev/sprites/25/NEUTRAL.png'
 
 export default function MaskShop() {
@@ -797,11 +800,11 @@ export default function MaskShop() {
                 <span className="rounded px-1.5 py-0.5 bg-green-600/80 text-[11px] font-bold text-white">{t('subscription.current')}</span>
               )}
             </div>
-            <p className="relative mt-1 flex items-baseline gap-1">
+            <p className="relative mt-1 flex items-baseline gap-1" style={LIGHT_TEXT_SHADOW}>
               <span className="text-2xl font-bold text-[#F5F5F7] tabular-nums">{t('pricing.light')}</span>
               <span className="text-sm text-[#BDB9CA]">{t('subscription.perMonth')}</span>
             </p>
-            <ul className="relative mt-3 space-y-1.5">
+            <ul className="relative mt-3 space-y-1.5" style={LIGHT_TEXT_SHADOW}>
               {[1, 2, 4].map((i) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-[#F5F5F7]">
                   <svg className="mt-0.5 shrink-0 text-[#A78BFA]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
@@ -811,7 +814,7 @@ export default function MaskShop() {
                 </li>
               ))}
             </ul>
-            <p className="relative mt-2 text-xs text-[#BDB9CA]">{t('subscription.lightNote')}</p>
+            <p className="relative mt-2 text-xs text-[#BDB9CA]" style={LIGHT_TEXT_SHADOW}>{t('subscription.lightNote')}</p>
             <button
               type="button"
               onClick={() => setActiveTab('subscription')}
