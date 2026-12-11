@@ -180,7 +180,8 @@
       "browse": "Browse content",
       "tabs": {
         "characters": "Characters",
-        "stories": "Stories"
+        "stories": "Stories",
+        "outfits": "Outfits"
       },
       "relationships": "Browse by relationship",
       "filters": {
@@ -211,6 +212,18 @@
     "topbar": {
       "notificationsAria": "Notifications, {{count}} unread",
       "rewardsAria": "{{count}} rewards to claim"
+    },
+    "outfits": {
+      "loadError": "Couldn’t load outfits",
+      "loadMoreError": "Couldn’t load more. Try again",
+      "empty": "No outfits on sale yet",
+      "priceAria": "From {{count}} masks",
+      "notice": {
+        "login": "Log in and verify your age to see more outfits",
+        "verify": "Verify your age to see more outfits",
+        "verifyAction": "Verify age",
+        "safe": "Turn off SAFE mode to see more outfits. You can change it with the SAFE button at the top."
+      }
     }
   },
   "chatList": {

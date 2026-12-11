@@ -180,7 +180,8 @@
       "browse": "コンテンツを見る",
       "tabs": {
         "characters": "キャラクター",
-        "stories": "ストーリー"
+        "stories": "ストーリー",
+        "outfits": "衣装"
       },
       "relationships": "関係から探す",
       "filters": {
@@ -211,6 +212,18 @@
     "topbar": {
       "notificationsAria": "お知らせ、未読 {{count}}件",
       "rewardsAria": "受け取れる報酬 {{count}}件"
+    },
+    "outfits": {
+      "loadError": "衣装を読み込めませんでした",
+      "loadMoreError": "続きを読み込めませんでした。再試行",
+      "empty": "販売中の衣装はまだありません",
+      "priceAria": "マスク{{count}}個から",
+      "notice": {
+        "login": "ログインして成人認証をすると、より多くの衣装を見られます",
+        "verify": "成人認証をすると、より多くの衣装を見られます",
+        "verifyAction": "成人認証する",
+        "safe": "SAFEモードをオフにすると、より多くの衣装を見られます。上部のSAFEボタンで切り替えられます。"
+      }
     }
   },
   "chatList": {

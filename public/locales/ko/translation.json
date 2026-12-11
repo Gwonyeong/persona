@@ -180,7 +180,8 @@
       "browse": "콘텐츠 둘러보기",
       "tabs": {
         "characters": "캐릭터",
-        "stories": "스토리"
+        "stories": "스토리",
+        "outfits": "의상"
       },
       "relationships": "관계별 탐색",
       "filters": {
@@ -211,6 +212,18 @@
     "topbar": {
       "notificationsAria": "알림, 읽지 않음 {{count}}개",
       "rewardsAria": "받을 보상 {{count}}개"
+    },
+    "outfits": {
+      "loadError": "의상을 불러오지 못했어요",
+      "loadMoreError": "더 불러오지 못했어요. 다시 시도",
+      "empty": "아직 판매 중인 의상이 없어요",
+      "priceAria": "마스크 {{count}}개부터",
+      "notice": {
+        "login": "로그인하고 성인 인증을 하면 더 많은 의상을 볼 수 있어요",
+        "verify": "성인 인증 후 더 많은 의상을 볼 수 있어요",
+        "verifyAction": "성인 인증하기",
+        "safe": "SAFE 모드를 끄면 더 많은 의상을 볼 수 있어요. 상단의 SAFE 버튼에서 바꿀 수 있어요."
+      }
     }
   },
   "chatList": {

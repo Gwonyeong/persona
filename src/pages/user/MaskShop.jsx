@@ -379,6 +379,16 @@ export default function MaskShop() {
       .finally(() => setStylesLoading(false))
   }, [activeTab, shopStyles, stylesLoading])
 
+  // 홈 '의상' 탭 카드에서 들어오면(state.openStyleId) 목록 로드 후 그 의상의 상세 모달을 연다.
+  // 구매는 기존 상세 모달 그대로. 한 번 열면 state 를 비워 뒤로/새로고침 때 다시 열리지 않게 한다.
+  const openStyleId = location.state?.openStyleId
+  useEffect(() => {
+    if (activeTab !== 'styles' || !openStyleId || !shopStyles) return
+    const target = shopStyles.find((s) => s.styleId === openStyleId)
+    if (target) setDetailStyle(target)
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: { fromOverview: !!location.state?.fromOverview } })
+  }, [activeTab, openStyleId, shopStyles])
+
   // 상점 표정 스타일 구매 — variant: 'set'(이미지+영상, maskCost) | 'single'(이미지만, singleMaskCost)
   // payWith: 'ticket' 이면 마스크 대신 의상 구매권 1장으로 세트(영상 포함)를 받는다.
   const purchaseStyle = async (item, variant = 'set', payWith = 'masks') => {

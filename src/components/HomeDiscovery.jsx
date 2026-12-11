@@ -8,6 +8,7 @@ import { buildHomeGroups, homeCharacterMedia } from '../lib/homeDiscovery'
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
+import HomeOutfitGrid from './HomeOutfitGrid'
 import HomeBannerSlider from './HomeBannerSlider'
 import NewOutfitsRow from './NewOutfitsRow'
 import LazyVideo from './LazyVideo'
@@ -65,6 +66,8 @@ function CharacterShelf({ title, characters, labels, reducedData, safetyMode }) 
   )
 }
 
+const HOME_TABS = ['characters', 'stories', 'outfits']
+
 export default function HomeDiscovery({ characters, search, loading, error, onRetry, reducedData, safetyMode }) {
   const { t } = useTranslation()
   const [tab, setTab] = useState('characters')
@@ -87,7 +90,10 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   const handleTabKey = (event, current) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
-    const next = event.key === 'Home' ? 'characters' : event.key === 'End' ? 'stories' : current === 'characters' ? 'stories' : 'characters'
+    const i = HOME_TABS.indexOf(current)
+    const next = event.key === 'Home' ? HOME_TABS[0]
+      : event.key === 'End' ? HOME_TABS[HOME_TABS.length - 1]
+      : HOME_TABS[(i + (event.key === 'ArrowRight' ? 1 : HOME_TABS.length - 1)) % HOME_TABS.length]
     selectTab(next)
     tabRefs.current[next]?.focus()
   }
@@ -112,7 +118,7 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   return (
     <div className="home-discovery" ref={sectionRef}>
       <div className="home-content-tabs" role="tablist" aria-label={t('home.discovery.browse')}>
-        {['characters', 'stories'].map((value) => (
+        {HOME_TABS.map((value) => (
           <button key={value} ref={(element) => { tabRefs.current[value] = element }} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} role="tab"
             id={`home-tab-${value}`} aria-selected={tab === value} aria-controls={`home-panel-${value}`}
             tabIndex={tab === value ? 0 : -1} onKeyDown={(event) => handleTabKey(event, value)} onClick={() => selectTab(value)}
@@ -158,6 +164,8 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
       </div>
 
       <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <><HomeStoryGrid showEmpty safetyMode={safetyMode} /><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></>}</div>
+
+      <div role="tabpanel" id="home-panel-outfits" aria-labelledby="home-tab-outfits" hidden={tab !== 'outfits'}>{tab === 'outfits' && <HomeOutfitGrid safetyMode={safetyMode} />}</div>
     </div>
   )
 }
