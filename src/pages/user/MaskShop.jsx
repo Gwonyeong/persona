@@ -101,9 +101,10 @@ export default function MaskShop() {
     else window.scrollTo(0, 0)
   }, [])
 
+  // 패스·가챠 배지가 늦게 붙으면 탭 폭이 늘어 선택 탭이 밀려난다 — 배지 수가 바뀔 때도 다시 맞춘다
   useEffect(() => {
     tabRefs.current[activeTab]?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [activeTab])
+  }, [activeTab, unclaimedPassCount, gachaFreeRemaining])
 
   // 배지 소유자는 하나 — 패스 탭(MaskPass)이 보고한 값이 있으면 그게 최신이므로, 그 뒤 도착한 초기 스냅샷은 버린다
   const passBadgeEpochRef = useRef(0)
