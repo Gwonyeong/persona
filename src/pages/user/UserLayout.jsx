@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useStore from '../../store/useStore'
@@ -6,7 +6,7 @@ import { goToLogin } from '../../lib/auth'
 import { api } from '../../lib/api'
 import { freeDrawsLeft } from './Gacha'
 import MaskIcon from '../../components/MaskIcon'
-import { isAdMobAvailable, initAdMob, showBannerAd, removeBannerAd } from '../../lib/admob'
+import { isAdMobAvailable, initAdMob, showBannerAd, removeBannerAd, pauseBannerAds } from '../../lib/admob'
 
 const TABS = [
   {
@@ -62,6 +62,20 @@ export default function UserLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [hasUnread, setHasUnread] = useState(false)
+  const [homePromoCount, setHomePromoCount] = useState(0)
+  const beginHomePromo = useCallback(async () => {
+    setHomePromoCount((count) => count + 1)
+    try {
+      const releaseBanner = await pauseBannerAds()
+      let released = false
+      return () => {
+        if (released) return
+        released = true
+        releaseBanner()
+        setHomePromoCount((count) => count - 1)
+      }
+    } catch (error) { setHomePromoCount((count) => count - 1); throw error }
+  }, [])
   const isChatPage =
     location.pathname.match(/^\/chats\/\d/) ||
     location.pathname.match(/^\/chats-v2\/\d/) ||
@@ -101,7 +115,7 @@ export default function UserLayout() {
   // 티어를 아직 모르는 구간(로그인 직후 /auth/me 응답 전)에는 배너를 띄우지 않는다.
   // 'subscription 이 없으면 FREE' 로 두면 그 찰나에 유료 유저에게 광고가 붙는다.
   const isFreeTier = (subscription?.tier || user?.subscriptionTier) === 'FREE'
-  const shouldShowBanner = !isFullscreenPage && isFreeTier
+  const shouldShowBanner = !isFullscreenPage && isFreeTier && homePromoCount === 0
   const adMobAvailable = isAdMobAvailable()
   const reserveBannerSlot = shouldShowBanner && adMobAvailable
 
@@ -135,7 +149,7 @@ export default function UserLayout() {
   return (
     <div className="user-layout relative flex flex-col h-dvh max-h-dvh bg-gray-950 text-gray-100" style={{ height: '100dvh', overflow: 'hidden', overscrollBehavior: 'none', paddingTop: 'env(safe-area-inset-top)' }}>
       <main className={`flex-1 ${isChatPage ? 'overflow-hidden' : 'overflow-auto'}`}>
-        <Outlet />
+        <Outlet context={{ beginHomePromo }} />
 
         {/* 푸터 */}
         {!hideFooter && (

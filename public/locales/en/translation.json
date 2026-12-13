@@ -1729,5 +1729,10 @@
     "statusError": "Unable to check purchase availability. Please try again.",
     "ticketsNotGranted": "No additional outfit vouchers were granted because your voucher limit was reached. Please check your Mask balance.",
     "adminLabel": "Christmas Bundle (350 Masks + 2 Outfit Vouchers)"
+  },
+  "xmasHomePromo": {
+    "title": "Christmas Gift Set",
+    "until": "Until December 31",
+    "cta": "View in the shop"
   }
 }

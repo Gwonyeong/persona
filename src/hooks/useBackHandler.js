@@ -14,15 +14,23 @@ export default function useBackHandler(isOpen, onClose) {
 
     // 모달이 열릴 때 더미 history entry를 push
     const stateKey = `modal-${Date.now()}`
-    window.history.pushState({ modal: stateKey }, '')
+    let active = true
+    let registered = false
 
     const handlePopState = () => {
       closeFnRef.current()
     }
 
-    window.addEventListener('popstate', handlePopState)
+    queueMicrotask(() => {
+      if (!active) return
+      window.history.pushState({ modal: stateKey }, '')
+      window.addEventListener('popstate', handlePopState)
+      registered = true
+    })
 
     return () => {
+      active = false
+      if (!registered) return
       window.removeEventListener('popstate', handlePopState)
       // 모달이 닫힐 때(isOpen → false), 우리가 push한 history entry가 아직 남아있으면 제거
       if (window.history.state?.modal === stateKey) {

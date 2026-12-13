@@ -9,6 +9,7 @@ import usePrefersReducedData from '../../hooks/usePrefersReducedData'
 import HomeDiscovery from '../../components/HomeDiscovery'
 import HomeIcon from '../../components/HomeIcon'
 import LayoutPortal from '../../components/LayoutPortal'
+import XmasHomePromo from '../../components/XmasHomePromo'
 
 const LANGUAGES = [
   { code: 'ko', label: '한국어' },
@@ -176,6 +177,7 @@ export default function Home() {
         </div>
       </header>
       <HomeDiscovery key={debouncedSearch} characters={dataKey === requestKey ? characters : []} search={debouncedSearch} loading={loading || dataKey !== requestKey} error={error} onRetry={() => setRetry((value) => value + 1)} reducedData={reducedData} safetyMode={safetyMode} />
+      {Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && <XmasHomePromo blocked={showLangModal} />}
       {/* 사업자 정보 푸터 */}
       <footer className="mt-8 pt-6 pb-4 border-t border-gray-800 text-[11px] text-gray-500 leading-relaxed">
         <p className="font-semibold text-gray-400 mb-2">{t('home.bizInfoTitle')}</p>

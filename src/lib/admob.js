@@ -11,6 +11,8 @@ let AdModule = null
 let initialized = false
 let bannerVisible = false
 let bannerLoading = false
+let bannerPauseCount = 0
+let bannerShowPromise = Promise.resolve(false)
 let interstitialReady = false
 let interstitialPreparing = false
 
@@ -179,36 +181,56 @@ function attachBannerSizeListener() {
   if (sizeListenerAttached || !AdMob || !AdModule?.BannerAdPluginEvents) return
   sizeListenerAttached = true
   const { BannerAdPluginEvents } = AdModule
-  AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info) => setBannerInset(info?.height))
+  AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info) => setBannerInset(bannerPauseCount ? 0 : info?.height))
   AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => setBannerInset(0))
 }
 
 export async function showBannerAd() {
-  if (!isAdMobAvailable() || bannerVisible || bannerLoading) return false
+  if (!isAdMobAvailable() || bannerVisible || bannerLoading || bannerPauseCount) return false
 
   bannerLoading = true
-  try {
-    if (!initialized) {
-      const ok = await initAdMob()
-      if (!ok) return false
+  bannerShowPromise = (async () => {
+    try {
+      if (!initialized) {
+        const ok = await initAdMob()
+        if (!ok) return false
+      }
+      if (bannerPauseCount) return false
+      attachBannerSizeListener()
+      const { BannerAdPosition, BannerAdSize } = AdModule
+      await AdMob.showBanner({
+        adId: BANNER_AD_ID,
+        adSize: BannerAdSize.ADAPTIVE_BANNER,
+        position: BannerAdPosition.BOTTOM_CENTER,
+        margin: 0,
+        isTesting: false,
+      })
+      bannerVisible = true
+      if (bannerPauseCount) { await removeBannerAd(); return false }
+      return true
+    } catch (e) {
+      console.error('AdMob banner show failed:', e)
+      return false
+    } finally {
+      bannerLoading = false
     }
-    attachBannerSizeListener()
-    const { BannerAdPosition, BannerAdSize } = AdModule
-    await AdMob.showBanner({
-      adId: BANNER_AD_ID,
-      adSize: BannerAdSize.ADAPTIVE_BANNER,
-      position: BannerAdPosition.BOTTOM_CENTER,
-      margin: 0,
-      isTesting: false,
-    })
-    bannerVisible = true
-    return true
-  } catch (e) {
-    console.error('AdMob banner show failed:', e)
-    return false
-  } finally {
-    bannerLoading = false
+  })()
+  return bannerShowPromise
+}
+
+export async function pauseBannerAds() {
+  bannerPauseCount += 1
+  let released = false
+  const release = () => {
+    if (released) return
+    released = true
+    bannerPauseCount -= 1
   }
+  try {
+    await bannerShowPromise
+    if (!await removeBannerAd()) throw new Error('BANNER_REMOVE_FAILED')
+    return release
+  } catch (error) { release(); throw error }
 }
 
 export async function hideBannerAd() {
@@ -223,12 +245,14 @@ export async function hideBannerAd() {
 }
 
 export async function removeBannerAd() {
-  if (!isAdMobAvailable() || !AdMob) return
+  if (!isAdMobAvailable() || !AdMob) return true
   try {
     await AdMob.removeBanner()
   } catch (e) {
     console.error('AdMob banner remove failed:', e)
+    return false
   }
   bannerVisible = false
   setBannerInset(0)
+  return true
 }

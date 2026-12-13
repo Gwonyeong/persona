@@ -1,0 +1,59 @@
+.xmas-promo-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + max(env(safe-area-inset-bottom), var(--ad-banner-inset, 0px)));
+  background: rgb(3 7 18 / 88%);
+  overscroll-behavior: contain;
+}
+.xmas-promo-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #090b14;
+  color: #f5f5f7;
+}
+.xmas-promo-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #12151f;
+  color: #f5f5f7;
+}
+.xmas-promo-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.xmas-promo-visual { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.xmas-promo-art { position: absolute; top: 0; left: 0; width: 100%; height: auto; pointer-events: none; }
+.xmas-promo-body { position: relative; padding: 104% 24px 0; }
+.xmas-promo-copy { position: relative; margin: 0 -24px; padding: 0 24px; background: #090b14; }
+.xmas-promo-copy::before { position: absolute; right: 0; bottom: 100%; left: 0; height: 32px; background: linear-gradient(transparent, #090b14); content: ''; }
+.xmas-promo-end { color: #efd099; font-size: 16px; font-weight: 600; line-height: 24px; }
+.xmas-promo-copy h2 { margin-top: 8px; font-size: 28px; font-weight: 700; line-height: 36px; overflow-wrap: anywhere; }
+.xmas-promo-offer { margin-top: 8px; color: #d2cdda; font-size: 20px; line-height: 28px; }
+.xmas-promo-masks { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.xmas-promo-masks img { flex-shrink: 0; }
+.xmas-promo-offer > p + p { margin-top: 12px; }
+.xmas-promo-offer .xmas-promo-price { margin-top: 16px; color: #f5f5f7; font-size: 32px; font-weight: 700; line-height: 40px; }
+.xmas-promo-actions { position: relative; flex-shrink: 0; padding: 24px 24px clamp(16px, calc((100dvh - 520px) / 4), 110px); background: #090b14; }
+.xmas-promo-actions button { width: 100%; min-height: 56px; padding: 12px 16px; border-radius: 14px; background: #7950db; color: #fff; font-size: 20px; font-weight: 700; line-height: 28px; }
+.xmas-promo-dialog button:focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 2px; }
+@media (max-width: 359px) {
+  .xmas-promo-overlay { padding-right: 8px; padding-left: 8px; }
+  .xmas-promo-art { top: 14px; }
+  .xmas-promo-body { padding: calc(102% + 14px) 16px 0; }
+  .xmas-promo-copy { margin-right: -16px; margin-left: -16px; padding-right: 16px; padding-left: 16px; }
+  .xmas-promo-end { font-size: 14px; line-height: 20px; }
+  .xmas-promo-copy h2 { font-size: 24px; line-height: 32px; }
+  .xmas-promo-offer { font-size: 18px; line-height: 26px; }
+  .xmas-promo-actions { padding-right: 16px; padding-bottom: clamp(16px, calc(100dvh - 682px), 118px); padding-left: 16px; }
+}
