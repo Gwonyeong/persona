@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router-dom'
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useStore from '../store/useStore'
 import useXmasBundle from '../hooks/useXmasBundle'
@@ -7,7 +7,7 @@ import useBackHandler from '../hooks/useBackHandler'
 import LayoutPortal from './LayoutPortal'
 import HomeIcon from './HomeIcon'
 import MaskIcon from './MaskIcon'
-import { hasSeenXmasPromo, recordXmasPromo, xmasPromoDay, xmasPromoStorageKey, XMAS_HOME_PROMO_IMAGE } from '../lib/xmasHomePromo'
+import { hasSeenXmasPromo, recordXmasPromo, reserveXmasPromoEntry, xmasPromoDay, xmasPromoStorageKey, XMAS_HOME_PROMO_IMAGE } from '../lib/xmasHomePromo'
 import './XmasHomePromo.css'
 
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
@@ -72,11 +72,13 @@ export default function XmasHomePromo({ blocked }) {
   const { token, user } = useStore()
   const { beginHomePromo } = useOutletContext()
   const navigate = useNavigate()
+  const location = useLocation()
   const bundle = useXmasBundle()
   const [presentation, setPresentation] = useState(null)
   const [storageRevision, setStorageRevision] = useState(0)
   const entryRef = useRef(null)
   const releaseRef = useRef(null)
+  const reservationRef = useRef(null)
   const userId = user?.id == null ? null : String(user.id)
   const day = xmasPromoDay()
   const welcomeDone = !!user?.onboardingState?.welcomeSheet
@@ -93,6 +95,22 @@ export default function XmasHomePromo({ blocked }) {
     releaseRef.current = null
   }, [])
 
+  useLayoutEffect(() => {
+    const reservation = reserveXmasPromoEntry({ onCancel: close })
+    reservationRef.current = { reservation, token, userId, locationKey: location.key }
+    return () => {
+      reservation.dispose()
+      close()
+    }
+    // A rerender, token refresh, or successful focus refetch cannot renew this home entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [close])
+
+  useLayoutEffect(() => {
+    const entry = reservationRef.current
+    if (blocked || entry.token !== token || entry.userId !== userId || entry.locationKey !== location.key) entry.reservation.cancel()
+  }, [blocked, token, userId, location.key])
+
   useEffect(() => {
     if (!userId) return
     const onStorage = (event) => {
@@ -103,7 +121,8 @@ export default function XmasHomePromo({ blocked }) {
   }, [userId])
 
   useEffect(() => {
-    if (!canShow || hasSeenXmasPromo(userId, day)) return
+    const reservation = reservationRef.current?.reservation
+    if (!canShow || !reservation?.pending() || hasSeenXmasPromo(userId, day)) return
     let cancelled = false
     let release
     const prepare = async () => {
@@ -111,10 +130,10 @@ export default function XmasHomePromo({ blocked }) {
         const artwork = new Image()
         artwork.src = XMAS_HOME_PROMO_IMAGE
         await artwork.decode()
-        if (cancelled || document.hidden) return
+        if (cancelled || !reservation.pending() || document.hidden) return
         release = await beginHomePromo()
         const current = useStore.getState()
-        if (cancelled || document.hidden || current.token !== token || String(current.user?.id) !== userId ||
+        if (cancelled || !reservation.pending() || document.hidden || current.token !== token || String(current.user?.id) !== userId ||
             day !== xmasPromoDay() || hasSeenXmasPromo(userId, day)) { release(); return }
         releaseRef.current = release
         setPresentation({ token, userId, day })
@@ -132,7 +151,7 @@ export default function XmasHomePromo({ blocked }) {
   const shown = useCallback(() => {
     const current = useStore.getState()
     return !document.hidden && current.token === token && String(current.user?.id) === userId &&
-      day === xmasPromoDay() && recordXmasPromo(userId, day)
+      day === xmasPromoDay() && reservationRef.current?.reservation.show() && recordXmasPromo(userId, day)
   }, [token, userId, day])
   if (!canShow || presentation?.token !== token || presentation?.userId !== userId || presentation?.day !== day) return null
   const openShop = () => { close(); navigate('/mask-shop?tab=shop', { replace: true }) }

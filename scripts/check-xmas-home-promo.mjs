@@ -19,6 +19,107 @@ assert.equal(promo.hasSeenXmasPromo('A'), true)
 assert.equal(promo.recordXmasPromo('A'), false)
 console.log('PASS KST midnight, account separation, same-day suppression, next day, unavailable storage')
 
+// Execute the actual controller, replacing only its JSX return and external boundaries.
+const controllerSource = (await source('src/components/XmasHomePromo.jsx'))
+  .split('export default function XmasHomePromo')[1]
+  .replace('return <XmasHomePromoDialog onClose={close} onShop={openShop} onShown={shown} />', 'return { onClose: close, onShop: openShop, onShown: shown }')
+const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done }); return { promise, resolve } }
+function controllerHarness() {
+  const target = new EventTarget()
+  const visibility = new EventTarget()
+  visibility.hidden = false
+  globalThis.window = target
+  globalThis.document = visibility
+  storage.clear()
+  globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
+  let time = 0, cursor = 0, pauseCount = 0, released = 0, timerId = 0
+  let account = { token: 'token-A', user: { id: 'A', onboardingState: { welcomeSheet: true } } }
+  let bundle = { visible: true, loading: true, error: false, purchased: false }
+  let location = { key: 'home' }, blocked = false
+  const decode = deferred()
+  let pause = null
+  const timers = new Map(), slots = [], layouts = [], effects = []
+  const changed = (old, deps) => !old || deps.some((value, index) => !Object.is(value, old[index]))
+  const useRef = (value) => slots[cursor++] ??= { current: value }
+  const useState = (value) => {
+    const index = cursor++
+    slots[index] ??= { value }
+    return [slots[index].value, (update) => { slots[index].value = typeof update === 'function' ? update(slots[index].value) : update }]
+  }
+  const useCallback = (value, deps) => {
+    const index = cursor++
+    if (changed(slots[index]?.deps, deps)) slots[index] = { value, deps }
+    return slots[index].value
+  }
+  const effect = (queue) => (run, deps) => {
+    const index = cursor++
+    if (!changed(slots[index]?.deps, deps)) return
+    queue.push(() => { slots[index]?.cleanup?.(); slots[index] = { deps, cleanup: run() } })
+  }
+  const store = () => account
+  store.getState = () => account
+  const beginHomePromo = async () => {
+    pauseCount += 1
+    if (pause) await pause.promise
+    let done = false
+    return () => { if (!done) { done = true; released += 1 } }
+  }
+  const Controller = Function('useCallback', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useStore',
+    'useXmasBundle', 'useNavigate', 'useOutletContext', 'useLocation', 'Image', ...Object.keys(promo),
+    `return function XmasHomePromo${controllerSource}`)(
+    useCallback, effect(effects), effect(layouts), useRef, useState, store, () => bundle, () => () => {},
+    () => ({ beginHomePromo }), () => location, class { decode() { return decode.promise } },
+    ...Object.entries(promo).map(([name, value]) => name === 'reserveXmasPromoEntry'
+      ? (options) => value({ ...options, target, visibilityTarget: visibility, now: () => time,
+        schedule: (callback) => { timers.set(++timerId, callback); return timerId }, unschedule: (id) => timers.delete(id) }) : value),
+  )
+  return {
+    render() { cursor = 0; const dialog = Controller({ blocked }); layouts.splice(0).forEach((run) => run()); effects.splice(0).forEach((run) => run()); return dialog },
+    ready() { bundle = { ...bundle, loading: false, error: false } },
+    emit: (name) => target.dispatchEvent(new Event(name)),
+    decode: () => decode.resolve(),
+    waitBanner() { pause = deferred(); return () => pause.resolve() },
+    expire() { time = promo.XMAS_PROMO_PREPARE_MS; [...timers.values()].forEach((callback) => callback()) },
+    changeAccount() { account = { ...account, token: 'token-B', user: { ...account.user, id: 'B' } } },
+    leave() { location = { key: 'other-route' } },
+    block() { blocked = true },
+    hide() { visibility.hidden = true; visibility.dispatchEvent(new Event('visibilitychange')) },
+    unmount() { slots.forEach((slot) => slot?.cleanup?.()) },
+    counts: () => ({ pauseCount, released, seen: storage.size }),
+  }
+}
+const tick = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve() }
+for (const event of ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll', 'wheel', 'focusin', 'blur', 'pagehide']) {
+  const h = controllerHarness(); h.render(); h.emit(event); h.ready(); h.decode(); h.render(); await tick()
+  assert.equal(h.render(), null)
+  // A later focus/visibility refetch succeeds, but cannot reserve this entry again.
+  h.ready(); h.render(); await tick()
+  assert.deepEqual(h.counts(), { pauseCount: 0, released: 0, seen: 0 }); h.unmount()
+}
+for (const cancel of ['expire', 'leave', 'block', 'hide', 'changeAccount', 'unmount']) {
+  const h = controllerHarness(); h.render(); h.ready(); h.render(); h[cancel]();
+  if (cancel !== 'unmount') h.render()
+  h.decode(); await tick()
+  assert.deepEqual(h.counts(), { pauseCount: 0, released: 0, seen: 0 }); h.unmount()
+}
+// Cancellation while the native hide is in flight releases its eventual lease, without showing or recording.
+const inflight = controllerHarness(); inflight.render(); inflight.ready(); const finishHide = inflight.waitBanner()
+inflight.render(); inflight.decode(); await tick(); assert.equal(inflight.counts().pauseCount, 1)
+inflight.emit('pointerdown'); finishHide(); await tick(); assert.equal(inflight.render(), null)
+assert.deepEqual(inflight.counts(), { pauseCount: 1, released: 1, seen: 0 }); inflight.unmount()
+// Input between scheduling the presentation and its layout effect must not mark the day as seen.
+const beforePaint = controllerHarness(); beforePaint.render(); beforePaint.ready(); beforePaint.render(); beforePaint.decode(); await tick()
+const staleDialog = beforePaint.render(); assert.ok(staleDialog); beforePaint.emit('input')
+assert.equal(staleDialog.onShown(), false); assert.equal(beforePaint.render(), null)
+assert.deepEqual(beforePaint.counts(), { pauseCount: 1, released: 1, seen: 0 }); beforePaint.unmount()
+// A fresh entry remains eligible; after actual exposure, ordinary modal input must not close it.
+const fresh = controllerHarness(); fresh.render(); fresh.ready(); fresh.render(); fresh.decode(); await tick()
+const dialog = fresh.render(); assert.ok(dialog); assert.equal(dialog.onShown(), true)
+assert.equal(dialog.onShown(), true) // StrictMode layout replay
+fresh.emit('keydown'); assert.ok(fresh.render()); dialog.onClose()
+assert.deepEqual(fresh.counts(), { pauseCount: 1, released: 1, seen: 1 }); fresh.unmount()
+console.log('PASS actual controller: late status/decode + interaction, timeout, route/account change, unmount, native lease cleanup, fresh entry')
+
 const effects = []
 globalThis.__promoEffects = effects
 const reactUrl = moduleUrl('export const useEffect=(effect)=>globalThis.__promoEffects.push(effect);export const useRef=(value)=>({current:value})')

@@ -177,7 +177,7 @@ export default function Home() {
         </div>
       </header>
       <HomeDiscovery key={debouncedSearch} characters={dataKey === requestKey ? characters : []} search={debouncedSearch} loading={loading || dataKey !== requestKey} error={error} onRetry={() => setRetry((value) => value + 1)} reducedData={reducedData} safetyMode={safetyMode} />
-      {Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && <XmasHomePromo blocked={showLangModal} />}
+      {Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && <XmasHomePromo blocked={showLangModal || showSearch || !!search} />}
       {/* 사업자 정보 푸터 */}
       <footer className="mt-8 pt-6 pb-4 border-t border-gray-800 text-[11px] text-gray-500 leading-relaxed">
         <p className="font-semibold text-gray-400 mb-2">{t('home.bizInfoTitle')}</p>
