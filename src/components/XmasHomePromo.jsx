@@ -108,7 +108,15 @@ export default function XmasHomePromo({ blocked }) {
 
   useLayoutEffect(() => {
     const entry = reservationRef.current
-    if (blocked || entry.token !== token || entry.userId !== userId || entry.locationKey !== location.key) entry.reservation.cancel()
+    if (blocked || entry.token !== token || entry.locationKey !== location.key) {
+      entry.reservation.cancel()
+    } else if (entry.userId === null && token && userId && entry.reservation.pending()) {
+      // Cold start: /auth/me may bind the persisted token's first user within the original deadline.
+      // Binding never renews the reservation or revives one cancelled by interaction/timeout.
+      entry.userId = userId
+    } else if (entry.userId !== userId) {
+      entry.reservation.cancel()
+    }
   }, [blocked, token, userId, location.key])
 
   useEffect(() => {

@@ -24,7 +24,7 @@ const controllerSource = (await source('src/components/XmasHomePromo.jsx'))
   .split('export default function XmasHomePromo')[1]
   .replace('return <XmasHomePromoDialog onClose={close} onShop={openShop} onShown={shown} />', 'return { onClose: close, onShop: openShop, onShown: shown }')
 const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done }); return { promise, resolve } }
-function controllerHarness() {
+function controllerHarness({ restoring = false } = {}) {
   const target = new EventTarget()
   const visibility = new EventTarget()
   visibility.hidden = false
@@ -33,7 +33,7 @@ function controllerHarness() {
   storage.clear()
   globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
   let time = 0, cursor = 0, pauseCount = 0, released = 0, timerId = 0
-  let account = { token: 'token-A', user: { id: 'A', onboardingState: { welcomeSheet: true } } }
+  let account = { token: 'token-A', user: restoring ? null : { id: 'A', onboardingState: { welcomeSheet: true } } }
   let bundle = { visible: true, loading: true, error: false, purchased: false }
   let location = { key: 'home' }, blocked = false
   const decode = deferred()
@@ -81,6 +81,8 @@ function controllerHarness() {
     waitBanner() { pause = deferred(); return () => pause.resolve() },
     expire() { time = promo.XMAS_PROMO_PREPARE_MS; [...timers.values()].forEach((callback) => callback()) },
     changeAccount() { account = { ...account, token: 'token-B', user: { ...account.user, id: 'B' } } },
+    restore(welcomeSheet = true) { account = { ...account, user: { id: 'A', onboardingState: { welcomeSheet } } } },
+    switchUserOnly() { account = { ...account, user: { ...account.user, id: 'B' } } },
     leave() { location = { key: 'other-route' } },
     block() { blocked = true },
     hide() { visibility.hidden = true; visibility.dispatchEvent(new Event('visibilitychange')) },
@@ -89,6 +91,29 @@ function controllerHarness() {
   }
 }
 const tick = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve() }
+// Cold start restores the persisted token before /auth/me supplies its first user.
+const restored = controllerHarness({ restoring: true }); restored.render(); restored.restore(); restored.ready(); restored.decode(); restored.render(); await tick()
+const restoredDialog = restored.render(); assert.ok(restoredDialog, 'same-token initial auth restore must remain eligible')
+assert.equal(restoredDialog.onShown(), true)
+assert.deepEqual(restored.counts(), { pauseCount: 1, released: 0, seen: 1 }); restored.unmount()
+for (const cancel of ['input', 'expire']) {
+  const h = controllerHarness({ restoring: true }); h.render()
+  if (cancel === 'input') h.emit('input'); else h.expire()
+  h.restore(); h.ready(); h.decode(); h.render(); await tick()
+  assert.equal(h.render(), null)
+  assert.deepEqual(h.counts(), { pauseCount: 0, released: 0, seen: 0 }); h.unmount()
+}
+for (const switchAccount of ['changeAccount', 'switchUserOnly']) {
+  const h = controllerHarness({ restoring: true }); h.render(); h.restore(); h.render(); h[switchAccount](); h.render()
+  h.ready(); h.decode(); h.render(); await tick()
+  assert.equal(h.render(), null)
+  assert.deepEqual(h.counts(), { pauseCount: 0, released: 0, seen: 0 }); h.unmount()
+}
+const welcomeRestore = controllerHarness({ restoring: true }); welcomeRestore.render(); welcomeRestore.restore(false); welcomeRestore.render()
+welcomeRestore.restore(true); welcomeRestore.ready(); welcomeRestore.decode(); welcomeRestore.render(); await tick()
+assert.equal(welcomeRestore.render(), null)
+assert.deepEqual(welcomeRestore.counts(), { pauseCount: 0, released: 0, seen: 0 }); welcomeRestore.unmount()
+console.log('PASS cold start: initial same-token user binding, prior input/timeout stay cancelled, real account switches cancel, welcome priority')
 for (const event of ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll', 'wheel', 'focusin', 'blur', 'pagehide']) {
   const h = controllerHarness(); h.render(); h.emit(event); h.ready(); h.decode(); h.render(); await tick()
   assert.equal(h.render(), null)
