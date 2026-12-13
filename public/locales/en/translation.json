@@ -1733,6 +1733,8 @@
   "xmasHomePromo": {
     "title": "Christmas Gift Set",
     "until": "Until December 31",
-    "cta": "View in the shop"
+    "cta": "View in the shop",
+    "composition": "{{masks}} Masks + {{tickets}} Outfit Vouchers",
+    "compositionLabel": "{{masks}} Masks + {{tickets}} Outfit Vouchers"
   }
 }

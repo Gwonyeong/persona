@@ -1,6 +1,12 @@
 export const XMAS_HOME_PROMO_IMAGE = '/images/christmas-2026/xmas-home-characters.webp'
 export const XMAS_PROMO_PREPARE_MS = 1500
 
+// Contain the essential 941×720 area; only the lower body/background may be clipped.
+export function xmasPromoArtworkSize(width, height) {
+  const scale = Math.max(0, Math.min(width / 941, height / 720))
+  return { width: 941 * scale, height: 1672 * scale }
+}
+
 // One reservation per home mount, never renewed by a status refresh or account change.
 export function reserveXmasPromoEntry({ onCancel, target = window, visibilityTarget = document,
   now = () => performance.now(), schedule = setTimeout, unschedule = clearTimeout }) {

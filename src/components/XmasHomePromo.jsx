@@ -7,7 +7,7 @@ import useBackHandler from '../hooks/useBackHandler'
 import LayoutPortal from './LayoutPortal'
 import HomeIcon from './HomeIcon'
 import MaskIcon from './MaskIcon'
-import { hasSeenXmasPromo, recordXmasPromo, reserveXmasPromoEntry, xmasPromoDay, xmasPromoStorageKey, XMAS_HOME_PROMO_IMAGE } from '../lib/xmasHomePromo'
+import { hasSeenXmasPromo, recordXmasPromo, reserveXmasPromoEntry, xmasPromoArtworkSize, xmasPromoDay, xmasPromoStorageKey, XMAS_HOME_PROMO_IMAGE } from '../lib/xmasHomePromo'
 import './XmasHomePromo.css'
 
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
@@ -16,10 +16,29 @@ export function XmasHomePromoDialog({ onClose, onShop, onShown }) {
   const { t } = useTranslation()
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
+  const artRef = useRef(null)
+  const imageRef = useRef(null)
+  const copyRef = useRef(null)
   useBackHandler(true, onClose)
 
   useLayoutEffect(() => {
+    const fitArtwork = () => {
+      const dialog = dialogRef.current
+      const stage = artRef.current
+      // Impossible text size/viewport: close before exposure instead of clipping the offer.
+      if (dialog.clientHeight <= 52 + copyRef.current.offsetHeight) return false
+      imageRef.current.style.width = `${xmasPromoArtworkSize(stage.clientWidth, stage.clientHeight).width}px`
+      return true
+    }
+    if (!fitArtwork()) { onClose(); return }
     if (!onShown()) { onClose(); return }
+    let active = true
+    const resize = () => { if (active && !fitArtwork()) onClose() }
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
+    observer?.observe(dialogRef.current)
+    observer?.observe(copyRef.current)
+    window.addEventListener('resize', resize)
+    document.fonts?.ready.then(resize)
     const previousFocus = document.activeElement
     const main = document.querySelector('.user-layout > main')
     const previousOverflow = main?.style.overflow
@@ -27,6 +46,9 @@ export function XmasHomePromoDialog({ onClose, onShop, onShown }) {
     if (main) { main.style.overflow = 'hidden'; main.inert = true }
     closeRef.current?.focus()
     return () => {
+      active = false
+      observer?.disconnect()
+      window.removeEventListener('resize', resize)
       if (main) { main.style.overflow = previousOverflow; main.inert = previousInert }
       if (previousFocus?.isConnected) previousFocus.focus()
     }
@@ -46,22 +68,19 @@ export function XmasHomePromoDialog({ onClose, onShop, onShown }) {
     <LayoutPortal>
       <div className="xmas-promo-overlay">
         <section ref={dialogRef} className="xmas-promo-dialog" role="dialog" aria-modal="true" aria-labelledby="xmas-promo-title" aria-describedby="xmas-promo-offer" onKeyDown={onKeyDown}>
-          <button ref={closeRef} type="button" className="xmas-promo-close" style={NO_TAP} aria-label={t('common.close')} onClick={onClose}><HomeIcon name="close" className="h-6 w-6" /></button>
-          <div className="xmas-promo-scroll">
-            <div className="xmas-promo-body">
-              <div className="xmas-promo-visual"><img className="xmas-promo-art" src={XMAS_HOME_PROMO_IMAGE} width="941" height="1672" alt="" draggable={false} /></div>
-              <div className="xmas-promo-copy">
-                <p className="xmas-promo-end">{t('xmasHomePromo.until')}</p>
-                <h2 id="xmas-promo-title">{t('xmasHomePromo.title')}</h2>
-                <div id="xmas-promo-offer" className="xmas-promo-offer">
-                  <p className="xmas-promo-masks"><MaskIcon style={{ width: 32, height: 32 }} />{t('xmasBundle.masks', { count: 350 })}</p>
-                  <p>{t('xmasBundle.tickets', { count: 2 })}</p>
-                  <p className="xmas-promo-price">{t('xmasBundle.price')}</p>
-                </div>
-              </div>
-            </div>
+          <div className="xmas-promo-header"><button ref={closeRef} type="button" className="xmas-promo-close" style={NO_TAP} aria-label={t('common.close')} onClick={onClose}><HomeIcon name="close" className="h-6 w-6" /></button></div>
+          <div ref={artRef} className="xmas-promo-visual">
+            <img ref={imageRef} className="xmas-promo-art" src={XMAS_HOME_PROMO_IMAGE} width="941" height="1672" alt="" draggable={false} />
           </div>
-          <div className="xmas-promo-actions"><button type="button" style={NO_TAP} onClick={onShop}>{t('xmasHomePromo.cta')}</button></div>
+          <div ref={copyRef} className="xmas-promo-copy">
+            <p className="xmas-promo-end">{t('xmasHomePromo.until')}</p>
+            <h2 id="xmas-promo-title">{t('xmasHomePromo.title')}</h2>
+            <p id="xmas-promo-offer" className="xmas-promo-composition">
+              <MaskIcon style={{ width: 24, height: 24 }} /><span className="sr-only">{t('xmasHomePromo.compositionLabel', { masks: 350, tickets: 2 })}</span><span aria-hidden="true">{t('xmasHomePromo.composition', { masks: 350, tickets: 2 })}</span>
+            </p>
+            <p className="xmas-promo-price">{t('xmasBundle.price')}</p>
+            <button type="button" className="xmas-promo-cta" style={NO_TAP} onClick={onShop}>{t('xmasHomePromo.cta')}</button>
+          </div>
         </section>
       </div>
     </LayoutPortal>

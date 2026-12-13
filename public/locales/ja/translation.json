@@ -1732,6 +1732,8 @@
   "xmasHomePromo": {
     "title": "クリスマスギフトセット",
     "until": "12月31日まで",
-    "cta": "ショップで確認する"
+    "cta": "ショップで確認する",
+    "composition": "{{masks}}個＋衣装選択チケット{{tickets}}枚",
+    "compositionLabel": "マスク{{masks}}個＋衣装選択チケット{{tickets}}枚"
   }
 }

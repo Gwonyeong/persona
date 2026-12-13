@@ -1732,6 +1732,8 @@
   "xmasHomePromo": {
     "title": "크리스마스 선물 세트",
     "until": "12월 31일까지",
-    "cta": "상점에서 확인하기"
+    "cta": "상점에서 확인하기",
+    "composition": "마스크 {{masks}}개 + 의상 선택권 {{tickets}}장",
+    "compositionLabel": "마스크 {{masks}}개 + 의상 선택권 {{tickets}}장"
   }
 }

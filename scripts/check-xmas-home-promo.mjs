@@ -7,6 +7,58 @@ const moduleUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toS
 const storage = new Map()
 globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
 const promo = await import(moduleUrl(await source('src/lib/xmasHomePromo.js')))
+for (const [width, rootHeight, top, bottom, ad] of [
+  [480, 640, 28, 34, 0], [480, 700, 28, 34, 0], [480, 800, 28, 34, 0], [480, 900, 28, 34, 0],
+  [320, 568, 24, 24, 0], [320, 568, 24, 24, 60],
+  [480, 702, 28, 34, 0], [480, 762, 28, 34, 0], [480, 862, 28, 34, 0], [480, 962, 28, 34, 0],
+]) {
+  const slotWidth = width - (width < 360 ? 16 : 24)
+  const slotHeight = rootHeight - top - Math.max(bottom, ad) - 16 - 52 - 240
+  const art = promo.xmasPromoArtworkSize(slotWidth, slotHeight)
+  assert.ok(art.width <= slotWidth + 0.001)
+  assert.ok(art.width / 941 * 720 <= slotHeight + 0.001)
+  assert.ok(Math.abs(art.width / art.height - 941 / 1672) < 0.0001)
+}
+const localeKeys = []
+for (const lang of ['ko', 'en', 'ja']) {
+  const translations = JSON.parse(await source(`public/locales/${lang}/translation.json`))
+  localeKeys.push(Object.keys(translations.xmasHomePromo).sort())
+  assert.match(translations.xmasHomePromo.composition, /{{masks}}/)
+  assert.match(translations.xmasHomePromo.composition, /{{tickets}}/)
+  if (lang === 'ja') assert.match(translations.xmasHomePromo.compositionLabel, /マスク/)
+}
+assert.deepEqual(localeKeys[0], localeKeys[1]); assert.deepEqual(localeKeys[0], localeKeys[2])
+console.log('PASS v3 artwork safe area, original aspect ratio, short/tall/ad-inset geometry, locale keys/accessibility label')
+const dialogCode = await source('src/components/XmasHomePromo.jsx')
+const dialogStart = dialogCode.indexOf('export function XmasHomePromoDialog')
+const dialogLogic = dialogCode.slice(dialogStart, dialogCode.indexOf('\n  return (', dialogStart)).replace('export function', 'function')
+function dialogGeometry(height, bodyHeight) {
+  let shown = 0, closed = 0, index = 0
+  const effects = [], listeners = new Map()
+  const main = { style: { overflow: 'auto' }, inert: false }
+  const body = { offsetHeight: bodyHeight }
+  const image = { style: {} }
+  const refs = [{ clientHeight: height }, { focus() {} }, { clientWidth: 304, get clientHeight() { return Math.max(0, height - 52 - body.offsetHeight) } }, image, body]
+  const doc = { activeElement: null, querySelector: () => main, fonts: { ready: Promise.resolve() } }
+  const win = { addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: (name) => listeners.delete(name) }
+  const Dialog = Function('useTranslation', 'useRef', 'useLayoutEffect', 'useBackHandler', 'xmasPromoArtworkSize', 'window', 'document', 'ResizeObserver',
+    `${dialogLogic}\n}\nreturn XmasHomePromoDialog`)(() => ({ t: (key) => key }), () => ({ current: refs[index++] }), (effect) => effects.push(effect), () => {}, promo.xmasPromoArtworkSize, win, doc, undefined)
+  Dialog({ onClose: () => { closed += 1 }, onShown: () => { shown += 1; return true }, onShop: () => {} })
+  const cleanup = effects[0]()
+  return { counts: () => ({ shown, closed }), image, main,
+    enlarge(value) { body.offsetHeight = value; listeners.get('resize')?.() }, cleanup }
+}
+const normalGeometry = dialogGeometry(504, 240)
+assert.deepEqual(normalGeometry.counts(), { shown: 1, closed: 0 })
+assert.ok(parseFloat(normalGeometry.image.style.width) <= 212 / 720 * 941)
+normalGeometry.enlarge(350)
+assert.ok(parseFloat(normalGeometry.image.style.width) <= 102 / 720 * 941)
+normalGeometry.enlarge(500)
+assert.deepEqual(normalGeometry.counts(), { shown: 1, closed: 1 })
+normalGeometry.cleanup(); assert.equal(normalGeometry.main.inert, false)
+const impossibleGeometry = dialogGeometry(292, 240)
+assert.deepEqual(impossibleGeometry.counts(), { shown: 0, closed: 1 })
+console.log('PASS actual dialog geometry effect: enlarged copy shrinks art, impossible content closes before exposure, cleanup restores main')
 assert.equal(promo.xmasPromoDay(Date.parse('2026-12-14T14:59:59Z')), '2026-12-14')
 assert.equal(promo.xmasPromoDay(Date.parse('2026-12-14T15:00:00Z')), '2026-12-15')
 assert.equal(promo.hasSeenXmasPromo('A', '2026-12-14'), false)
