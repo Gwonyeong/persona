@@ -450,7 +450,7 @@
     "masksHint": "マスク1個でキャラクターと1回会話できます",
     "purchase": "{{price}}で購入",
     "purchaseEnvError": "決済環境を確認できません",
-    "purchaseUpdateRequired": "安全に購入するため、アプリを最新バージョンに更新してください。",
+    "purchaseUpdateRequired": "アプリを再読み込みするか、最新バージョンに更新してから、もう一度お試しください。",
     "purchaseInfoError": "決済情報を確認できません",
     "purchaseFailed": "決済に失敗しました",
     "purchaseNetworkError": "通信が不安定なため決済を開始できません。しばらくしてからもう一度お試しください。",
