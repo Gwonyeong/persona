@@ -16,6 +16,7 @@ import XmasBundleCard from '../../components/XmasBundleCard'
 import useXmasBundle from '../../hooks/useXmasBundle'
 import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../../lib/xmasBundle'
 import { applyMaskPurchaseResult, captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../../lib/maskPurchaseResult'
+import { maskPurchaseAttemptBody, isPurchaseUpdateRequired } from '../../lib/maskPurchaseProtocol'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
 import LightCardBackdrop, { CHARGE_ROW_CHARACTERS, ChargeRowBackdrop } from '../../components/LightCardBackdrop'
@@ -548,12 +549,14 @@ export default function MaskShop() {
       // 여기서 실패하면 결제 후 지급 요청도 닿지 못할 가능성이 높다.
       // 돈만 빠져나가고 마스크가 들어가지 않는 상황을 막기 위해 결제창을 열지 않는다.
       try {
-        const started = await api.post('/masks/purchase-attempt', { package: pkg.productId })
+        const started = await api.post('/masks/purchase-attempt', maskPurchaseAttemptBody(pkg.productId))
         purchaseAccount = started
         attemptId = started?.id ?? null
       } catch (error) {
         if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
-        if (purchaseBundle && isBundleLimitError(error)) {
+        if (isPurchaseUpdateRequired(error)) {
+          setError(t('myPage.purchaseUpdateRequired'))
+        } else if (purchaseBundle && isBundleLimitError(error)) {
           bundle.markPurchased()
           setError(t('xmasBundle.limitReached'))
         } else setError(t('myPage.purchaseNetworkError'))

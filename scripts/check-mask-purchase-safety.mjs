@@ -80,6 +80,11 @@ assert.equal(scheduled.isXmasBundleVisible(scheduled.XMAS_BUNDLE_END), false)
 const invalidSale = await import(moduleUrl(saleSource.replace('import.meta.env?.VITE_XMAS_BUNDLE_START_AT', "'invalid'")))
 assert.equal(invalidSale.isXmasBundleVisible(Date.parse('2026-12-21')), false)
 console.log('PASS sale boundaries: deployment immediately, KST end, optional scheduled start, invalid config')
+const protocol = await import(moduleUrl(await source('src/lib/maskPurchaseProtocol.js')))
+assert.deepEqual(protocol.maskPurchaseAttemptBody('masks_30'), { package: 'masks_30', accountBindingVersion: 1 })
+assert.equal(protocol.isPurchaseUpdateRequired({ status: 426, data: { code: 'CLIENT_UPDATE_REQUIRED' } }), true)
+assert.equal(protocol.isPurchaseUpdateRequired({ status: 500, data: { code: 'CLIENT_UPDATE_REQUIRED' } }), false)
+assert.equal(protocol.isPurchaseUpdateRequired({ status: 426, data: { code: 'OTHER' } }), false)
 
 const billingState = { pending: [], consumed: [], queries: [], init: async () => true }
 globalThis.__purchaseSafetyBilling = billingState
@@ -154,11 +159,14 @@ console.log('PASS receipt ownership: cross-account queue/native isolation, refre
 function handlerSource(code){const start=code.indexOf('  const handlePurchase = async');return code.slice(start,code.indexOf('\n  return (',start))+'\nreturn handlePurchase'}
 for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeModal.jsx']){
  const handler=handlerSource(await source(filename))
- for(const kind of ['switch-during-billing','success','limit','missing-native-owner','missing-server-owner','verify-offline','cancel','ordinary-web','ordinary-native']){
+ for(const kind of ['switch-during-billing','success','limit','missing-native-owner','missing-server-owner','verify-offline','cancel','ordinary-web','ordinary-native','upgrade-required','ordinary-upgrade-required']){
   clearRecovery();reset();verifies=[]
   let sdkCalls=0,pgCalls=0
+  const errors=[]
   api.post=async(path,body)=>{
    if(path==='/masks/purchase-attempt'){
+    assert.equal(body.accountBindingVersion,1)
+    if(kind.includes('upgrade-required'))throw {status:426,data:{code:'CLIENT_UPDATE_REQUIRED'}}
     if(kind==='limit')throw {status:409,data:{code:'BUNDLE_LIMIT_REACHED'}}
     return kind==='missing-server-owner'?{id:1}:{id:1,...ownerA}
    }
@@ -169,7 +177,8 @@ for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeM
   const ordinary=kind.startsWith('ordinary-')
   const env={purchasing:false,loading:false,bundleBusy:{current:false},token:'token-a',accountToken:'token-a',requireLogin:()=>false,
    bundle:{purchased:false,loading:false,error:false,markPurchased:()=>{}},
-   setBundleMessage:()=>{},setPurchaseError:()=>{},setErrorMsg:()=>{},setPurchasing:()=>{},setLoading:()=>{},t:key=>key,
+   setBundleMessage:value=>errors.push(value),setPurchaseError:value=>errors.push(value),setErrorMsg:value=>errors.push(value),setPurchasing:()=>{},setLoading:()=>{},t:key=>key,
+   maskPurchaseAttemptBody:protocol.maskPurchaseAttemptBody,isPurchaseUpdateRequired:protocol.isPurchaseUpdateRequired,
    captureMaskPurchaseContext:capture,isCurrentPurchaseAccount:current,isPurchaseAccount:recovery.isPurchaseAccount,
    queueFailedPurchase:recovery.queueFailedPurchase,verifyOwnedMaskPurchase:recovery.verifyOwnedMaskPurchase,
    isXmasBundleVisible:()=>true,isBundleLimitError:sale.isBundleLimitError,XMAS_BUNDLE_PRODUCT_ID:sale.XMAS_BUNDLE_PRODUCT_ID,
@@ -188,9 +197,10 @@ for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeM
   else {assert.equal(verifies.length,0);assert.equal(billingState.consumed.length,0)}
   if(kind==='switch-during-billing'){assert.equal(queue()[0].ownerUserId,'A');assert.equal(store.getState().user.id,'B')}
   if(kind==='limit'||kind==='missing-server-owner')assert.equal(sdkCalls,0)
+  if(kind.includes('upgrade-required')){assert.equal(sdkCalls,0);assert.equal(pgCalls,0);assert.equal(queue().length,0);assert.ok(errors.includes('myPage.purchaseUpdateRequired'))}
   if(kind==='ordinary-web'&&filename.includes('MaskShop'))assert.equal(pgCalls,1)
  }
- console.log(`PASS actual handler ${filename}: billing account switch, success, 409, server/native owner missing, verify failure, cancellation, ordinary web`)
+ console.log(`PASS actual handler ${filename}: accountBindingVersion, update-required/SDK blocked, account switch, success, 409, owner missing, verify failure, cancellation, ordinary web`)
 }
 // Check the real billing wrapper options and native recovery filter too.
 const capacitorUrl=moduleUrl('export const Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android"}')

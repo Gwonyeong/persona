@@ -10,6 +10,7 @@ import XmasBundleCard from './XmasBundleCard'
 import useXmasBundle from '../hooks/useXmasBundle'
 import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../lib/xmasBundle'
 import { captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../lib/maskPurchaseResult'
+import { maskPurchaseAttemptBody, isPurchaseUpdateRequired } from '../lib/maskPurchaseProtocol'
 
 export default function MaskChargeModal({ onClose }) {
   const { t } = useTranslation()
@@ -74,10 +75,12 @@ export default function MaskChargeModal({ onClose }) {
       // 여기서 실패하면 결제 후 지급 요청도 닿지 못할 가능성이 높다.
       // 돈만 빠져나가고 마스크가 들어가지 않는 상황을 막기 위해 결제창을 열지 않는다.
       try {
-        purchaseAccount = await api.post('/masks/purchase-attempt', { package: pkg.productId })
+        purchaseAccount = await api.post('/masks/purchase-attempt', maskPurchaseAttemptBody(pkg.productId))
       } catch (error) {
         if (!isCurrentPurchaseAccount(accountContext)) return
-        if (purchaseBundle && isBundleLimitError(error)) {
+        if (isPurchaseUpdateRequired(error)) {
+          setError(t('myPage.purchaseUpdateRequired'))
+        } else if (purchaseBundle && isBundleLimitError(error)) {
           bundle.markPurchased()
           setError(t('xmasBundle.limitReached'))
         } else setError(t('myPage.purchaseNetworkError'))
