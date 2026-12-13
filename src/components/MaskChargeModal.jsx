@@ -61,6 +61,7 @@ export default function MaskChargeModal({ onClose }) {
       if (!isXmasBundleVisible()) { setError(t('xmasBundle.notOnSale')); return }
       if (bundle.purchased) { setError(t('xmasBundle.limitReached')); return }
       if (bundle.loading || bundle.error) { setError(t('xmasBundle.statusError')); return }
+      if (!bundle.visible) return
       if (!isNative) { setError(t('xmasBundle.appHint')); return }
       bundleBusy.current = true
     }

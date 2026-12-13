@@ -6,7 +6,7 @@ const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
 export default function XmasBundleCard({ bundle, native, busy, message, onPurchase, bannerUrl }) {
   const { t } = useTranslation()
-  if (!bundle.visible) return null
+  if (!native || !bundle.visible) return null
   return (
     <section aria-label={t('xmasBundle.title')} className="mb-4 overflow-hidden rounded-2xl border border-[#514165] bg-[#1C1730]">
       {/* Approved 2:1 artwork will occupy this slot; no unselected draft is shipped. */}

@@ -9,12 +9,13 @@ export default function useXmasBundle() {
   const [revision, setRevision] = useState(0)
   const [status, setStatus] = useState(null)
   const requestId = useRef(0)
-  const visible = isXmasBundleVisible(now)
+  const saleActive = isXmasBundleVisible(now)
   const refresh = useCallback(() => setRevision((value) => value + 1), [])
   const markPurchased = useCallback(() => {
     if (useStore.getState().token !== token) return
     requestId.current += 1 // Invalidate a pre-purchase status response still in flight.
-    setStatus({ token, purchased: true, loading: false, error: false })
+    setStatus((prev) => ({ token, visible: prev?.token === token && prev.visible === true,
+      purchased: true, loading: false, error: false }))
     window.dispatchEvent(new Event('mask-purchase-updated'))
   }, [token])
 
@@ -39,25 +40,25 @@ export default function useXmasBundle() {
   }, [now])
 
   useEffect(() => {
-    if (!token || !visible) return
+    if (!token || !saleActive) return
     const id = ++requestId.current
-    setStatus((prev) => ({ token, purchased: prev?.token === token && prev.purchased, loading: true, error: false }))
+    setStatus((prev) => ({ token, visible: false, purchased: prev?.token === token && prev.purchased, loading: true, error: false }))
     api.get('/masks/bundle-status').then((result) => {
       if (result.productId !== XMAS_BUNDLE_PRODUCT_ID || typeof result.purchased !== 'boolean') throw new Error('Invalid bundle status')
       if (requestId.current === id && useStore.getState().token === token) {
-        setStatus({ token, purchased: result.purchased, loading: false, error: false })
+        setStatus({ token, visible: result.visible === true, purchased: result.purchased, loading: false, error: false })
       }
     }).catch(() => {
       if (requestId.current === id && useStore.getState().token === token) {
-        setStatus((prev) => ({ token, purchased: prev?.token === token && prev.purchased, loading: false, error: true }))
+        setStatus((prev) => ({ token, visible: false, purchased: prev?.token === token && prev.purchased, loading: false, error: true }))
       }
     })
     return () => { requestId.current += 1 }
-  }, [token, visible, revision])
+  }, [token, saleActive, revision])
 
   const current = status?.token === token ? status : null
   return {
-    visible,
+    visible: saleActive && !!token && current?.visible === true && !current.loading && !current.error,
     purchased: !!token && !!current?.purchased,
     loading: !!token && (!current || current.loading),
     error: !!token && !!current?.error,

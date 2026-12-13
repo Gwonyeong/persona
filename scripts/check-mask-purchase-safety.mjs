@@ -159,7 +159,7 @@ console.log('PASS receipt ownership: cross-account queue/native isolation, refre
 function handlerSource(code){const start=code.indexOf('  const handlePurchase = async');return code.slice(start,code.indexOf('\n  return (',start))+'\nreturn handlePurchase'}
 for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeModal.jsx']){
  const handler=handlerSource(await source(filename))
- for(const kind of ['switch-during-billing','success','limit','missing-native-owner','missing-server-owner','verify-offline','cancel','ordinary-web','ordinary-native','upgrade-required','ordinary-upgrade-required']){
+ for(const kind of ['switch-during-billing','success','limit','missing-native-owner','missing-server-owner','verify-offline','cancel','ordinary-web','ordinary-native','upgrade-required','ordinary-upgrade-required','hidden']){
   clearRecovery();reset();verifies=[]
   let sdkCalls=0,pgCalls=0
   const errors=[]
@@ -176,7 +176,7 @@ for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeM
   }
   const ordinary=kind.startsWith('ordinary-')
   const env={purchasing:false,loading:false,bundleBusy:{current:false},token:'token-a',accountToken:'token-a',requireLogin:()=>false,
-   bundle:{purchased:false,loading:false,error:false,markPurchased:()=>{}},
+   bundle:{visible:kind!=='hidden',purchased:false,loading:false,error:false,markPurchased:()=>{}},
    setBundleMessage:value=>errors.push(value),setPurchaseError:value=>errors.push(value),setErrorMsg:value=>errors.push(value),setPurchasing:()=>{},setLoading:()=>{},t:key=>key,
    maskPurchaseAttemptBody:protocol.maskPurchaseAttemptBody,isPurchaseUpdateRequired:protocol.isPurchaseUpdateRequired,
    captureMaskPurchaseContext:capture,isCurrentPurchaseAccount:current,isPurchaseAccount:recovery.isPurchaseAccount,
@@ -196,7 +196,7 @@ for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeM
   else if(kind==='verify-offline'){assert.equal(verifies.length,1);assert.equal(billingState.consumed.length,0);assert.equal(queue().length,1)}
   else {assert.equal(verifies.length,0);assert.equal(billingState.consumed.length,0)}
   if(kind==='switch-during-billing'){assert.equal(queue()[0].ownerUserId,'A');assert.equal(store.getState().user.id,'B')}
-  if(kind==='limit'||kind==='missing-server-owner')assert.equal(sdkCalls,0)
+  if(kind==='limit'||kind==='missing-server-owner'||kind==='hidden')assert.equal(sdkCalls,0)
   if(kind.includes('upgrade-required')){assert.equal(sdkCalls,0);assert.equal(pgCalls,0);assert.equal(queue().length,0);assert.ok(errors.includes('myPage.purchaseUpdateRequired'))}
   if(kind==='ordinary-web'&&filename.includes('MaskShop'))assert.equal(pgCalls,1)
  }

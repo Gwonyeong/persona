@@ -24,7 +24,7 @@ const controllerSource = (await source('src/components/XmasHomePromo.jsx'))
   .split('export default function XmasHomePromo')[1]
   .replace('return <XmasHomePromoDialog onClose={close} onShop={openShop} onShown={shown} />', 'return { onClose: close, onShop: openShop, onShown: shown }')
 const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done }); return { promise, resolve } }
-function controllerHarness({ restoring = false } = {}) {
+function controllerHarness({ restoring = false, bundleVisible = true } = {}) {
   const target = new EventTarget()
   const visibility = new EventTarget()
   visibility.hidden = false
@@ -34,7 +34,7 @@ function controllerHarness({ restoring = false } = {}) {
   globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
   let time = 0, cursor = 0, pauseCount = 0, released = 0, timerId = 0
   let account = { token: 'token-A', user: restoring ? null : { id: 'A', onboardingState: { welcomeSheet: true } } }
-  let bundle = { visible: true, loading: true, error: false, purchased: false }
+  let bundle = { visible: bundleVisible, loading: true, error: false, purchased: false }
   let location = { key: 'home' }, blocked = false
   const decode = deferred()
   let pause = null
@@ -114,6 +114,10 @@ welcomeRestore.restore(true); welcomeRestore.ready(); welcomeRestore.decode(); w
 assert.equal(welcomeRestore.render(), null)
 assert.deepEqual(welcomeRestore.counts(), { pauseCount: 0, released: 0, seen: 0 }); welcomeRestore.unmount()
 console.log('PASS cold start: initial same-token user binding, prior input/timeout stay cancelled, real account switches cancel, welcome priority')
+const denied = controllerHarness({ bundleVisible: false }); denied.render(); denied.ready(); denied.decode(); denied.render(); await tick()
+assert.equal(denied.render(), null)
+assert.deepEqual(denied.counts(), { pauseCount: 0, released: 0, seen: 0 }); denied.unmount()
+console.log('PASS server-hidden bundle never opens promo, pauses banner, or records exposure')
 for (const event of ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll', 'wheel', 'focusin', 'blur', 'pagehide']) {
   const h = controllerHarness(); h.render(); h.emit(event); h.ready(); h.decode(); h.render(); await tick()
   assert.equal(h.render(), null)
