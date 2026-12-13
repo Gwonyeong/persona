@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../lib/api'
+import { useTranslation } from 'react-i18next'
+import { XMAS_BUNDLE_PRODUCT_ID } from '../../lib/xmasBundle'
 
 const PRODUCT_LABELS = {
   masks_30: '30개 패키지',
@@ -114,6 +116,8 @@ export default function FinanceMaskPurchases() {
 }
 
 function FinanceMaskPurchasesView({ items, summary }) {
+  const { t } = useTranslation()
+  const productLabel = (id) => id === XMAS_BUNDLE_PRODUCT_ID ? t('xmasBundle.adminLabel') : PRODUCT_LABELS[id] || id
   const { byDay, byMonth, sortedMonths, latestMonth } = useMemo(() => {
     const byDay = {}
     const byMonth = {}
@@ -379,7 +383,7 @@ function FinanceMaskPurchasesView({ items, summary }) {
                 summary.byProduct.map((row) => (
                   <tr key={row.productId} className="border-b border-gray-800/50 text-sm">
                     <td className="p-3 text-gray-100">
-                      {PRODUCT_LABELS[row.productId] || row.productId}
+                      {productLabel(row.productId)}
                     </td>
                     <td className="p-3 text-gray-400">{fmtKrw(row.priceKrw)}</td>
                     <td className="p-3 text-gray-400">{row.count.toLocaleString('ko-KR')}</td>
@@ -525,7 +529,7 @@ function FinanceMaskPurchasesView({ items, summary }) {
                       </div>
                     </td>
                     <td className="p-3 text-gray-300">
-                      {PRODUCT_LABELS[item.productId] || item.productId}
+                      {productLabel(item.productId)}
                     </td>
                     <td className="p-3 text-gray-400">
                       {item.masksGranted.toLocaleString('ko-KR')}

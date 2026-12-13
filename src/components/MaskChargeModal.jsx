@@ -1,20 +1,25 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import useStore from '../store/useStore'
 import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, consumePurchase } from '../lib/billing'
 import { recoverPendingPurchases, queueFailedPurchase } from '../lib/purchaseRecovery'
 import MaskIcon from './MaskIcon'
+import LayoutPortal from './LayoutPortal'
+import XmasBundleCard from './XmasBundleCard'
+import useXmasBundle from '../hooks/useXmasBundle'
+import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../lib/xmasBundle'
+import { applyMaskPurchaseResult } from '../lib/maskPurchaseResult'
 
-async function verifyOnServer(productId, purchaseToken) {
+async function verifyOnServer(productId, purchaseToken, accountToken) {
   const result = await api.post('/masks/verify-purchase', { productId, purchaseToken })
-  useStore.getState().setMasks(result.masks)
+  applyMaskPurchaseResult(result, accountToken)
   return result
 }
 
 export default function MaskChargeModal({ onClose }) {
   const { t } = useTranslation()
-  const { masks } = useStore()
+  const { masks, token: accountToken } = useStore()
 
   const PACKAGES = [
     { amount: 30, price: t('pricing.masks30'), label: t('masks.pkg30'), productId: 'masks_30' },
@@ -25,8 +30,10 @@ export default function MaskChargeModal({ onClose }) {
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [billingReady, setBillingReady] = useState(false)
-  const [isNative, setIsNative] = useState(false)
-  const [debugInfo, setDebugInfo] = useState('')
+  const [isNative, setIsNative] = useState(isNativeBillingAvailable)
+  const bundle = useXmasBundle()
+  const [bundleMessage, setBundleMessage] = useState('')
+  const bundleBusy = useRef(false)
   const [firstPurchaseEligible, setFirstPurchaseEligible] = useState(false)
 
   useEffect(() => {
@@ -41,8 +48,7 @@ export default function MaskChargeModal({ onClose }) {
         const ready = await initBilling()
         setBillingReady(ready)
         if (ready) {
-          const products = await getProducts()
-          setDebugInfo(`products: ${JSON.stringify(products?.map(p => p.productIdentifier || p.productId) || null)}`)
+          await getProducts()
           // 미지급 구매 복구 (실패한 토큰을 보존하는 공용 로직)
           await recoverPendingPurchases()
         }
@@ -51,39 +57,51 @@ export default function MaskChargeModal({ onClose }) {
     init()
   }, [])
 
-  const handlePurchase = async () => {
+  const handlePurchase = async (purchaseBundle = false) => {
+    if (loading || bundleBusy.current) return
+    const setError = purchaseBundle ? setBundleMessage : setErrorMsg
+    if (purchaseBundle) {
+      if (!isXmasBundleVisible()) { setError(t('xmasBundle.notOnSale')); return }
+      if (bundle.purchased) { setError(t('xmasBundle.limitReached')); return }
+      if (bundle.loading || bundle.error) { setError(t('xmasBundle.statusError')); return }
+      if (!isNative) { setError(t('xmasBundle.appHint')); return }
+      bundleBusy.current = true
+    }
     setLoading(true)
-    setErrorMsg('')
+    setError('')
 
     try {
-      const pkg = PACKAGES[selected]
+      const pkg = purchaseBundle ? { productId: XMAS_BUNDLE_PRODUCT_ID } : PACKAGES[selected]
 
       // 구매 시도 기록 겸 서버 연결 확인.
       // 여기서 실패하면 결제 후 지급 요청도 닿지 못할 가능성이 높다.
       // 돈만 빠져나가고 마스크가 들어가지 않는 상황을 막기 위해 결제창을 열지 않는다.
       try {
         await api.post('/masks/purchase-attempt', { package: pkg.productId })
-      } catch {
-        setErrorMsg(t('myPage.purchaseNetworkError'))
+      } catch (error) {
+        if (purchaseBundle && isBundleLimitError(error)) {
+          bundle.markPurchased()
+          setError(t('xmasBundle.limitReached'))
+        } else setError(t('myPage.purchaseNetworkError'))
         setLoading(false)
         return
       }
 
+      if (useStore.getState().token !== accountToken) return
       if (!isNative || !billingReady) {
-        const cap = window.Capacitor
-        setErrorMsg(`[DEBUG] isNative=${isNative}, billingReady=${billingReady}, window.Capacitor=${!!cap}, platform=${cap?.getPlatform?.()}, isNative=${cap?.isNativePlatform?.()}`)
+        setError(t('myPage.purchaseEnvError'))
         setLoading(false)
         return
       }
 
+      if (purchaseBundle && !isXmasBundleVisible()) { setError(t('xmasBundle.notOnSale')); return }
       // Google Play 결제
       const result = await purchaseProduct(pkg.productId)
-      setDebugInfo(`purchaseResult: ${JSON.stringify(result).slice(0, 500)}`)
 
       // 서버에서 검증 + 마스크 지급
       const token = result?.purchaseToken || result?.transactionReceipt?.purchaseToken || result?.receipt
       if (!token) {
-        setErrorMsg(`[DEBUG] No purchaseToken found in result: ${JSON.stringify(result).slice(0, 300)}`)
+        setError(t('myPage.purchaseInfoError'))
         setLoading(false)
         return
       }
@@ -92,10 +110,10 @@ export default function MaskChargeModal({ onClose }) {
       // 큐에 남겨 다음 앱 실행 때 자동으로 다시 지급을 시도한다.
       let serverRes
       try {
-        serverRes = await verifyOnServer(pkg.productId, token)
+        serverRes = await verifyOnServer(pkg.productId, token, accountToken)
       } catch (err) {
         queueFailedPurchase(pkg.productId, token)
-        setErrorMsg(t('myPage.purchasePendingRecovery'))
+        setError(t('myPage.purchasePendingRecovery'))
         setLoading(false)
         return
       }
@@ -103,24 +121,32 @@ export default function MaskChargeModal({ onClose }) {
       // 클라이언트 측에서도 consume 처리 (재구매 가능하게)
       await consumePurchase(token)
 
+      if (useStore.getState().token !== accountToken) return
+      if (purchaseBundle && useStore.getState().token === accountToken) {
+        bundle.markPurchased()
+        if (serverRes.bundleLimitReached) { setError(t('xmasBundle.ticketsNotGranted')); return }
+      }
       onClose()
     } catch (err) {
       const msg = err?.message || ''
       if (msg.includes('USER_CANCELED') || msg.includes('userCancelled')) {
         // 사용자 취소 — 에러 표시 안 함
       } else {
-        setErrorMsg(`[DEBUG] ${msg || JSON.stringify(err)}`)
+        setError(t('myPage.purchaseFailed'))
       }
+    } finally {
+      bundleBusy.current = false
+      setLoading(false)
     }
 
-    setLoading(false)
   }
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center px-6">
+    <LayoutPortal>
+    <div className="absolute inset-0 z-[80] flex items-center justify-center px-4" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))', paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
 
-      <div className="relative bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm">
+      <div className="relative max-h-full overflow-y-auto overscroll-contain bg-gray-900 border border-gray-800 rounded-2xl p-4 w-full max-w-sm">
         {/* 헤더 */}
         <div className="text-center mb-5">
           <div className="text-3xl mb-2"><MaskIcon /></div>
@@ -130,7 +156,7 @@ export default function MaskChargeModal({ onClose }) {
           </p>
         </div>
 
-        {debugInfo && <p className="text-xs text-yellow-400 text-center mb-2 break-all">{debugInfo}</p>}
+        <XmasBundleCard bundle={bundle} native={isNative} busy={loading} message={bundleMessage} onPurchase={() => handlePurchase(true)} />
 
         {firstPurchaseEligible && (
           <div className="mb-4 p-2.5 bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 rounded-xl flex items-center gap-2.5">
@@ -191,7 +217,7 @@ export default function MaskChargeModal({ onClose }) {
         {/* 버튼 */}
         <div className="flex flex-col gap-2.5">
           <button
-            onClick={handlePurchase}
+            onClick={() => handlePurchase()}
             disabled={loading}
             className="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-500 transition-colors disabled:opacity-50"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
@@ -208,5 +234,6 @@ export default function MaskChargeModal({ onClose }) {
         </div>
       </div>
     </div>
+    </LayoutPortal>
   )
 }

@@ -12,6 +12,10 @@ import { isAdMobAvailable, initAdMob, showRewardedAd } from '../../lib/admob'
 import { requestInAppReview, REVIEW_REWARD_UI_ENABLED } from '../../lib/review'
 import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
+import XmasBundleCard from '../../components/XmasBundleCard'
+import useXmasBundle from '../../hooks/useXmasBundle'
+import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../../lib/xmasBundle'
+import { applyMaskPurchaseResult } from '../../lib/maskPurchaseResult'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
 import LightCardBackdrop, { CHARGE_ROW_CHARACTERS, ChargeRowBackdrop } from '../../components/LightCardBackdrop'
@@ -73,7 +77,10 @@ export default function MaskShop() {
   const [purchasing, setPurchasing] = useState(false)
   const [purchaseError, setPurchaseError] = useState('')
   const [billingReady, setBillingReady] = useState(false)
-  const [isNative, setIsNative] = useState(false)
+  const [isNative, setIsNative] = useState(isNativeBillingAvailable)
+  const bundle = useXmasBundle()
+  const [bundleMessage, setBundleMessage] = useState('')
+  const bundleBusy = useRef(false)
   // 웹 전용 PG 상품 가격표 (서버가 신뢰하는 값). 앱에서는 조회하지 않는다.
   const [pgProducts, setPgProducts] = useState([])
   const [pgPlans, setPgPlans] = useState([])
@@ -458,7 +465,7 @@ export default function MaskShop() {
 
   // 웹 PG 결제 성공 후 처리. 구글 인앱결제 경로와 동일하게 첫 구매 보너스를 반영한다.
   const applyPgPurchaseResult = (result) => {
-    if (typeof result.masks === 'number') setMasks(result.masks)
+    if (!applyMaskPurchaseResult(result, token)) return
     if (result.firstPurchaseBonus) {
       setFirstPurchaseEligible(false)
       window.gtag?.('event', 'first_purchase_bonus', { bonus: result.firstPurchaseBonus })
@@ -514,13 +521,23 @@ export default function MaskShop() {
     )
   }
 
-  const handlePurchase = async () => {
+  const handlePurchase = async (purchaseBundle = false) => {
+    if (purchasing || bundleBusy.current) return
     if (requireLogin()) return
+    const setError = purchaseBundle ? setBundleMessage : setPurchaseError
+    if (purchaseBundle) {
+      if (!isXmasBundleVisible()) { setError(t('xmasBundle.notOnSale')); return }
+      if (bundle.purchased) { setError(t('xmasBundle.limitReached')); return }
+      if (bundle.loading || bundle.error) { setError(t('xmasBundle.statusError')); return }
+      if (!isNative) { setError(t('xmasBundle.appHint')); return }
+      bundleBusy.current = true
+    }
+    const accountToken = token
     setPurchasing(true)
-    setPurchaseError('')
+    setError('')
     let attemptId = null
     try {
-      const pkg = PACKAGES[selectedPkg]
+      const pkg = purchaseBundle ? { productId: XMAS_BUNDLE_PRODUCT_ID } : PACKAGES[selectedPkg]
 
       // 구매 시도 기록 겸 서버 연결 확인.
       // 여기서 실패하면 결제 후 지급 요청도 닿지 못할 가능성이 높다.
@@ -528,15 +545,20 @@ export default function MaskShop() {
       try {
         const started = await api.post('/masks/purchase-attempt', { package: pkg.productId })
         attemptId = started?.id ?? null
-      } catch {
-        setPurchaseError(t('myPage.purchaseNetworkError'))
+      } catch (error) {
+        if (purchaseBundle && isBundleLimitError(error)) {
+          bundle.markPurchased()
+          setError(t('xmasBundle.limitReached'))
+        } else setError(t('myPage.purchaseNetworkError'))
         setPurchasing(false)
         return
       }
 
+      if (useStore.getState().token !== accountToken) { setPurchasing(false); return }
+
       // 웹에서는 PG 결제로 분기한다. 앱(WebView 포함)에서는 이 분기를 절대 타지 않는다.
       // pgAllowed 는 서버가 이메일 허용목록으로 판단한 값 — 계약 전에는 테스트 계정만 true.
-      if (!isNativeApp() && isPortOneConfigured() && pgAllowed) {
+      if (!purchaseBundle && !isNativeApp() && isPortOneConfigured() && pgAllowed) {
         await handleWebPgPurchase(pkg)
         return
       }
@@ -553,16 +575,22 @@ export default function MaskShop() {
 
       if (!isNative || !ready) {
         reportAttemptOutcome(attemptId, 'BLOCKED', isNative ? getLastBillingFailure() : 'NOT_NATIVE')
-        setPurchaseError(t('myPage.purchaseEnvError'))
+        setError(t('myPage.purchaseEnvError'))
         setPurchasing(false)
         return
       }
 
+      if (purchaseBundle && !isXmasBundleVisible()) {
+        reportAttemptOutcome(attemptId, 'BLOCKED', 'BUNDLE_SALE_ENDED')
+        setError(t('xmasBundle.notOnSale'))
+        return
+      }
+      if (useStore.getState().token !== accountToken) { setPurchasing(false); return }
       const result = await purchaseProduct(pkg.productId)
       const purchaseToken = result?.purchaseToken || result?.transactionReceipt?.purchaseToken || result?.receipt
       if (!purchaseToken) {
         reportAttemptOutcome(attemptId, 'NO_TOKEN')
-        setPurchaseError(t('myPage.purchaseInfoError'))
+        setError(t('myPage.purchaseInfoError'))
         setPurchasing(false)
         return
       }
@@ -575,15 +603,19 @@ export default function MaskShop() {
       } catch (err) {
         queueFailedPurchase(pkg.productId, purchaseToken)
         reportAttemptOutcome(attemptId, 'VERIFY_FAILED', err?.message)
-        setPurchaseError(t('myPage.purchasePendingRecovery'))
+        setError(t('myPage.purchasePendingRecovery'))
         setPurchasing(false)
         return
       }
 
+      const applied = applyMaskPurchaseResult(serverRes, accountToken)
+      if (purchaseBundle && applied) {
+        bundle.markPurchased()
+        if (serverRes.bundleLimitReached) setError(t('xmasBundle.ticketsNotGranted'))
+      }
       await consumePurchase(purchaseToken)
       reportAttemptOutcome(attemptId, 'PURCHASED')
-      setMasks(serverRes.masks)
-      if (serverRes.firstPurchaseBonus) {
+      if (applied && !purchaseBundle && serverRes.firstPurchaseBonus) {
         setFirstPurchaseEligible(false)
         window.gtag?.('event', 'first_purchase_bonus', { bonus: serverRes.firstPurchaseBonus })
       }
@@ -592,8 +624,10 @@ export default function MaskShop() {
       const canceled = msg.includes('USER_CANCELED') || msg.includes('userCancelled')
       reportAttemptOutcome(attemptId, canceled ? 'CANCELED' : 'ERROR', canceled ? null : msg)
       if (!canceled) {
-        setPurchaseError(msg || t('myPage.purchaseFailed'))
+        setError(purchaseBundle ? t('myPage.purchaseFailed') : msg || t('myPage.purchaseFailed'))
       }
+    } finally {
+      if (purchaseBundle) { bundleBusy.current = false; setPurchasing(false) }
     }
     setPurchasing(false)
   }
@@ -851,6 +885,8 @@ export default function MaskShop() {
           <section ref={chargeRef} aria-labelledby="shop-charge-title" className="mt-6 scroll-mt-4">
             <h2 id="shop-charge-title" className="mb-3 text-lg font-bold text-[#F5F5F7]">{t('maskShop.chargeHeading')}</h2>
 
+            <XmasBundleCard bundle={bundle} native={isNative} busy={purchasing} message={bundleMessage} onPurchase={() => handlePurchase(true)} />
+
             {firstPurchaseEligible && (
               <div className="mb-3 p-3 bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 rounded-xl flex items-center gap-3">
                 <span className="text-2xl" aria-hidden="true">🎉</span>
@@ -904,7 +940,7 @@ export default function MaskShop() {
 
             <button
               type="button"
-              onClick={handlePurchase}
+              onClick={() => handlePurchase()}
               disabled={purchasing}
               className="mt-4 w-full min-h-12 rounded-xl bg-[#8055DF] text-base font-bold text-white transition-colors hover:bg-[#8f66ea] disabled:opacity-50 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}

@@ -1,6 +1,7 @@
+import { XMAS_BUNDLE_PRODUCT_ID } from './xmasBundle'
 import { Capacitor } from '@capacitor/core'
 
-const PRODUCT_IDS = ['masks_30', 'masks_100', 'masks_300']
+const PRODUCT_IDS = ['masks_30', 'masks_100', 'masks_300', XMAS_BUNDLE_PRODUCT_ID]
 const SUBSCRIPTION_IDS = ['light_plan']
 
 let NativePurchases = null

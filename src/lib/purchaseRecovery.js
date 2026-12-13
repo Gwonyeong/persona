@@ -1,5 +1,6 @@
 import { api } from './api'
 import useStore from '../store/useStore'
+import { applyMaskPurchaseResult } from './maskPurchaseResult'
 import { isNativeBillingAvailable, initBilling, getPendingPurchases, consumePurchase } from './billing'
 
 // ============================================================================
@@ -68,7 +69,8 @@ export async function recoverPendingPurchases() {
 
   running = (async () => {
     if (!isNativeBillingAvailable()) return { skipped: true }
-    if (!useStore.getState().token) return { skipped: true }
+    const accountToken = useStore.getState().token
+    if (!accountToken) return { skipped: true }
 
     const ready = await initBilling()
     if (!ready) return { skipped: true }
@@ -89,9 +91,10 @@ export async function recoverPendingPurchases() {
     let retained = 0
 
     for (const [purchaseToken, productId] of candidates) {
+      if (useStore.getState().token !== accountToken) break
       try {
         const result = await api.post('/masks/verify-purchase', { productId, purchaseToken })
-        useStore.getState().setMasks(result.masks)
+        applyMaskPurchaseResult(result, accountToken)
         dequeue(purchaseToken)
         await consumePurchase(purchaseToken)
         // 이미 처리된 건은 지급이 아니라 정리다 — 복구 건수에 세지 않는다.

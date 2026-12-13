@@ -1711,5 +1711,22 @@
   "sprite": {
     "soundOn": "Sound on",
     "soundOff": "Sound off"
+  },
+  "xmasBundle": {
+    "title": "Christmas Limited Bundle",
+    "masks": "{{count}} Masks",
+    "tickets": "{{count}} Outfit Vouchers",
+    "price": "₩9,900",
+    "period": "Dec 20–31 (KST) · Once per account",
+    "hint": "Vouchers can only be used on outfits available for purchase by your account.",
+    "buy": "Buy for {{price}}",
+    "purchased": "Purchased",
+    "appOnly": "Buy in the Android app",
+    "appHint": "Available in the Android app through Google Play.",
+    "limitReached": "You already purchased this bundle. Each account can purchase it once.",
+    "notOnSale": "This bundle is outside its sale period.",
+    "statusError": "Unable to check purchase availability. Please try again.",
+    "ticketsNotGranted": "No additional outfit vouchers were granted because your voucher limit was reached. Please check your Mask balance.",
+    "adminLabel": "Christmas Bundle (350 Masks + 2 Outfit Vouchers)"
   }
 }

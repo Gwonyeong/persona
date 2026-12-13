@@ -1710,5 +1710,22 @@
   "sprite": {
     "soundOn": "소리 켜기",
     "soundOff": "소리 끄기"
+  },
+  "xmasBundle": {
+    "title": "크리스마스 한정 번들",
+    "masks": "마스크 {{count}}개",
+    "tickets": "의상 선택권 {{count}}장",
+    "price": "₩9,900",
+    "period": "12/20–12/31 (한국 시간) · 계정당 1회",
+    "hint": "선택권은 이 계정에서 구매 가능한 의상에만 사용할 수 있어요.",
+    "buy": "{{price}}에 구매하기",
+    "purchased": "구매 완료",
+    "appOnly": "Android 앱에서 구매",
+    "appHint": "이 상품은 Google Play를 사용하는 Android 앱에서 구매할 수 있어요.",
+    "limitReached": "이미 구매한 상품이에요. 계정당 한 번만 구매할 수 있어요.",
+    "notOnSale": "현재 판매 기간이 아니에요.",
+    "statusError": "구매 가능 여부를 확인하지 못했어요. 다시 시도해 주세요.",
+    "ticketsNotGranted": "선택권 지급 한도에 도달해 추가 선택권은 지급되지 않았어요. 마스크 잔량을 확인해 주세요.",
+    "adminLabel": "크리스마스 번들 (마스크 350개 + 의상 선택권 2장)"
   }
 }
