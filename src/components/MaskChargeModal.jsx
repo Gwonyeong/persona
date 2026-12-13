@@ -7,6 +7,7 @@ import { recoverPendingPurchases, queueFailedPurchase, verifyOwnedMaskPurchase, 
 import MaskIcon from './MaskIcon'
 import LayoutPortal from './LayoutPortal'
 import XmasBundleCard from './XmasBundleCard'
+import { XMAS_BUNDLE_BANNER_URL } from '../lib/xmasBundleBanner'
 import useXmasBundle from '../hooks/useXmasBundle'
 import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError, isBundleUnavailableError } from '../lib/xmasBundle'
 import { captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../lib/maskPurchaseResult'
@@ -160,7 +161,7 @@ export default function MaskChargeModal({ onClose }) {
           </p>
         </div>
 
-        <XmasBundleCard bundle={bundle} native={isNative} busy={loading} message={bundleMessage} onPurchase={() => handlePurchase(true)} />
+        <XmasBundleCard bundle={bundle} native={isNative} busy={loading} message={bundleMessage} onPurchase={() => handlePurchase(true)} bannerUrl={XMAS_BUNDLE_BANNER_URL} />
 
         {firstPurchaseEligible && (
           <div className="mb-4 p-2.5 bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 rounded-xl flex items-center gap-2.5">

@@ -93,7 +93,7 @@ purchased.render().markPurchased(); purchased.render()
 assert.equal((await purchased.respond({ visible: true, purchased: true })).purchased, true); purchased.unmount()
 // Execute the card's actual render gate; its JSX is unchanged below this boundary.
 const cardSource = (await source('src/components/XmasBundleCard.jsx')).split('export default function XmasBundleCard')[1]
-const card = Function('useTranslation', `return function XmasBundleCard${cardSource.slice(0, cardSource.indexOf('  return ('))}return true\n}`)(() => ({ t: (key) => key }))
+const card = Function('useTranslation', 'useState', 'useEffect', `return function XmasBundleCard${cardSource.slice(0, cardSource.indexOf('\n  return ('))}\nreturn true\n}`)(() => ({ t: (key) => key }), () => [null, () => {}], () => {})
 assert.equal(card({ bundle: { visible: true }, native: true }), true)
 assert.equal(card({ bundle: { visible: true }, native: false }), null)
 assert.equal(card({ bundle: { visible: false }, native: true }), null)

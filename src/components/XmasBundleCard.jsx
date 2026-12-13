@@ -1,18 +1,30 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import MaskIcon from './MaskIcon'
 import StyleTicketIcon from './StyleTicketIcon'
+import { preloadXmasBundleBanner } from '../lib/xmasBundleBanner'
 
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
 export default function XmasBundleCard({ bundle, native, busy, message, onPurchase, bannerUrl }) {
   const { t } = useTranslation()
+  const [artwork, setArtwork] = useState(null)
+  const shown = native && bundle.visible
+  const artworkReady = !!bannerUrl && artwork?.url === bannerUrl && artwork.status === 'ready'
+  useEffect(() => {
+    if (!shown || !bannerUrl) return
+    return preloadXmasBundleBanner(bannerUrl,
+      () => setArtwork({ url: bannerUrl, status: 'ready' }),
+      () => setArtwork({ url: bannerUrl, status: 'error' }))
+  }, [bannerUrl, shown])
   if (!native || !bundle.visible) return null
   return (
     <section aria-label={t('xmasBundle.title')} className="mb-4 overflow-hidden rounded-2xl border border-[#514165] bg-[#1C1730]">
-      {/* Approved 2:1 artwork will occupy this slot; no unselected draft is shipped. */}
-      <div className="relative aspect-[2/1] bg-[#111827]">
-        {bannerUrl && <img src={bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-        <h3 className="relative flex h-full w-[45%] items-center px-3 py-4 text-sm font-bold leading-relaxed text-[#F5F5F7]">{t('xmasBundle.title')}</h3>
+      <div className={artworkReady ? 'relative aspect-[2/1] bg-[#090B14]' : 'relative min-h-14 bg-gradient-to-r from-[#1C1730] to-[#111827]'}>
+        {artworkReady && <img src={bannerUrl} alt="" width="1774" height="887"
+          className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: 'right center' }}
+          onError={() => setArtwork({ url: bannerUrl, status: 'error' })} />}
+        <h3 className={`relative flex items-center px-3 py-4 text-sm font-bold leading-relaxed text-[#F5F5F7] ${artworkReady ? 'h-full w-[45%]' : 'min-h-14 w-full'}`}>{t('xmasBundle.title')}</h3>
       </div>
       <div className="p-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-[#F5F5F7]">

@@ -13,6 +13,7 @@ import { requestInAppReview, REVIEW_REWARD_UI_ENABLED } from '../../lib/review'
 import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
 import XmasBundleCard from '../../components/XmasBundleCard'
+import { XMAS_BUNDLE_BANNER_URL } from '../../lib/xmasBundleBanner'
 import useXmasBundle from '../../hooks/useXmasBundle'
 import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError, isBundleUnavailableError } from '../../lib/xmasBundle'
 import { applyMaskPurchaseResult, captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../../lib/maskPurchaseResult'
@@ -908,7 +909,7 @@ export default function MaskShop() {
           <section ref={chargeRef} aria-labelledby="shop-charge-title" className="mt-6 scroll-mt-4">
             <h2 id="shop-charge-title" className="mb-3 text-lg font-bold text-[#F5F5F7]">{t('maskShop.chargeHeading')}</h2>
 
-            <XmasBundleCard bundle={bundle} native={isNative} busy={purchasing} message={bundleMessage} onPurchase={() => handlePurchase(true)} />
+            <XmasBundleCard bundle={bundle} native={isNative} busy={purchasing} message={bundleMessage} onPurchase={() => handlePurchase(true)} bannerUrl={XMAS_BUNDLE_BANNER_URL} />
 
             {firstPurchaseEligible && (
               <div className="mb-3 p-3 bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 rounded-xl flex items-center gap-3">
