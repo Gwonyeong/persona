@@ -12,3 +12,8 @@ export function isBundleLimitError(error) {
   return error?.status === 409 &&
     (error?.data?.code === 'BUNDLE_LIMIT_REACHED' || error?.data?.error === 'BUNDLE_LIMIT_REACHED')
 }
+
+export function isBundleUnavailableError(error) {
+  return error?.status === 403 &&
+    (error?.data?.code === 'BUNDLE_NOT_AVAILABLE' || error?.data?.error === 'BUNDLE_NOT_AVAILABLE')
+}

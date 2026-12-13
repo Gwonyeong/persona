@@ -159,15 +159,16 @@ console.log('PASS receipt ownership: cross-account queue/native isolation, refre
 function handlerSource(code){const start=code.indexOf('  const handlePurchase = async');return code.slice(start,code.indexOf('\n  return (',start))+'\nreturn handlePurchase'}
 for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeModal.jsx']){
  const handler=handlerSource(await source(filename))
- for(const kind of ['switch-during-billing','success','limit','missing-native-owner','missing-server-owner','verify-offline','cancel','ordinary-web','ordinary-native','upgrade-required','ordinary-upgrade-required','hidden']){
+ for(const kind of ['switch-during-billing','success','limit','missing-native-owner','missing-server-owner','verify-offline','cancel','ordinary-web','ordinary-native','upgrade-required','ordinary-upgrade-required','hidden','unavailable']){
   clearRecovery();reset();verifies=[]
-  let sdkCalls=0,pgCalls=0
+  let sdkCalls=0,pgCalls=0,statusRefreshes=0
   const errors=[]
   api.post=async(path,body)=>{
    if(path==='/masks/purchase-attempt'){
     assert.equal(body.accountBindingVersion,1)
     if(kind.includes('upgrade-required'))throw {status:426,data:{code:'CLIENT_UPDATE_REQUIRED'}}
     if(kind==='limit')throw {status:409,data:{code:'BUNDLE_LIMIT_REACHED'}}
+    if(kind==='unavailable')throw {status:403,data:{code:'BUNDLE_NOT_AVAILABLE'}}
     return kind==='missing-server-owner'?{id:1}:{id:1,...ownerA}
    }
    assert.equal(path,'/masks/verify-purchase');verifies.push({user:store.getState().user.id,...body})
@@ -176,12 +177,12 @@ for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeM
   }
   const ordinary=kind.startsWith('ordinary-')
   const env={purchasing:false,loading:false,bundleBusy:{current:false},token:'token-a',accountToken:'token-a',requireLogin:()=>false,
-   bundle:{visible:kind!=='hidden',purchased:false,loading:false,error:false,markPurchased:()=>{}},
+   bundle:{visible:kind!=='hidden',purchased:false,loading:false,error:false,markPurchased:()=>{},refresh:()=>{statusRefreshes++}},
    setBundleMessage:value=>errors.push(value),setPurchaseError:value=>errors.push(value),setErrorMsg:value=>errors.push(value),setPurchasing:()=>{},setLoading:()=>{},t:key=>key,
    maskPurchaseAttemptBody:protocol.maskPurchaseAttemptBody,isPurchaseUpdateRequired:protocol.isPurchaseUpdateRequired,
    captureMaskPurchaseContext:capture,isCurrentPurchaseAccount:current,isPurchaseAccount:recovery.isPurchaseAccount,
    queueFailedPurchase:recovery.queueFailedPurchase,verifyOwnedMaskPurchase:recovery.verifyOwnedMaskPurchase,
-   isXmasBundleVisible:()=>true,isBundleLimitError:sale.isBundleLimitError,XMAS_BUNDLE_PRODUCT_ID:sale.XMAS_BUNDLE_PRODUCT_ID,
+   isXmasBundleVisible:()=>true,isBundleLimitError:sale.isBundleLimitError,isBundleUnavailableError:sale.isBundleUnavailableError,XMAS_BUNDLE_PRODUCT_ID:sale.XMAS_BUNDLE_PRODUCT_ID,
    isNative:kind!=='ordinary-web',billingReady:true,PACKAGES:[{productId:'masks_30'}],selected:0,selectedPkg:0,api,useStore:store,
    isNativeApp:()=>kind!=='ordinary-web',isPortOneConfigured:()=>true,pgAllowed:true,handleWebPgPurchase:async()=>{pgCalls++},
    initBilling:async()=>true,setBillingReady:()=>{},getProducts:async()=>[],getLastBillingFailure:()=>null,reportAttemptOutcome:()=>{},
@@ -197,6 +198,7 @@ for(const filename of ['src/pages/user/MaskShop.jsx','src/components/MaskChargeM
   else {assert.equal(verifies.length,0);assert.equal(billingState.consumed.length,0)}
   if(kind==='switch-during-billing'){assert.equal(queue()[0].ownerUserId,'A');assert.equal(store.getState().user.id,'B')}
   if(kind==='limit'||kind==='missing-server-owner'||kind==='hidden')assert.equal(sdkCalls,0)
+  if(kind==='unavailable'){assert.equal(sdkCalls,0);assert.equal(pgCalls,0);assert.equal(statusRefreshes,1);assert.deepEqual(errors.filter(Boolean),[])}
   if(kind.includes('upgrade-required')){assert.equal(sdkCalls,0);assert.equal(pgCalls,0);assert.equal(queue().length,0);assert.ok(errors.includes('myPage.purchaseUpdateRequired'))}
   if(kind==='ordinary-web'&&filename.includes('MaskShop'))assert.equal(pgCalls,1)
  }

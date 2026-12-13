@@ -14,7 +14,7 @@ import { goToLogin } from '../../lib/auth'
 import MaskIcon from '../../components/MaskIcon'
 import XmasBundleCard from '../../components/XmasBundleCard'
 import useXmasBundle from '../../hooks/useXmasBundle'
-import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../../lib/xmasBundle'
+import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError, isBundleUnavailableError } from '../../lib/xmasBundle'
 import { applyMaskPurchaseResult, captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../../lib/maskPurchaseResult'
 import { maskPurchaseAttemptBody, isPurchaseUpdateRequired } from '../../lib/maskPurchaseProtocol'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
@@ -557,6 +557,8 @@ export default function MaskShop() {
         if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
         if (isPurchaseUpdateRequired(error)) {
           setError(t('myPage.purchaseUpdateRequired'))
+        } else if (purchaseBundle && isBundleUnavailableError(error)) {
+          bundle.refresh()
         } else if (purchaseBundle && isBundleLimitError(error)) {
           bundle.markPurchased()
           setError(t('xmasBundle.limitReached'))

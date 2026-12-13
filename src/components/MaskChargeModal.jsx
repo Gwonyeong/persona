@@ -8,7 +8,7 @@ import MaskIcon from './MaskIcon'
 import LayoutPortal from './LayoutPortal'
 import XmasBundleCard from './XmasBundleCard'
 import useXmasBundle from '../hooks/useXmasBundle'
-import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../lib/xmasBundle'
+import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError, isBundleUnavailableError } from '../lib/xmasBundle'
 import { captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../lib/maskPurchaseResult'
 import { maskPurchaseAttemptBody, isPurchaseUpdateRequired } from '../lib/maskPurchaseProtocol'
 
@@ -81,6 +81,8 @@ export default function MaskChargeModal({ onClose }) {
         if (!isCurrentPurchaseAccount(accountContext)) return
         if (isPurchaseUpdateRequired(error)) {
           setError(t('myPage.purchaseUpdateRequired'))
+        } else if (purchaseBundle && isBundleUnavailableError(error)) {
+          bundle.refresh()
         } else if (purchaseBundle && isBundleLimitError(error)) {
           bundle.markPurchased()
           setError(t('xmasBundle.limitReached'))
