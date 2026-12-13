@@ -6,8 +6,8 @@ import i18n from '../../i18n'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 import LayoutPortal from '../../components/LayoutPortal'
-import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, consumePurchase, getSubscriptionProducts, purchaseSubscription, getActiveSubscriptions, getLastBillingFailure } from '../../lib/billing'
-import { recoverPendingPurchases, queueFailedPurchase } from '../../lib/purchaseRecovery'
+import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, getSubscriptionProducts, purchaseSubscription, getActiveSubscriptions, getLastBillingFailure } from '../../lib/billing'
+import { recoverPendingPurchases, queueFailedPurchase, verifyOwnedMaskPurchase, isPurchaseAccount } from '../../lib/purchaseRecovery'
 import { isAdMobAvailable, initAdMob, showRewardedAd } from '../../lib/admob'
 import { requestInAppReview, REVIEW_REWARD_UI_ENABLED } from '../../lib/review'
 import { goToLogin } from '../../lib/auth'
@@ -15,7 +15,7 @@ import MaskIcon from '../../components/MaskIcon'
 import XmasBundleCard from '../../components/XmasBundleCard'
 import useXmasBundle from '../../hooks/useXmasBundle'
 import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../../lib/xmasBundle'
-import { applyMaskPurchaseResult } from '../../lib/maskPurchaseResult'
+import { applyMaskPurchaseResult, captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../../lib/maskPurchaseResult'
 import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
 import LightCardBackdrop, { CHARGE_ROW_CHARACTERS, ChargeRowBackdrop } from '../../components/LightCardBackdrop'
@@ -172,7 +172,7 @@ export default function MaskShop() {
   // 웹 전용: PG 가격표 조회 + 모바일 결제창 리다이렉트 복귀 처리.
   // 앱에서는 아무것도 하지 않는다 (구글 인앱결제 경로만 사용).
   useEffect(() => {
-    if (isNativeApp() || !isPortOneConfigured() || !token) return
+    if (isNativeApp() || !isPortOneConfigured() || !token || user?.id == null) return
 
     api
       .get('/payments/products')
@@ -188,12 +188,13 @@ export default function MaskShop() {
     const productId = paymentProductId
     if (!impUid || !merchantUid || !productId) return
 
+    const purchaseContext = captureMaskPurchaseContext()
     api
       .post('/payments/complete', { impUid, merchantUid, productId })
-      .then(applyPgPurchaseResult)
+      .then((result) => applyPgPurchaseResult(result, purchaseContext))
       .catch((err) => setPurchaseError(err?.data?.error || t('myPage.purchaseFailed')))
   // Tab/track changes must not replay payment completion when callback params remain.
-  }, [token, paymentImpUid, paymentMerchantUid, paymentProductId])
+  }, [token, user?.id, paymentImpUid, paymentMerchantUid, paymentProductId])
 
   useEffect(() => {
     const native = isNativeBillingAvailable()
@@ -457,15 +458,15 @@ export default function MaskShop() {
   // 이게 없으면 "시도했다"는 기록만 남아, 결제창조차 못 연 유저와 결제창을 닫은 유저를
   // 구분할 수 없다. 실패해도 결제 흐름을 막지 않으므로 await 하지 않는다.
   const reportAttemptOutcome = (attemptId, stage, detail) => {
-    if (!attemptId) return
+    if (!attemptId || useStore.getState().token !== token) return
     api
       .post(`/masks/purchase-attempt/${attemptId}/outcome`, { stage, detail: detail || undefined })
       .catch(() => {})
   }
 
   // 웹 PG 결제 성공 후 처리. 구글 인앱결제 경로와 동일하게 첫 구매 보너스를 반영한다.
-  const applyPgPurchaseResult = (result) => {
-    if (!applyMaskPurchaseResult(result, token)) return
+  const applyPgPurchaseResult = async (result, context) => {
+    if (!await applyMaskPurchaseResult(result, context)) return
     if (result.firstPurchaseBonus) {
       setFirstPurchaseEligible(false)
       window.gtag?.('event', 'first_purchase_bonus', { bonus: result.firstPurchaseBonus })
@@ -506,12 +507,14 @@ export default function MaskShop() {
           return
         }
         try {
+          if (useStore.getState().token !== token) return
+          const purchaseContext = captureMaskPurchaseContext()
           const result = await api.post('/payments/complete', {
             impUid: rsp.imp_uid,
             merchantUid: rsp.merchant_uid,
             productId: product.id,
           })
-          applyPgPurchaseResult(result)
+          await applyPgPurchaseResult(result, purchaseContext)
         } catch (err) {
           setPurchaseError(err?.data?.error || t('myPage.purchaseFailed'))
         } finally {
@@ -525,6 +528,8 @@ export default function MaskShop() {
     if (purchasing || bundleBusy.current) return
     if (requireLogin()) return
     const setError = purchaseBundle ? setBundleMessage : setPurchaseError
+    const accountContext = captureMaskPurchaseContext()
+    if (!accountContext || accountContext.token !== token) { setError(t('myPage.purchaseEnvError')); return }
     if (purchaseBundle) {
       if (!isXmasBundleVisible()) { setError(t('xmasBundle.notOnSale')); return }
       if (bundle.purchased) { setError(t('xmasBundle.limitReached')); return }
@@ -532,20 +537,22 @@ export default function MaskShop() {
       if (!isNative) { setError(t('xmasBundle.appHint')); return }
       bundleBusy.current = true
     }
-    const accountToken = token
     setPurchasing(true)
     setError('')
     let attemptId = null
     try {
       const pkg = purchaseBundle ? { productId: XMAS_BUNDLE_PRODUCT_ID } : PACKAGES[selectedPkg]
+      let purchaseAccount
 
       // 구매 시도 기록 겸 서버 연결 확인.
       // 여기서 실패하면 결제 후 지급 요청도 닿지 못할 가능성이 높다.
       // 돈만 빠져나가고 마스크가 들어가지 않는 상황을 막기 위해 결제창을 열지 않는다.
       try {
         const started = await api.post('/masks/purchase-attempt', { package: pkg.productId })
+        purchaseAccount = started
         attemptId = started?.id ?? null
       } catch (error) {
+        if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
         if (purchaseBundle && isBundleLimitError(error)) {
           bundle.markPurchased()
           setError(t('xmasBundle.limitReached'))
@@ -554,7 +561,7 @@ export default function MaskShop() {
         return
       }
 
-      if (useStore.getState().token !== accountToken) { setPurchasing(false); return }
+      if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
 
       // 웹에서는 PG 결제로 분기한다. 앱(WebView 포함)에서는 이 분기를 절대 타지 않는다.
       // pgAllowed 는 서버가 이메일 허용목록으로 판단한 값 — 계약 전에는 테스트 계정만 true.
@@ -573,7 +580,7 @@ export default function MaskShop() {
         if (ready) await getProducts()
       }
 
-      if (!isNative || !ready) {
+      if (!isNative || !ready || !isPurchaseAccount(purchaseAccount, accountContext)) {
         reportAttemptOutcome(attemptId, 'BLOCKED', isNative ? getLastBillingFailure() : 'NOT_NATIVE')
         setError(t('myPage.purchaseEnvError'))
         setPurchasing(false)
@@ -585,8 +592,8 @@ export default function MaskShop() {
         setError(t('xmasBundle.notOnSale'))
         return
       }
-      if (useStore.getState().token !== accountToken) { setPurchasing(false); return }
-      const result = await purchaseProduct(pkg.productId)
+      if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
+      const result = await purchaseProduct(pkg.productId, purchaseAccount.appAccountToken)
       const purchaseToken = result?.purchaseToken || result?.transactionReceipt?.purchaseToken || result?.receipt
       if (!purchaseToken) {
         reportAttemptOutcome(attemptId, 'NO_TOKEN')
@@ -594,26 +601,36 @@ export default function MaskShop() {
         setPurchasing(false)
         return
       }
-
-      // 지급 요청. 실패해도 토큰을 버리지 않는다 — 결제는 이미 성공했으므로
-      // 큐에 남겨 다음 앱 실행 때 자동으로 다시 지급을 시도한다.
-      let serverRes
-      try {
-        serverRes = await api.post('/masks/verify-purchase', { productId: pkg.productId, purchaseToken })
-      } catch (err) {
-        queueFailedPurchase(pkg.productId, purchaseToken)
-        reportAttemptOutcome(attemptId, 'VERIFY_FAILED', err?.message)
+      queueFailedPurchase(pkg.productId, purchaseToken, purchaseAccount)
+      if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
+      if (result.appAccountToken !== purchaseAccount.appAccountToken) {
         setError(t('myPage.purchasePendingRecovery'))
         setPurchasing(false)
         return
       }
 
-      const applied = applyMaskPurchaseResult(serverRes, accountToken)
+      // 지급 요청. 실패해도 토큰을 버리지 않는다 — 결제는 이미 성공했으므로
+      // 큐에 남겨 다음 앱 실행 때 자동으로 다시 지급을 시도한다.
+      let serverRes
+      let applied
+      try {
+        const verified = await verifyOwnedMaskPurchase(pkg.productId, purchaseToken, purchaseAccount, accountContext)
+        serverRes = verified.result
+        applied = verified.applied
+      } catch (err) {
+        if (isCurrentPurchaseAccount(accountContext)) {
+          reportAttemptOutcome(attemptId, 'VERIFY_FAILED', err?.message)
+          setError(t('myPage.purchasePendingRecovery'))
+        }
+        setPurchasing(false)
+        return
+      }
+
+      if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
       if (purchaseBundle && applied) {
         bundle.markPurchased()
         if (serverRes.bundleLimitReached) setError(t('xmasBundle.ticketsNotGranted'))
       }
-      await consumePurchase(purchaseToken)
       reportAttemptOutcome(attemptId, 'PURCHASED')
       if (applied && !purchaseBundle && serverRes.firstPurchaseBonus) {
         setFirstPurchaseEligible(false)

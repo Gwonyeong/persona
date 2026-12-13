@@ -92,6 +92,7 @@ import ImpersonationBanner from './components/ImpersonationBanner'
 
 function App() {
   const { token, setToken, setUser, clearAuth } = useStore()
+  const userId = useStore((state) => state.user?.id)
   const { i18n } = useTranslation()
 
   const navigate = useNavigate()
@@ -235,9 +236,9 @@ function App() {
   // 예전에는 마스크 상점을 다시 열어야만 복구됐는데, 그걸 기다리지 않고
   // 앱을 켤 때마다 확인한다.
   useEffect(() => {
-    if (!token) return
+    if (!token || userId == null) return
     recoverPendingPurchases().catch(() => {})
-  }, [token])
+  }, [token, userId])
 
   return (
     <>

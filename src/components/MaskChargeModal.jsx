@@ -2,20 +2,14 @@ import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import useStore from '../store/useStore'
-import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, consumePurchase } from '../lib/billing'
-import { recoverPendingPurchases, queueFailedPurchase } from '../lib/purchaseRecovery'
+import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct } from '../lib/billing'
+import { recoverPendingPurchases, queueFailedPurchase, verifyOwnedMaskPurchase, isPurchaseAccount } from '../lib/purchaseRecovery'
 import MaskIcon from './MaskIcon'
 import LayoutPortal from './LayoutPortal'
 import XmasBundleCard from './XmasBundleCard'
 import useXmasBundle from '../hooks/useXmasBundle'
 import { XMAS_BUNDLE_PRODUCT_ID, isXmasBundleVisible, isBundleLimitError } from '../lib/xmasBundle'
-import { applyMaskPurchaseResult } from '../lib/maskPurchaseResult'
-
-async function verifyOnServer(productId, purchaseToken, accountToken) {
-  const result = await api.post('/masks/verify-purchase', { productId, purchaseToken })
-  applyMaskPurchaseResult(result, accountToken)
-  return result
-}
+import { captureMaskPurchaseContext, isCurrentPurchaseAccount } from '../lib/maskPurchaseResult'
 
 export default function MaskChargeModal({ onClose }) {
   const { t } = useTranslation()
@@ -60,6 +54,8 @@ export default function MaskChargeModal({ onClose }) {
   const handlePurchase = async (purchaseBundle = false) => {
     if (loading || bundleBusy.current) return
     const setError = purchaseBundle ? setBundleMessage : setErrorMsg
+    const accountContext = captureMaskPurchaseContext()
+    if (!accountContext || accountContext.token !== accountToken) { setError(t('myPage.purchaseEnvError')); return }
     if (purchaseBundle) {
       if (!isXmasBundleVisible()) { setError(t('xmasBundle.notOnSale')); return }
       if (bundle.purchased) { setError(t('xmasBundle.limitReached')); return }
@@ -72,13 +68,15 @@ export default function MaskChargeModal({ onClose }) {
 
     try {
       const pkg = purchaseBundle ? { productId: XMAS_BUNDLE_PRODUCT_ID } : PACKAGES[selected]
+      let purchaseAccount
 
       // 구매 시도 기록 겸 서버 연결 확인.
       // 여기서 실패하면 결제 후 지급 요청도 닿지 못할 가능성이 높다.
       // 돈만 빠져나가고 마스크가 들어가지 않는 상황을 막기 위해 결제창을 열지 않는다.
       try {
-        await api.post('/masks/purchase-attempt', { package: pkg.productId })
+        purchaseAccount = await api.post('/masks/purchase-attempt', { package: pkg.productId })
       } catch (error) {
+        if (!isCurrentPurchaseAccount(accountContext)) return
         if (purchaseBundle && isBundleLimitError(error)) {
           bundle.markPurchased()
           setError(t('xmasBundle.limitReached'))
@@ -87,8 +85,8 @@ export default function MaskChargeModal({ onClose }) {
         return
       }
 
-      if (useStore.getState().token !== accountToken) return
-      if (!isNative || !billingReady) {
+      if (!isCurrentPurchaseAccount(accountContext)) return
+      if (!isNative || !billingReady || !isPurchaseAccount(purchaseAccount, accountContext)) {
         setError(t('myPage.purchaseEnvError'))
         setLoading(false)
         return
@@ -96,7 +94,7 @@ export default function MaskChargeModal({ onClose }) {
 
       if (purchaseBundle && !isXmasBundleVisible()) { setError(t('xmasBundle.notOnSale')); return }
       // Google Play 결제
-      const result = await purchaseProduct(pkg.productId)
+      const result = await purchaseProduct(pkg.productId, purchaseAccount.appAccountToken)
 
       // 서버에서 검증 + 마스크 지급
       const token = result?.purchaseToken || result?.transactionReceipt?.purchaseToken || result?.receipt
@@ -105,24 +103,24 @@ export default function MaskChargeModal({ onClose }) {
         setLoading(false)
         return
       }
+      queueFailedPurchase(pkg.productId, token, purchaseAccount)
+      if (!isCurrentPurchaseAccount(accountContext)) return
+      if (result.appAccountToken !== purchaseAccount.appAccountToken) { setError(t('myPage.purchasePendingRecovery')); return }
 
       // 지급 요청. 실패해도 토큰을 버리지 않는다 — 결제는 이미 성공했으므로
       // 큐에 남겨 다음 앱 실행 때 자동으로 다시 지급을 시도한다.
       let serverRes
       try {
-        serverRes = await verifyOnServer(pkg.productId, token, accountToken)
+        const verified = await verifyOwnedMaskPurchase(pkg.productId, token, purchaseAccount, accountContext)
+        serverRes = verified.result
       } catch (err) {
-        queueFailedPurchase(pkg.productId, token)
-        setError(t('myPage.purchasePendingRecovery'))
+        if (isCurrentPurchaseAccount(accountContext)) setError(t('myPage.purchasePendingRecovery'))
         setLoading(false)
         return
       }
 
-      // 클라이언트 측에서도 consume 처리 (재구매 가능하게)
-      await consumePurchase(token)
-
-      if (useStore.getState().token !== accountToken) return
-      if (purchaseBundle && useStore.getState().token === accountToken) {
+      if (!isCurrentPurchaseAccount(accountContext)) return
+      if (purchaseBundle) {
         bundle.markPurchased()
         if (serverRes.bundleLimitReached) { setError(t('xmasBundle.ticketsNotGranted')); return }
       }

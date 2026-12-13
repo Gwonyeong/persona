@@ -120,13 +120,17 @@ export async function getProducts() {
   }
 }
 
-export async function purchaseProduct(productId) {
+export async function purchaseProduct(productId, appAccountToken) {
   if (!NativePurchases) throw new Error('Billing not available')
+  if (!appAccountToken) throw new Error('Purchase account required')
 
   const result = await NativePurchases.purchaseProduct({
     productIdentifier: productId,
     productType: PURCHASE_TYPE.INAPP,
-    isConsumable: true,
+    appAccountToken,
+    // Keep the receipt available until our server has verified its owner and grant.
+    isConsumable: false,
+    autoAcknowledgePurchases: false,
   })
 
   return result
@@ -144,14 +148,15 @@ export async function consumePurchase(purchaseToken) {
   }
 }
 
-export async function getPendingPurchases() {
-  if (!NativePurchases) return []
+export async function getPendingPurchases(appAccountToken) {
+  if (!NativePurchases || !appAccountToken) return []
 
   try {
     const { purchases } = await NativePurchases.getPurchases({
       productType: PURCHASE_TYPE.INAPP,
+      appAccountToken,
     })
-    return purchases.filter((p) => ['PURCHASED', '1'].includes(p.purchaseState ?? ''))
+    return purchases.filter((p) => p.appAccountToken === appAccountToken && ['PURCHASED', '1'].includes(p.purchaseState ?? ''))
   } catch (e) {
     console.error('Get pending purchases failed:', e)
     return []

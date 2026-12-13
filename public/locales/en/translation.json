@@ -1717,7 +1717,7 @@
     "masks": "{{count}} Masks",
     "tickets": "{{count}} Outfit Vouchers",
     "price": "₩9,900",
-    "period": "Dec 20–31 (KST) · Once per account",
+    "period": "Until Dec 31 (KST) · Once per account",
     "hint": "Vouchers can only be used on outfits available for purchase by your account.",
     "buy": "Buy for {{price}}",
     "purchased": "Purchased",
