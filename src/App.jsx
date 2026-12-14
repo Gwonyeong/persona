@@ -39,6 +39,7 @@ import AdminNotifications from './pages/admin/Notifications'
 // User
 import UserLayout from './pages/user/UserLayout'
 import Home from './pages/user/Home'
+import YearRecap from './pages/user/YearRecap'
 import CharacterDetail from './pages/user/CharacterDetail'
 import Storyline from './pages/user/Storyline'
 import Scenario from './pages/user/Scenario'
@@ -299,6 +300,7 @@ function App() {
       {/* 유저 - 탭바 레이아웃 */}
       <Route element={<UserLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/recap" element={<YearRecap />} />
         <Route path="/feed" element={<Navigate to="/group-chats" replace />} />
         <Route path="/group-chats" element={<GroupChatList />} />
         <Route path="/group-chats/cast/:conceptId" element={<GroupChatCast />} />

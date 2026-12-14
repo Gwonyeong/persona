@@ -83,7 +83,7 @@ export default function UserLayout() {
     location.pathname === '/group-chats/new' ||
     location.pathname.startsWith('/group-chats/cast/') ||
     location.pathname.match(/^\/vn\/\d/)
-  const isFullscreenPage = isChatPage || location.pathname.startsWith('/characters/')
+  const isFullscreenPage = isChatPage || location.pathname.startsWith('/characters/') || location.pathname === '/recap'
   // 가챠 페이지는 박스가 화면을 풀-블리드로 채우는 디자인 — 탭바·푸터·하단 spacer 모두 숨김.
   const isGachaPage = location.pathname.startsWith('/gacha')
   const hideFooter = isFullscreenPage || isGachaPage

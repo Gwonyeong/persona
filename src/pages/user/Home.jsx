@@ -7,6 +7,7 @@ import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 import usePrefersReducedData from '../../hooks/usePrefersReducedData'
 import HomeDiscovery from '../../components/HomeDiscovery'
+import YearRecapBanner from '../../components/recap/YearRecapBanner'
 import HomeIcon from '../../components/HomeIcon'
 import LayoutPortal from '../../components/LayoutPortal'
 import XmasHomePromo from '../../components/XmasHomePromo'
@@ -176,6 +177,7 @@ export default function Home() {
           )}
         </div>
       </header>
+      {!showSearch && !search && <YearRecapBanner />}
       <HomeDiscovery key={debouncedSearch} characters={dataKey === requestKey ? characters : []} search={debouncedSearch} loading={loading || dataKey !== requestKey} error={error} onRetry={() => setRetry((value) => value + 1)} reducedData={reducedData} safetyMode={safetyMode} />
       {Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && <XmasHomePromo blocked={showLangModal || showSearch || !!search} />}
       {/* 사업자 정보 푸터 */}
