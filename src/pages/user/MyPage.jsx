@@ -369,6 +369,18 @@ export default function MyPage() {
             <polyline points="9 18 15 12 9 6" />
           </svg>
         </button>
+        <button
+          type="button"
+          data-menu-item="year-recap"
+          onClick={() => navigate('/recap')}
+          className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3.5 text-left text-sm hover:bg-gray-800/50 transition-colors"
+          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+        >
+          <span className="text-gray-200">{t('recap.title')}</span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600 flex-shrink-0">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
         {dbUser?.role === 'ADMIN' && (
           <button
             onClick={() => navigate('/admin')}
