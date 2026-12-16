@@ -123,7 +123,6 @@ export default function useCall({ conversationId, callMode = 'continue', onTurnC
       const body = await res.text().catch(() => '')
       let code = 'CALL_FAILED'
       if (res.status === 402) code = 'INSUFFICIENT_MASKS'
-      else if (res.status === 403) code = 'SUBSCRIPTION_REQUIRED'
       const p = { code, message: body || `HTTP ${res.status}` }
       setError(p); onError?.(p)
       setPhase((ph) => (ph === 'idle' ? ph : 'ready'))

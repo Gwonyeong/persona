@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import useCall from '../hooks/useCall'
 import useStore from '../store/useStore'
 
-const COST_PER_TURN = 3
+// 서버 calls.js CALL_TURN_MASK_COST 와 맞출 것 (2026-12-16 3 → 5, 음성 채팅 기본가와 동일)
+const COST_PER_TURN = 5
 
 const BUTTON_RESET = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
@@ -118,7 +119,6 @@ export default function CallSheet({ open, onClose, onFreeUsesExhausted, conversa
     callMode,
     onError: (err) => {
       const map = {
-        SUBSCRIPTION_REQUIRED: t('chat.call.needLight'),
         INSUFFICIENT_MASKS: t('chat.call.errorInsufficientMasks'),
       }
       setErrorMsg(map[err.code] || t('chat.call.errorSend'))

@@ -634,7 +634,6 @@ export default function Chat() {
   const [activeCallMode, setActiveCallMode] = useState(null)
   // CallSession 메타데이터 — '통화 기록 이어서' 버튼 노출/비노출 + 턴 수 표시용. null=미로드.
   const [callSessionMeta, setCallSessionMeta] = useState(null)
-  const [showLightOnlyModal, setShowLightOnlyModal] = useState(false)
   const [voiceMode, setVoiceMode] = useState(false)
   // Safety Mode: true=SFW 유지(기본), false=NSFW 허용. 인증된 유저만 OFF 가능.
   const [safetyMode, setSafetyMode] = useState(true)
@@ -723,10 +722,6 @@ export default function Chat() {
   const remainingFreeVoiceUses = user?.freeVoiceUses ?? 0
   const canUseFreeVoice = subscriptionTier === 'FREE' && remainingFreeVoiceUses > 0
   const handleCallClick = async () => {
-    if (!canCallUnlimited && remainingFreeCalls <= 0) {
-      setShowLightOnlyModal(true)
-      return
-    }
     // 통화 진입 전 Play Store 업데이트 체크 — 새 버전이 있으면 IMMEDIATE 풀스크린 업데이트 UI 트리거.
     // 유저가 업데이트를 수락하면 앱이 재시작되어 이 코드는 반환되지 않고, 거부/실패 시 UPDATE_REQUIRED throw.
     try {
@@ -3078,8 +3073,7 @@ export default function Chat() {
           refetchCallSessionMeta()
         }}
         onFreeUsesExhausted={() => {
-          setActiveCallMode(null)
-          setShowLightOnlyModal(true)
+          // 체험 소진 후에도 통화는 이어진다 — 다음 턴부터 마스크 과금 (2026-12-16 구독 전용 게이트 제거)
           if (token) api.get('/auth/me').then(({ user: u }) => setUser(u)).catch(() => {})
           refetchCallSessionMeta()
         }}
@@ -3148,41 +3142,6 @@ export default function Chat() {
         </div>
       )}
 
-      {/* 무료 통화 횟수 소진 시 안내 모달 */}
-      {showLightOnlyModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 px-6" onClick={() => setShowLightOnlyModal(false)}>
-          <div
-            className="bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex flex-col items-center text-center">
-              <div className="w-12 h-12 rounded-full bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center mb-3">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-300">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                </svg>
-              </div>
-              <h3 className="text-base font-semibold text-white mb-2">{t('chat.call.lightOnlyTitle')}</h3>
-              <p className="text-sm text-gray-400 whitespace-pre-line mb-5">{t('chat.call.lightOnlyDesc')}</p>
-              <div className="flex gap-2 w-full">
-                <button
-                  onClick={() => setShowLightOnlyModal(false)}
-                  className="flex-1 px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium rounded-xl transition-colors"
-                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                >
-                  {t('common.close')}
-                </button>
-                <button
-                  onClick={() => { setShowLightOnlyModal(false); navigate('/mask-shop?tab=subscription') }}
-                  className="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-colors"
-                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                >
-                  {t('chat.call.viewSubscription')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* 통화 진입 바텀시트 — 통화 기록이 있으면 '이어서' 버튼을 위에 보여줌 */}
       {showCallChooser && (
