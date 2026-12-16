@@ -554,7 +554,15 @@ export default function Storyline() {
       setScriptIndex(scriptIndex - 1)
       return
     }
-    if (nodeIndex === 0 || nodeIndex <= lockedAtIndex) return
+    // 맨 첫 줄에선 돌아갈 곳이 없다 — 좌측 탭이 무반응이면 "안 넘어간다"로 읽혀서(문의 #114·#123) 앞으로 진행시킨다.
+    // 단, 첫 줄이 곧 선택지 대기 화면이면 진행하지 않는다 (선택 강제 — 우측 탭과 동일).
+    if (nodeIndex === 0) {
+      const atChoice = isAtLastItem && Array.isArray(node.choices) && node.choices.length > 0
+      const pendingUserSend = node.nodeType === 'CHAT' && currentItem?.mode === 'user' && !userSent
+      if (!atChoice || pendingUserSend) advance()
+      return
+    }
+    if (nodeIndex <= lockedAtIndex) return
     const prevNode = sequence[nodeIndex - 1]
     setNodeIndex(nodeIndex - 1)
     const prevHasScript = prevNode?.nodeType === 'CHAPTER' || prevNode?.nodeType === 'CHAT'
@@ -885,6 +893,9 @@ export default function Storyline() {
           masks={masks}
           onChoice={handleChoiceClick}
           selectingChoiceId={selectingChoiceId}
+          // 텍스트 박스는 스크롤 때문에 pointer-events-auto 라 아래 탭 영역을 덮는다 —
+          // 박스를 탭해도 넘어가게 직접 advance 를 건다. 선택지 대기 중엔 우측 탭과 똑같이 막는다.
+          onAdvance={waitingChoice ? undefined : advance}
         />
       )}
 
@@ -1212,7 +1223,7 @@ export default function Storyline() {
 //   character: 캐릭터명 좌측 뱃지(인디고), content
 //   user: 유저명 우측 뱃지(에메랄드), content
 // ───────────────────────────────────────────────────────────
-function VnTextBoxView({ item, storyline, user, showChoices, choices, masks, onChoice, selectingChoiceId }) {
+function VnTextBoxView({ item, storyline, user, showChoices, choices, masks, onChoice, selectingChoiceId, onAdvance }) {
   const { t } = useTranslation()
   let speakerName = null
   let badgeSide = 'left'
@@ -1242,7 +1253,10 @@ function VnTextBoxView({ item, storyline, user, showChoices, choices, masks, onC
           style={MESSAGE_AREA_STYLE}
         >
           {text && (
-            <div className="relative pointer-events-auto">
+            <div
+              className={`relative pointer-events-auto ${onAdvance ? 'cursor-pointer' : ''}`}
+              onClick={onAdvance}
+            >
               {speakerName && (
                 <span
                   className={`absolute -top-2.5 z-10 ${badgeSide === 'right' ? 'right-3' : 'left-3'} px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap shadow-lg ${badgeColor} text-white`}
