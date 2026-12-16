@@ -29,6 +29,32 @@ export function getLastBillingFailure() {
   return lastInitFailure
 }
 
+// 결제창을 유저가 닫은(취소한) 에러인지 판정한다.
+//
+// @capgo/native-purchases 8.3.0 안드로이드는 Play 결제 결과가 OK 가 아니면 응답코드와 무관하게
+// (USER_CANCELED · ITEM_ALREADY_OWNED · ERROR 전부) 코드 없이 "Purchase is not purchased" 로
+// reject 한다. 그래서 기존의 'USER_CANCELED' 문자열 판정은 한 번도 맞지 않았고, 취소가 전부
+// 결제 실패로 처리돼 단품 결제 취소 시 영어 원문 에러가 떴다 (PurchaseAttempt CANCELED 전 기간 0건,
+// ERROR 가 시도의 19~33% — 2026-12-16 조사).
+// 진짜 실패(카드 거절 등)는 Play 가 자체 오류 화면을 먼저 보여주므로, 코드 없는 이 문구는
+// 취소로 취급한다. "이미 보유" 잠김은 Play API 로 확인해 해당 사례가 없었다.
+// 9.x 는 err.code 로 실제 응답코드(USER_CANCELED 등)를 넘긴다 — 코드가 있으면 그걸 믿는다.
+const AMBIGUOUS_NOT_PURCHASED = 'Purchase is not purchased'
+
+export function isPurchaseCanceledError(err) {
+  const msg = err?.message || ''
+  const code = typeof err?.code === 'string' ? err.code : ''
+  if (code === 'USER_CANCELED' || msg.includes('USER_CANCELED') || msg.includes('userCancelled')) return true
+  return !code && msg.includes(AMBIGUOUS_NOT_PURCHASED)
+}
+
+// 취소가 확실한 경우와 위의 "코드 없는 애매한 문구"를 구분해 서버 기록(detail)에 남긴다.
+// 플러그인을 9.x 로 올리면 AMBIGUOUS 가 사라지는지로 효과를 확인할 수 있다.
+export function purchaseCancelDetail(err) {
+  const msg = err?.message || ''
+  return !err?.code && msg.includes(AMBIGUOUS_NOT_PURCHASED) ? 'AMBIGUOUS_NOT_PURCHASED' : null
+}
+
 export function isNativeBillingAvailable() {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
 }

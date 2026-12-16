@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import useStore from '../store/useStore'
-import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct } from '../lib/billing'
+import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, isPurchaseCanceledError } from '../lib/billing'
 import { recoverPendingPurchases, queueFailedPurchase, verifyOwnedMaskPurchase, isPurchaseAccount } from '../lib/purchaseRecovery'
 import MaskIcon from './MaskIcon'
 import LayoutPortal from './LayoutPortal'
@@ -133,8 +133,7 @@ export default function MaskChargeModal({ onClose }) {
       }
       onClose()
     } catch (err) {
-      const msg = err?.message || ''
-      if (msg.includes('USER_CANCELED') || msg.includes('userCancelled')) {
+      if (isPurchaseCanceledError(err)) {
         // 사용자 취소 — 에러 표시 안 함
       } else {
         setError(t('myPage.purchaseFailed'))

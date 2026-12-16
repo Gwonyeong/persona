@@ -6,7 +6,7 @@ import i18n from '../../i18n'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 import LayoutPortal from '../../components/LayoutPortal'
-import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, getSubscriptionProducts, purchaseSubscription, getActiveSubscriptions, getLastBillingFailure } from '../../lib/billing'
+import { isNativeBillingAvailable, initBilling, getProducts, purchaseProduct, getSubscriptionProducts, purchaseSubscription, getActiveSubscriptions, getLastBillingFailure, isPurchaseCanceledError, purchaseCancelDetail } from '../../lib/billing'
 import { recoverPendingPurchases, queueFailedPurchase, verifyOwnedMaskPurchase, isPurchaseAccount } from '../../lib/purchaseRecovery'
 import { isAdMobAvailable, initAdMob, showRewardedAd } from '../../lib/admob'
 import { requestInAppReview, REVIEW_REWARD_UI_ENABLED } from '../../lib/review'
@@ -309,9 +309,9 @@ export default function MaskShop() {
       const meRes = await api.get('/auth/me')
       if (meRes.user) useStore.getState().setUser(meRes.user)
     } catch (err) {
-      const msg = err?.message || ''
-      if (!msg.includes('USER_CANCELED') && !msg.includes('userCancelled')) {
-        setSubError(msg || t('subscription.subscribeError'))
+      // 취소면 아무것도 띄우지 않는다. 실패여도 플러그인 원문(영어)은 노출하지 않는다.
+      if (!isPurchaseCanceledError(err)) {
+        setSubError(t('subscription.subscribeError'))
       }
     }
     setSubLoading(false)
@@ -645,10 +645,11 @@ export default function MaskShop() {
       }
     } catch (err) {
       const msg = err?.message || ''
-      const canceled = msg.includes('USER_CANCELED') || msg.includes('userCancelled')
-      reportAttemptOutcome(attemptId, canceled ? 'CANCELED' : 'ERROR', canceled ? null : msg)
+      const canceled = isPurchaseCanceledError(err)
+      reportAttemptOutcome(attemptId, canceled ? 'CANCELED' : 'ERROR', canceled ? purchaseCancelDetail(err) : msg)
+      // 취소면 아무것도 띄우지 않는다. 실패여도 플러그인 원문(영어)은 노출하지 않는다.
       if (!canceled) {
-        setError(purchaseBundle ? t('myPage.purchaseFailed') : msg || t('myPage.purchaseFailed'))
+        setError(t('myPage.purchaseFailed'))
       }
     } finally {
       if (purchaseBundle) { bundleBusy.current = false; setPurchasing(false) }
