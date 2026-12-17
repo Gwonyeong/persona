@@ -22,6 +22,7 @@ import StyleTicketIcon from '../../components/StyleTicketIcon'
 import ShopPromoSection from '../../components/ShopPromoSection'
 import LightCardBackdrop, { CHARGE_ROW_CHARACTERS, ChargeRowBackdrop } from '../../components/LightCardBackdrop'
 import MaskPass from './MaskPass'
+import { markStyleSeen, readSeenStyles, showStyleNewBadge } from '../../lib/seenStyles'
 import Gacha from './Gacha'
 import { MASK_SHOP_DIRECTORY, MASK_SHOP_OVERVIEW, maskShopTab, maskShopTabParams } from '../../lib/maskShopNavigation'
 import {
@@ -123,7 +124,14 @@ export default function MaskShop() {
   const [purchasingStyleId, setPurchasingStyleId] = useState(null)
   const [detailState, setDetailState] = useState(null) // { key, item } — 의상 상세 모달 대상
   const detailStyle = detailState?.key === stylesKey ? detailState.item : null
-  const setDetailStyle = (item) => setDetailState(item ? { key: stylesKey, item } : null)
+  // 유저별 '열어본 의상' — 상세를 한 번 열면 그 유저에게서 NEW 뱃지가 사라진다 (홈 의상 탭과 공유)
+  const seenUserId = user?.id ?? null
+  const [seenStylesState, setSeenStylesState] = useState(() => ({ userId: seenUserId, seen: readSeenStyles(seenUserId) }))
+  const seenStyles = seenStylesState.userId === seenUserId ? seenStylesState.seen : readSeenStyles(seenUserId)
+  const setDetailStyle = (item) => {
+    if (item) setSeenStylesState({ userId: seenUserId, seen: markStyleSeen(seenUserId, item.styleId) })
+    setDetailState(item ? { key: stylesKey, item } : null)
+  }
 
   // 다른 페이지에서 스크롤된 상태로 진입해도 상점은 항상 최상단부터 보이게.
   // UserLayout 의 main 이 실제 스크롤 컨테이너 — 그쪽을 0 으로.
@@ -1287,8 +1295,8 @@ export default function MaskShop() {
                           )}
                         </div>
                       </div>
-                      {/* 최근 공개 의상 (서버 isNew = 공개 3일 이내). 보유하면 숨김 */}
-                      {item.isNew && !item.owned && (
+                      {/* 최근 공개 의상 (서버 isNew = 공개 7일 이내) 중 이 유저가 아직 안 열어본 것. 보유하면 숨김 */}
+                      {showStyleNewBadge(item, seenStyles) && (
                         <span
                           className="absolute -top-1 -right-1.5 px-1.5 py-[2px] bg-red-500 text-white text-[9px] font-bold rounded-md leading-none ring-2 ring-gray-950 pointer-events-none"
                           style={{ letterSpacing: '0.03em' }}

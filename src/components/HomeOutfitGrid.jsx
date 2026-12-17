@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
@@ -7,6 +7,7 @@ import { goToLogin } from '../lib/auth'
 import { resizedImageUrl, IMG_W } from '../lib/imageUrl'
 import MaskIcon from './MaskIcon'
 import { FollowedContentEmpty } from './HomeFollowFilter'
+import { readSeenStyles, showStyleNewBadge } from '../lib/seenStyles'
 
 // 홈 '의상' 탭 — 상점 판매 의상 9:16 그리드 (최신순, 무한 스크롤).
 // 계약: GET /characters/shop/styles?limit&offset[&safe=1][&followed=1] → { items, total, limit, offset, nextOffset }
@@ -30,7 +31,7 @@ function OutfitPrice({ item, needVerify }) {
   )
 }
 
-function OutfitCard({ item, safetyMode, adultVerified }) {
+function OutfitCard({ item, safetyMode, adultVerified, isNew }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const needVerify = item.adultOnly && (safetyMode || !adultVerified)
@@ -51,8 +52,8 @@ function OutfitCard({ item, safetyMode, adultVerified }) {
         )}
       </div>
       {item.owned && <span className="home-outfit-badge">{t('maskShop.styleOwned')}</span>}
-      {/* 최근 공개 의상 (서버 isNew = 공개 3일 이내). 보유 뱃지와 같은 자리, 보유하면 숨김 */}
-      {item.isNew && !item.owned && <span className="home-outfit-new">NEW</span>}
+      {/* 최근 공개 의상 중 이 유저가 아직 안 열어본 것 (lib/seenStyles). 보유 뱃지와 같은 자리, 보유하면 숨김 */}
+      {isNew && <span className="home-outfit-new">NEW</span>}
       <div className="home-character-caption">
         <h3>{item.name}</h3>
         <p className="home-outfit-character">{item.characterName}</p>
@@ -67,6 +68,9 @@ export default function HomeOutfitGrid({ safetyMode = false, followedOnly = fals
   const navigate = useNavigate()
   const token = useStore((s) => s.token)
   const adultVerified = !!useStore((s) => s.user?.adultVerified)
+  const userId = useStore((s) => s.user?.id ?? null)
+  // 유저별 열어본 의상 — 카드를 누르면 상점 상세가 열리며 기록되고, 돌아오면 이 그리드가 다시 마운트돼 반영된다
+  const seenStyles = useMemo(() => readSeenStyles(userId), [userId])
   const [retry, setRetry] = useState(0)
   // 요청 키와 함께 저장 — SAFE 토글 직후 첫 렌더나 늦게 도착한 이전 응답이 새 목록을 덮지 않게 한다 (HomeStoryGrid 와 동일)
   const requestKey = `${safetyMode ? 1 : 0}:${followedOnly ? 1 : 0}:${i18n.language}:${token || ''}:${adultVerified ? 1 : 0}:${retry}`
@@ -151,7 +155,7 @@ export default function HomeOutfitGrid({ safetyMode = false, followedOnly = fals
         followedOnly ? <FollowedContentEmpty kind="outfits" /> : <div className="home-discovery-empty" role="status"><p>{t('home.outfits.empty')}</p></div>
       ) : (
         <div className="home-character-grid">
-          {current.items.map((item) => <OutfitCard key={item.styleId} item={item} safetyMode={safetyMode} adultVerified={adultVerified} />)}
+          {current.items.map((item) => <OutfitCard key={item.styleId} item={item} safetyMode={safetyMode} adultVerified={adultVerified} isNew={showStyleNewBadge(item, seenStyles)} />)}
         </div>
       )}
 
