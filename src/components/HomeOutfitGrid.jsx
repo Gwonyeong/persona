@@ -51,6 +51,8 @@ function OutfitCard({ item, safetyMode, adultVerified }) {
         )}
       </div>
       {item.owned && <span className="home-outfit-badge">{t('maskShop.styleOwned')}</span>}
+      {/* 최근 공개 의상 (서버 isNew = 공개 3일 이내). 보유 뱃지와 같은 자리, 보유하면 숨김 */}
+      {item.isNew && !item.owned && <span className="home-outfit-new">NEW</span>}
       <div className="home-character-caption">
         <h3>{item.name}</h3>
         <p className="home-outfit-character">{item.characterName}</p>

@@ -1287,6 +1287,15 @@ export default function MaskShop() {
                           )}
                         </div>
                       </div>
+                      {/* 최근 공개 의상 (서버 isNew = 공개 3일 이내). 보유하면 숨김 */}
+                      {item.isNew && !item.owned && (
+                        <span
+                          className="absolute -top-1 -right-1.5 px-1.5 py-[2px] bg-red-500 text-white text-[9px] font-bold rounded-md leading-none ring-2 ring-gray-950 pointer-events-none"
+                          style={{ letterSpacing: '0.03em' }}
+                        >
+                          NEW
+                        </span>
+                      )}
                     </div>
                     {/* 캐릭터 프로필 이미지 + 이름 */}
                     <div className="flex items-center gap-1 max-w-full px-0.5">
