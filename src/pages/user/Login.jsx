@@ -43,9 +43,10 @@ export default function Login() {
   const googleBtnRef = useRef(null)
   // 우리 Capacitor 앱 — 시스템 브라우저 + 딥링크로 로그인한다.
   const inWebView = isNativeApp()
-  // 다른 앱의 내장 브라우저(인스타그램·카카오톡 등) — Google 이 내장 WebView 의 OAuth 를 막으므로
-  // 여기서는 로그인할 수 없다. 안드로이드는 Play 스토어의 앱으로 유도하고,
-  // 앱이 없는 iOS 는 외부 브라우저(Safari)로 내보낸다.
+  // 다른 앱의 내장 브라우저(인스타그램·카카오톡 등).
+  // 안드로이드는 Play 스토어의 앱으로 유도한다.
+  // 앱이 없는 iOS 는 일반 웹과 같은 구글 로그인 버튼을 그대로 띄우고, 막히면 쓰라고 Safari 로 여는 링크를 아래에 둔다
+  // (2026-12-18 — 구글이 인앱 브라우저를 실제로 막는지 실기기로 확인되지 않아 우선 시도해 보기로 함).
   const inApp = !inWebView && isInAppBrowser()
   const inAppStore = inApp && isAndroid()
   const [showInAppGuide, setShowInAppGuide] = useState(false)
@@ -96,7 +97,7 @@ export default function Login() {
   }, [])
 
   useEffect(() => {
-    if (inWebView || inApp) return
+    if (inWebView || inAppStore) return
 
     const initGoogle = () => {
       window.google.accounts.id.initialize({
@@ -271,9 +272,9 @@ export default function Login() {
         )}
 
         <div className="flex items-center justify-center w-full">
-          {inWebView || inApp ? (
+          {inWebView || inAppStore ? (
             <button
-              onClick={inAppStore ? () => openPlayStore() : inApp ? handleOpenExternal : handleWebViewLogin}
+              onClick={inAppStore ? () => openPlayStore() : handleWebViewLogin}
               className="flex items-center justify-center gap-3 text-white text-base font-medium rounded-2xl transition-colors"
               style={{
                 outline: 'none',
@@ -311,9 +312,18 @@ export default function Login() {
 
         {inApp && (
           <div className="mt-3 flex flex-col items-center gap-2 text-center" style={{ maxWidth: 360, wordBreak: 'keep-all' }}>
-            <p className="text-xs text-white/70 leading-relaxed">
-              {inAppStore ? t('login.inAppStoreNotice') : t('login.inAppNotice')}
-            </p>
+            {inAppStore ? (
+              <p className="text-xs text-white/70 leading-relaxed">{t('login.inAppStoreNotice')}</p>
+            ) : (
+              <button
+                type="button"
+                onClick={handleOpenExternal}
+                className="text-xs text-white/70 leading-relaxed underline underline-offset-2"
+                style={{ ...NO_OUTLINE, background: 'none', border: 'none', padding: 0 }}
+              >
+                {t('login.inAppOpenSafari')}
+              </button>
+            )}
             {!inAppStore && showInAppGuide && (
               <div
                 className="w-full px-4 py-3 rounded-xl flex flex-col items-center gap-2"

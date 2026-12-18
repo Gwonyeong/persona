@@ -722,7 +722,8 @@
     "adminId": "아이디",
     "adminPw": "비밀번호",
     "adminSigningIn": "로그인 중...",
-    "adminSignIn": "로그인"
+    "adminSignIn": "로그인",
+    "inAppOpenSafari": "로그인이 안 되나요? Safari로 열기"
   },
   "welcome": {
     "title": "안녕하세요~ 만나서 반가워요!",
@@ -879,7 +880,12 @@
     "continueStory": "이어서 진행",
     "startStory": "스토리 시작",
     "backToModeSelect": "← 모드 다시 선택",
-    "styleShopBanner": "이 복장은 마스크로 구매할 수 있어요!"
+    "styleShopBanner": "이 복장은 마스크로 구매할 수 있어요!",
+    "voiceLabelLocked": "성인 보이스",
+    "adultTeaserHero": "세이프 모드 해제 시 성인 콘텐츠 {{count}}개 공개",
+    "adultTeaserTitle": "성인 전용 표정 {{count}}장",
+    "adultTeaserBody": "성인인증 후 세이프 모드를 끄면 볼 수 있어요",
+    "adultTeaserCta": "세이프 모드 해제"
   },
   "masks": {
     "pkg30": "30개",

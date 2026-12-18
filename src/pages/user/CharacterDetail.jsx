@@ -28,19 +28,21 @@ function isVideoUrl(url) {
 
 // 예시 음성 재생 칩 (일반 / 흥분). audioUrl 있는 샘플만 노출.
 // 흥분(aroused) 샘플은 성인인증(adultVerified) 안 된 유저에게 잠금.
+// 미인증이면 서버가 음원 없이 { locked: true } 만 내려준다 (lib/safeCopy) — 그래도 칩은 보여서 "더 있다"를 알린다.
+// 잠긴 칩 라벨은 성적 키워드를 피한다 (2026-12-03 Play 심사가 비로그인 웹의 성인 키워드로 거부).
 // variant: 'overlay'(프로필 이미지 위, 반투명) | 'sheet'(바텀시트 상단, 솔리드)
 function VoiceSampleChips({ character, user, playingVoice, onToggle, onLockedTap, t, variant = 'sheet' }) {
   const samples = character?.voiceSamples
-  if (!samples?.normal?.audioUrl && !samples?.aroused?.audioUrl) return null
+  if (!samples?.normal?.audioUrl && !samples?.aroused?.audioUrl && !samples?.aroused?.locked) return null
   const overlay = variant === 'overlay'
   const iconSize = overlay ? 11 : 13
   return (
     <div className={`flex items-center gap-2 ${overlay ? 'mb-2 pointer-events-auto' : 'flex-wrap'}`}>
       {['normal', 'aroused'].map((kind) => {
         const sample = samples?.[kind]
-        if (!sample?.audioUrl) return null
+        if (!sample?.audioUrl && !sample?.locked) return null
         const isAroused = kind === 'aroused'
-        const locked = isAroused && !user?.adultVerified
+        const locked = isAroused && (!user?.adultVerified || !sample?.audioUrl)
         const isPlaying = playingVoice === kind
         // 잠긴 흥분 칩은 비활성이 아니라 클릭 시 성인인증으로 유도한다.
         return (
@@ -75,7 +77,7 @@ function VoiceSampleChips({ character, user, playingVoice, onToggle, onLockedTap
                 </svg>
               )}
             </span>
-            {isAroused ? t('character.voiceLabelAroused') : t('character.voiceLabelNormal')}
+            {isAroused ? (locked ? t('character.voiceLabelLocked') : t('character.voiceLabelAroused')) : t('character.voiceLabelNormal')}
           </button>
         )
       })}
@@ -540,6 +542,14 @@ export default function CharacterDetail() {
 
   const seo = characterMeta(character)
 
+  // 성인 콘텐츠 잠금 안내 — 미인증(비로그인 포함)에게만. 서버가 흥분 이미지 URL 을 비워서 내려준다.
+  const adultLocked = !user?.adultVerified
+  const lockedAdultCount = adultLocked ? expressionRows.aroused.length : 0
+  const goAdultUnlock = () => {
+    if (!token) { goToLogin(navigate); return }
+    navigate('/adult-verify')
+  }
+
   const completeTour = () => {
     setUser({
       ...user,
@@ -581,7 +591,24 @@ export default function CharacterDetail() {
               이미지 탭(스토리 열기)을 통과시키고, 음성 칩만 pointer-events-auto로 클릭을 받는다. */}
           <div className="absolute inset-x-0 bottom-0 px-4 pb-5 pt-14 text-left pointer-events-none">
             {/* 예시 음성 (이름 위) */}
-            <VoiceSampleChips variant="overlay" character={character} user={user} playingVoice={playingVoice} onToggle={toggleVoiceSample} onLockedTap={() => navigate('/adult-verify')} t={t} />
+            <VoiceSampleChips variant="overlay" character={character} user={user} playingVoice={playingVoice} onToggle={toggleVoiceSample} onLockedTap={goAdultUnlock} t={t} />
+            {/* 첫 화면에서 "세이프 모드 뒤에 더 있다"를 알린다 — 미인증 + 잠긴 표정이 있을 때만 */}
+            {lockedAdultCount > 0 && (
+              <button
+                type="button"
+                onClick={goAdultUnlock}
+                className="pointer-events-auto mb-2 inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-[11px] font-semibold text-white bg-black/55 border border-white/25 backdrop-blur-sm"
+                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              >
+                <span className="w-5 h-5 rounded-full bg-pink-500/80 flex items-center justify-center flex-shrink-0">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                {t('character.adultTeaserHero', { count: lockedAdultCount })}
+              </button>
+            )}
             {hasStories && (
               <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full mb-2 ${storyViewed ? 'bg-gray-700/80' : 'bg-gradient-to-r from-purple-500 via-pink-500 to-orange-400'}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-white" />
@@ -813,6 +840,25 @@ export default function CharacterDetail() {
 
               {expressionRows.aroused.length > 0 && (
                 <div className="relative">
+                  {adultLocked && (
+                    <div
+                      className="mb-2 px-3 py-2.5 rounded-xl bg-pink-500/10 border border-pink-500/30 flex items-center gap-3"
+                      style={{ wordBreak: 'keep-all' }}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-pink-100">{t('character.adultTeaserTitle', { count: lockedAdultCount })}</p>
+                        <p className="text-xs text-pink-200/80 mt-0.5 leading-relaxed">{t('character.adultTeaserBody')}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={goAdultUnlock}
+                        className="flex-shrink-0 px-3 py-2 rounded-lg bg-pink-500 text-white text-xs font-bold"
+                        style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                      >
+                        {t('character.adultTeaserCta')}
+                      </button>
+                    </div>
+                  )}
                   <div className="grid grid-cols-3 gap-2">
                     {(arousedExpanded ? expressionRows.aroused : expressionRows.aroused.slice(0, EXPRESSION_INITIAL_LIMIT)).map((img) => {
                       const hasVideo = !!img.videoFilePath
@@ -825,19 +871,31 @@ export default function CharacterDetail() {
                           className="relative rounded-xl overflow-hidden bg-gray-800 border border-gray-700"
                           style={{ aspectRatio: '9 / 16' }}
                         >
-                          {/* 베이스 이미지 */}
-                          <img
-                            src={img.filePath}
-                            alt={img.emotion}
-                            className="absolute inset-0 w-full h-full object-cover"
-                            style={!seen ? { filter: 'blur(16px)' } : undefined}
-                            draggable={false}
-                          />
+                          {/* 베이스 이미지 — 미인증이면 서버가 URL 을 비워 보낸다 */}
+                          {img.filePath && (
+                            <img
+                              src={img.filePath}
+                              alt={img.emotion}
+                              className="absolute inset-0 w-full h-full object-cover"
+                              style={!seen ? { filter: 'blur(16px)' } : undefined}
+                              draggable={false}
+                            />
+                          )}
 
-                          {/* 안 본 이미지 → 블러 + 자물쇠 */}
+                          {/* 안 본 이미지 → 블러 + 자물쇠. 미인증이면 탭해서 잠금 해제 동선으로 */}
                           {!seen && (
                             <>
-                              <div className="absolute inset-0 bg-black/40" />
+                              {adultLocked ? (
+                                <button
+                                  type="button"
+                                  onClick={goAdultUnlock}
+                                  className="absolute inset-0 bg-black/40"
+                                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                                  aria-label={t('character.adultTeaserCta')}
+                                />
+                              ) : (
+                                <div className="absolute inset-0 bg-black/40" />
+                              )}
                               <div className="absolute inset-0 flex items-center justify-center text-white pointer-events-none">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                   <rect x="3" y="11" width="18" height="11" rx="2" />
@@ -1297,7 +1355,7 @@ export default function CharacterDetail() {
             {chatModal.step === 'mode' && (
               <div className="flex flex-col gap-2.5">
                 {/* 예시 음성 (상단) — 흥분은 성인인증 안 된 유저에게 잠금 */}
-                <VoiceSampleChips variant="sheet" character={character} user={user} playingVoice={playingVoice} onToggle={toggleVoiceSample} onLockedTap={() => { closeChatModal(); navigate('/adult-verify') }} t={t} />
+                <VoiceSampleChips variant="sheet" character={character} user={user} playingVoice={playingVoice} onToggle={toggleVoiceSample} onLockedTap={() => { closeChatModal(); goAdultUnlock() }} t={t} />
                 {/* 기본 채팅 카드 */}
                 <div className="rounded-2xl border border-gray-700/60 bg-gray-800/40 p-4">
                   <div className="flex items-start gap-3 mb-3">

@@ -722,7 +722,8 @@
     "adminId": "ID",
     "adminPw": "パスワード",
     "adminSigningIn": "ログイン中...",
-    "adminSignIn": "ログイン"
+    "adminSignIn": "ログイン",
+    "inAppOpenSafari": "ログインできない場合はSafariで開く"
   },
   "welcome": {
     "title": "こんにちは～ 会えて嬉しいです！",
@@ -879,7 +880,12 @@
     "continueStory": "続けて進める",
     "startStory": "ストーリーを始める",
     "backToModeSelect": "← モードを選び直す",
-    "styleShopBanner": "この衣装はマスクで購入できます！"
+    "styleShopBanner": "この衣装はマスクで購入できます！",
+    "voiceLabelLocked": "成人向けボイス",
+    "adultTeaserHero": "セーフモード解除で成人向けコンテンツ{{count}}件を公開",
+    "adultTeaserTitle": "成人向け表情 {{count}}枚",
+    "adultTeaserBody": "年齢確認のあとセーフモードをオフにすると見られます",
+    "adultTeaserCta": "セーフモード解除"
   },
   "masks": {
     "pkg30": "30個",

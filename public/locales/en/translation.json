@@ -723,7 +723,8 @@
     "adminId": "ID",
     "adminPw": "Password",
     "adminSigningIn": "Signing in...",
-    "adminSignIn": "Sign in"
+    "adminSignIn": "Sign in",
+    "inAppOpenSafari": "Can't sign in? Open in Safari"
   },
   "welcome": {
     "title": "Hi there~ So nice to meet you!",
@@ -880,7 +881,12 @@
     "continueStory": "Continue story",
     "startStory": "Start story",
     "backToModeSelect": "← Choose mode again",
-    "styleShopBanner": "You can buy this outfit with masks!"
+    "styleShopBanner": "You can buy this outfit with masks!",
+    "voiceLabelLocked": "18+ voice",
+    "adultTeaserHero": "{{count}} adult items unlock when Safety Mode is off",
+    "adultTeaserTitle": "{{count}} adult-only expressions",
+    "adultTeaserBody": "Verify your age and turn off Safety Mode to see them",
+    "adultTeaserCta": "Turn off Safety Mode"
   },
   "masks": {
     "pkg30": "30",
