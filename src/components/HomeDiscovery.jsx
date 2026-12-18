@@ -91,6 +91,11 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   const selectTab = (next) => {
     setTab(next)
     sectionRef.current?.scrollIntoView({ block: 'start' })
+    // 스토리 탭을 열면 "확인함" — 배지를 바로 지우고 서버에 기록. 이후 새로 공개되는 스토리만 다시 센다.
+    if (next === 'stories' && token) {
+      setUnstarted({ key: storyKey, count: 0 })
+      api.post('/storylines/seen').catch(() => {})
+    }
   }
   const handleTabKey = (event, current) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
@@ -104,7 +109,8 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   }
   const chooseRelation = (value) => setRelation(value)
 
-  // '스토리' 탭 배지 — 1화를 아직 시작하지 않은 스토리 수. 비로그인·0 이면 숨김, 10 이상은 9+.
+  // '스토리' 탭 배지 — 스토리 탭을 마지막으로 연 뒤 새로 공개됐고 아직 시작 안 한 스토리 수(한 번도 안 열었으면 시작 안 한 전체).
+  // 비로그인·0 이면 숨김, 10 이상은 9+.
   // Home 은 라우트라 스토리를 보고 돌아오면 다시 마운트되며 새로 읽는다.
   // 응답을 요청 키와 함께 저장 — SAFE 를 켠 직후 첫 렌더에 OFF 기준 숫자가 남지 않게 한다.
   const token = useStore((s) => s.token)
