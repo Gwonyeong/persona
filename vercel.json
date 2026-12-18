@@ -1,5 +1,18 @@
 {
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    {
+      "source": "/characters/:id(\\d+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot|[Cc]rawler|[Ss]pider|Yeti|Daumoa|facebookexternalhit|meta-external|kakaotalk-scrap|Google-InspectionTool|GoogleOther|Mediapartners-Google|WhatsApp|Slurp|Embedly|Iframely).*"
+        }
+      ],
+      "missing": [{ "type": "query", "key": "_spa" }],
+      "destination": "/api/character-page?id=:id"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -1,4 +1,6 @@
 import { Helmet } from 'react-helmet-async'
+import { SITE_ORIGIN } from '../../lib/seo'
+import PageMeta from '../../components/PageMeta'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
 
@@ -10,8 +12,8 @@ export default function Terms() {
     <div className="flex flex-col min-h-screen bg-gray-950 text-gray-100">
       <Helmet>
         <title>{t('terms.pageTitle')}</title>
-        <meta name="description" content={t('terms.metaDescription')} />
       </Helmet>
+      <PageMeta title={t('terms.pageTitle')} description={t('terms.metaDescription')} url={`${SITE_ORIGIN}/terms`} />
 
       {/* 헤더 */}
       <div className="flex items-center p-4">

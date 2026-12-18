@@ -4,6 +4,8 @@ import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { Capacitor } from '@capacitor/core'
 import { api } from '../../lib/api'
+import { SITE_ORIGIN } from '../../lib/seo'
+import PageMeta from '../../components/PageMeta'
 import useStore from '../../store/useStore'
 import usePrefersReducedData from '../../hooks/usePrefersReducedData'
 import HomeDiscovery from '../../components/HomeDiscovery'
@@ -142,10 +144,8 @@ export default function Home() {
     <div className="home-main relative">
       <Helmet>
         <title>{t('home.title')}</title>
-        <meta name="description" content={t('home.metaDescription')} />
-        <meta property="og:title" content={t('home.ogTitle')} />
-        <meta property="og:description" content={t('home.ogDescription')} />
       </Helmet>
+      <PageMeta title={t('home.ogTitle')} description={t('home.metaDescription')} url={`${SITE_ORIGIN}/`} />
       <header className="home-header">
         <div className="home-header-row">
           {showSearch ? (

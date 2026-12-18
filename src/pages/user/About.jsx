@@ -1,4 +1,6 @@
 import { Helmet } from 'react-helmet-async'
+import { SITE_ORIGIN } from '../../lib/seo'
+import PageMeta from '../../components/PageMeta'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -10,10 +12,8 @@ export default function About() {
     <div className="flex flex-col min-h-screen bg-gray-950 text-gray-100">
       <Helmet>
         <title>{t('home.title')}</title>
-        <meta name="description" content={t('about.metaDescription')} />
-        <meta property="og:title" content={t('home.ogTitle')} />
-        <meta property="og:description" content={t('home.ogDescription')} />
       </Helmet>
+      <PageMeta title={t('home.ogTitle')} description={t('about.metaDescription')} url={`${SITE_ORIGIN}/about`} />
 
       {/* 헤더 */}
       <div className="flex items-center p-4">

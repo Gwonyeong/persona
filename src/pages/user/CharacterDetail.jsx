@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
+import { characterMeta } from '../../lib/seo'
+import PageMeta from '../../components/PageMeta'
 import { getTagInfo } from '../../lib/tagLabel'
 import useStore from '../../store/useStore'
 import { GACHA_SHOP_URL } from '../../lib/maskShopNavigation'
@@ -536,6 +538,8 @@ export default function CharacterDetail() {
   const heroVideoUrl = isVideoUrl(heroMedia) ? heroMedia : null
   const onlineStatus = getCharacterOnlineStatus(character.activeHours)
 
+  const seo = characterMeta(character)
+
   const completeTour = () => {
     setUser({
       ...user,
@@ -546,10 +550,11 @@ export default function CharacterDetail() {
 
   return (
     <div className="flex flex-col h-full bg-gray-950 text-gray-100">
+      {/* api/character-page.js 가 봇에게 끼워 주는 태그와 같은 값 (둘 다 characterMeta 사용) */}
       <Helmet>
-        <title>{character.name} - Pesona</title>
-        <meta name="description" content={character.description} />
+        <title>{seo.title}</title>
       </Helmet>
+      <PageMeta title={seo.title} description={seo.description} image={seo.image} url={seo.url} type="profile" />
 
       {/* 스크롤 영역 */}
       <div className="flex-1 overflow-auto">
