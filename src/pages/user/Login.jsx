@@ -5,13 +5,34 @@ import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 import i18n from '../../i18n'
 import { isNativeApp } from '../../lib/webPayment'
+import { isAndroid, isInAppBrowser, openInExternalBrowser, openPlayStore } from '../../lib/inAppBrowser'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
 
-const isWebView = () => {
-  const ua = navigator.userAgent || ''
-  return /wv|WebView/i.test(ua) || (ua.includes('Android') && ua.includes('Version/'))
+const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
+
+// 클립보드 API 가 막힌 내장 브라우저용 폴백 포함.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    try {
+      const el = document.createElement('textarea')
+      el.value = text
+      el.setAttribute('readonly', '')
+      el.style.position = 'fixed'
+      el.style.opacity = '0'
+      document.body.appendChild(el)
+      el.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(el)
+      return ok
+    } catch {
+      return false
+    }
+  }
 }
 
 export default function Login() {
@@ -20,7 +41,15 @@ export default function Login() {
   const [searchParams] = useSearchParams()
   const { setToken, setUser, token } = useStore()
   const googleBtnRef = useRef(null)
-  const inWebView = isWebView()
+  // 우리 Capacitor 앱 — 시스템 브라우저 + 딥링크로 로그인한다.
+  const inWebView = isNativeApp()
+  // 다른 앱의 내장 브라우저(인스타그램·카카오톡 등) — Google 이 내장 WebView 의 OAuth 를 막으므로
+  // 여기서는 로그인할 수 없다. 안드로이드는 Play 스토어의 앱으로 유도하고,
+  // 앱이 없는 iOS 는 외부 브라우저(Safari)로 내보낸다.
+  const inApp = !inWebView && isInAppBrowser()
+  const inAppStore = inApp && isAndroid()
+  const [showInAppGuide, setShowInAppGuide] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
   const hadTokenRef = useRef(!!token)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -67,7 +96,7 @@ export default function Login() {
   }, [])
 
   useEffect(() => {
-    if (inWebView) return
+    if (inWebView || inApp) return
 
     const initGoogle = () => {
       window.google.accounts.id.initialize({
@@ -149,6 +178,37 @@ export default function Login() {
     }
   }
 
+  // 외부 브라우저에서는 지금 로그인 화면을 그대로 연다 (returnTo 유지).
+  const handleOpenExternal = () => {
+    openInExternalBrowser(window.location.href)
+    // 넘어갔다면 이 화면은 가려진다. 그대로 보이면 자동 전환이 안 된 것이므로 직접 여는 방법을 안내.
+    setTimeout(() => {
+      if (document.visibilityState === 'visible') setShowInAppGuide(true)
+    }, 1500)
+  }
+
+  const handleCopyLink = async () => {
+    if (await copyText(window.location.href)) {
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2000)
+    }
+  }
+
+  const googleIcon = (
+    <svg width="18" height="18" viewBox="0 0 18 18">
+      <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" />
+      <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" />
+      <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.997 8.997 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" />
+      <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" />
+    </svg>
+  )
+
+  const storeIcon = (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path fill="#fff" d="M4 1.9v14.2c0 .7.76 1.13 1.36.77l11.5-7.1a.9.9 0 0 0 0-1.54L5.36 1.13A.9.9 0 0 0 4 1.9Z" />
+    </svg>
+  )
+
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
       <style>{`.gis-btn-wrap iframe { border-radius: 999px !important; }`}</style>
@@ -211,9 +271,9 @@ export default function Login() {
         )}
 
         <div className="flex items-center justify-center w-full">
-          {inWebView ? (
+          {inWebView || inApp ? (
             <button
-              onClick={handleWebViewLogin}
+              onClick={inAppStore ? () => openPlayStore() : inApp ? handleOpenExternal : handleWebViewLogin}
               className="flex items-center justify-center gap-3 text-white text-base font-medium rounded-2xl transition-colors"
               style={{
                 outline: 'none',
@@ -225,13 +285,8 @@ export default function Login() {
                 border: '1px solid rgba(255,255,255,0.18)',
               }}
             >
-              <svg width="18" height="18" viewBox="0 0 18 18">
-                <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" />
-                <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" />
-                <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.997 8.997 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" />
-                <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" />
-              </svg>
-              {t('login.googleLogin')}
+              {inAppStore ? storeIcon : googleIcon}
+              {inAppStore ? t('login.inAppStore') : t('login.googleLogin')}
             </button>
           ) : (
             <div
@@ -253,6 +308,31 @@ export default function Login() {
             />
           )}
         </div>
+
+        {inApp && (
+          <div className="mt-3 flex flex-col items-center gap-2 text-center" style={{ maxWidth: 360, wordBreak: 'keep-all' }}>
+            <p className="text-xs text-white/70 leading-relaxed">
+              {inAppStore ? t('login.inAppStoreNotice') : t('login.inAppNotice')}
+            </p>
+            {!inAppStore && showInAppGuide && (
+              <div
+                className="w-full px-4 py-3 rounded-xl flex flex-col items-center gap-2"
+                style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)' }}
+                role="status"
+              >
+                <p className="text-xs text-white/85 leading-relaxed">{t('login.inAppGuide')}</p>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="text-xs font-semibold text-white rounded-lg px-3"
+                  style={{ ...NO_OUTLINE, height: 32, background: 'rgba(255,255,255,0.16)', border: 'none' }}
+                >
+                  {linkCopied ? t('login.inAppLinkCopied') : t('login.inAppCopyLink')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {showTestLogin && (
           <div className="w-full flex flex-col items-center" style={{ maxWidth: 360 }}>

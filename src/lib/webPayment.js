@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { isInAppBrowser } from './inAppBrowser'
 
 // 웹 전용 PG 결제 게이트 + 포트원 V1 SDK 로더.
 //
@@ -16,6 +17,9 @@ export function isNativeApp() {
     // Capacitor 미주입 환경(일반 브라우저) — UA 판별로 넘어간다.
   }
   const ua = navigator.userAgent || ''
+  // 인스타그램·카카오톡 같은 다른 앱의 내장 브라우저도 UA 에 `wv` 가 들어간다.
+  // 그건 우리 앱이 아니라 웹 방문자이므로 먼저 걸러낸다.
+  if (isInAppBrowser(ua)) return false
   return /wv|WebView/i.test(ua) || (ua.includes('Android') && ua.includes('Version/'))
 }
 
