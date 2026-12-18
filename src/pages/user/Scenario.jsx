@@ -17,9 +17,9 @@ import MaskIcon from '../../components/MaskIcon'
 const CARD_WIDTH_PCT = 88
 const PEEK_PAD_PCT = (100 - CARD_WIDTH_PCT) / 2 // 첫·마지막 카드도 가운데 올 수 있게 트랙 앞뒤에 넣는 스페이서 폭
 
-// 파트 썸네일 슬라이드 — 결과 페이지의 premiumMedia를 그대로 사용 (잠긴 항목은 약한 블러)
+// 파트 썸네일 슬라이드 — 결과 페이지의 premiumMedia를 그대로 사용 (잠긴 항목은 블러 — 3px은 내용이 그대로 보여 16px로 올림, 가장자리 번짐은 scale로 가림)
 const THUMB_SLIDE_INTERVAL_MS = 2000
-const LOCKED_MEDIA_STYLE = { filter: 'blur(3px)', transform: 'scale(1.03)' }
+const LOCKED_MEDIA_STYLE = { filter: 'blur(16px)', transform: 'scale(1.12)' }
 
 export default function Scenario() {
   const { t } = useTranslation()

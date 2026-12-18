@@ -1640,7 +1640,7 @@ function ResultView({ node, storyline, premiumMedia = [], token, nextPart, onClo
 
         {premiumMedia.length > 0 && (() => {
           const unlockedCount = premiumMedia.filter((m) => m.unlocked).length
-          const lockedStyle = { filter: 'blur(3px)', transform: 'scale(1.03)' }
+          const lockedStyle = { filter: 'blur(16px)', transform: 'scale(1.12)' } // 상세 페이지(Scenario LOCKED_MEDIA_STYLE)와 같은 세기
           return (
             <div className="mb-8">
               <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-2">
