@@ -1189,6 +1189,7 @@
     "styleTicketBanner": "衣装チケットを{{count}}枚持っています",
     "styleTicketBannerDesc": "好きな衣装をタップして「チケットで受け取る」を選んでください。動画もすべて解放されます。",
     "stylePurchased": "衣装を購入しました！",
+    "webPayConfirmed": "決済を確認しました。マスク{{amount}}個をチャージしました",
     "styleAdultVerify": "成人認証",
     "stylePreviewLabel": "プレビュー",
     "styleUnlockNote": "セットは表情画像と連携動画がすべて解放されます。シングルは表情画像のみ解放され、動画はチャットで個別に解放できます。",

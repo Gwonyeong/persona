@@ -1189,6 +1189,7 @@
     "styleTicketBanner": "의상 구매권 {{count}}장 보유 중",
     "styleTicketBannerDesc": "원하는 의상을 누르고 \"구매권으로 받기\"를 선택하세요. 영상까지 전부 열려요.",
     "stylePurchased": "의상을 구매했어요!",
+    "webPayConfirmed": "결제가 확인되어 마스크 {{amount}}개가 충전됐어요",
     "styleAdultVerify": "성인인증",
     "stylePreviewLabel": "미리보기",
     "styleUnlockNote": "세트는 표정 이미지와 연계 영상이 모두 해금돼요. 단일은 표정 이미지만 해금되고, 영상은 채팅에서 개별로 해금할 수 있어요.",

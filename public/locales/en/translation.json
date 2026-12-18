@@ -1190,6 +1190,7 @@
     "styleTicketBanner": "You have {{count}} Outfit Ticket(s)",
     "styleTicketBannerDesc": "Tap an outfit and choose \"Redeem ticket\". Every video unlocks too.",
     "stylePurchased": "Outfit purchased!",
+    "webPayConfirmed": "Payment confirmed — {{amount}} masks added",
     "styleAdultVerify": "Verify age",
     "stylePreviewLabel": "Preview",
     "styleUnlockNote": "The set unlocks all expression images and their videos. Single unlocks the expression images only — videos can be unlocked individually in chat.",

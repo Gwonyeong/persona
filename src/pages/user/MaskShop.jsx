@@ -32,6 +32,7 @@ import {
   createMerchantUid,
   PORTONE_CHANNEL_KEY,
 } from '../../lib/webPayment'
+import { fetchGrobleEnabled, startGrobleCheckout, confirmGroblePurchase } from '../../lib/groblePayment'
 
 // LIGHT 카드 배경 캐릭터 위로 넘어가는 텍스트 가독성용
 const LIGHT_TEXT_SHADOW = { textShadow: '0 1px 2px rgba(12,10,24,0.9), 0 0 8px rgba(12,10,24,0.7)' }
@@ -89,6 +90,8 @@ export default function MaskShop() {
   const [pgPlans, setPgPlans] = useState([])
   // 서버가 판단한 웹 결제 허용 여부. 계약 전에는 심사·테스트 계정에만 열린다.
   const [pgAllowed, setPgAllowed] = useState(false)
+  // 웹 전용 그로블 결제창 사용 여부 (서버가 설정·허용 계정으로 판단). 앱에서는 항상 false.
+  const [grobleEnabled, setGrobleEnabled] = useState(false)
 
   // 구독
   const [subLoading, setSubLoading] = useState(false)
@@ -205,6 +208,31 @@ export default function MaskShop() {
       .catch((err) => setPurchaseError(err?.data?.error || t('myPage.purchaseFailed')))
   // Tab/track changes must not replay payment completion when callback params remain.
   }, [token, user?.id, paymentImpUid, paymentMerchantUid, paymentProductId])
+
+  // 웹 전용: 그로블 결제창 사용 여부 조회 + 결제창에서 돌아왔을 때 지급 확인.
+  // 결제창은 그로블 사이트로 탭이 넘어갔다 오므로, 돌아온 화면이 서버에 지급 여부를 되묻는다.
+  useEffect(() => {
+    if (isNativeApp() || !token || user?.id == null) { setGrobleEnabled(false); return }
+    let cancelled = false
+    fetchGrobleEnabled().then((enabled) => { if (!cancelled) setGrobleEnabled(enabled) })
+
+    const confirm = () => {
+      confirmGroblePurchase(captureMaskPurchaseContext(), { isCancelled: () => cancelled }).then((result) => {
+        if (cancelled || !result) return
+        if (result.firstPurchaseBonus) setFirstPurchaseEligible(false)
+        setToast({ kind: 'success', text: t('maskShop.webPayConfirmed', { amount: result.granted }) })
+      })
+    }
+    confirm()
+    // 뒤로가기로 돌아오면 브라우저가 떠나기 직전 화면(결제 진행 중 상태)을 그대로 되살린다.
+    const onPageShow = (event) => {
+      if (!event.persisted) return
+      setPurchasing(false)
+      confirm()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => { cancelled = true; window.removeEventListener('pageshow', onPageShow) }
+  }, [token, user?.id])
 
   useEffect(() => {
     const native = isNativeBillingAvailable()
@@ -577,6 +605,19 @@ export default function MaskShop() {
       }
 
       if (!isCurrentPurchaseAccount(accountContext)) { setPurchasing(false); return }
+
+      // 웹에서는 그로블 결제창으로 보낸다. 앱(WebView 포함)에서는 이 분기를 절대 타지 않는다.
+      // 성공하면 탭이 그로블로 넘어가므로 purchasing 은 켜 둔 채로 둔다 (돌아오면 화면이 새로 뜬다).
+      if (!purchaseBundle && !isNativeApp() && grobleEnabled) {
+        try {
+          await startGrobleCheckout(pkg.productId, accountContext.userId)
+        } catch (error) {
+          reportAttemptOutcome(attemptId, 'ERROR', `GROBLE_CHECKOUT:${error?.data?.error || error?.error || error?.message || ''}`.slice(0, 120))
+          setError(t('myPage.purchaseEnvError'))
+          setPurchasing(false)
+        }
+        return
+      }
 
       // 웹에서는 PG 결제로 분기한다. 앱(WebView 포함)에서는 이 분기를 절대 타지 않는다.
       // pgAllowed 는 서버가 이메일 허용목록으로 판단한 값 — 계약 전에는 테스트 계정만 true.
