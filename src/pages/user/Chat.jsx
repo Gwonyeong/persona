@@ -740,11 +740,16 @@ export default function Chat() {
   }
   const { t, i18n } = useTranslation()
 
-  // 캐릭터가 흥분 상태로 진입할 때 사운드 버튼 위에 툴팁 표시. 빠져나오면 자동 닫힘.
+  // 캐릭터가 흥분 상태로 진입할 때 음성 버튼 위에 "목소리 켜보세요" 툴팁 표시. 빠져나오면 자동 닫힘.
+  // 음성 턴의 ~80% 가 흥분 모드라 여기가 음성 전환의 핵심 지점. 이미 켜져 있거나 보이스 없는 캐릭터면 띄우지 않고,
+  // 액션 메뉴가 접혀 있으면 버튼이 안 보이므로 펼쳐준다.
   useEffect(() => {
     const isExcited = !!characterStatus?.isExcited
     if (!prevExcitedRef.current && isExcited) {
-      setExcitedTooltipVisible(true)
+      if (!voiceMode && conversation?.character?.voiceId) {
+        setShowInputButtons(true)
+        setExcitedTooltipVisible(true)
+      }
     } else if (prevExcitedRef.current && !isExcited) {
       setExcitedTooltipVisible(false)
     }
@@ -1811,10 +1816,11 @@ export default function Chat() {
           {excitedTooltipVisible && characterStatus?.isExcited && (
             <div
               ref={excitedTooltipRef}
-              className="absolute bottom-full right-0 mb-2 px-3 py-2 bg-red-600 text-white text-xs rounded-lg shadow-lg whitespace-nowrap animate-slide-up z-30"
+              onClick={() => voiceButtonRef.current?.click()}
+              className="absolute bottom-full right-0 mb-2 px-3 py-2 bg-red-600 text-white text-xs font-semibold rounded-lg shadow-lg whitespace-nowrap animate-slide-up z-30 cursor-pointer"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
-              {t('chat.excitedTooltip')}
+              {t('chat.excitedVoiceTooltip')}
               <div className="absolute top-full right-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-red-600" />
             </div>
           )}
@@ -1822,6 +1828,7 @@ export default function Chat() {
             ref={voiceButtonRef}
             onClick={() => {
               if (tourActive && !character.voiceId) return
+              setExcitedTooltipVisible(false)
               setVoiceMode((v) => {
                 const next = !v
                 api.patch(`/conversations/${id}/voice-mode`, { enabled: next }).catch(() => {})
@@ -1829,35 +1836,42 @@ export default function Chat() {
               })
             }}
             disabled={!token || (tourActive && !character.voiceId)}
-            className={`relative w-7 h-7 rounded-full bg-gray-800/80 hover:bg-gray-700/80 flex items-center justify-center shadow transition-colors ${
-              characterStatus?.isExcited
-                ? 'ring-2 ring-red-400'
-                : voiceMode
-                  ? 'ring-2 ring-emerald-400'
-                  : canUseFreeVoice
-                    ? 'ring-2 ring-emerald-400'
-                    : ''
+            className={`relative h-7 pl-2 pr-2.5 rounded-full flex items-center gap-1 shadow transition-colors whitespace-nowrap ${
+              voiceMode
+                ? 'bg-emerald-600/90 hover:bg-emerald-500/90 text-white'
+                : 'bg-gray-800/80 hover:bg-gray-700/80 text-white'
+            } ${
+              characterStatus?.isExcited && !voiceMode
+                ? 'ring-2 ring-red-400 animate-pulse'
+                : characterStatus?.isExcited
+                  ? 'ring-2 ring-red-400'
+                  : voiceMode
+                    ? 'ring-1 ring-emerald-300'
+                    : canUseFreeVoice
+                      ? 'ring-2 ring-emerald-400'
+                      : 'ring-1 ring-white/25'
             } disabled:opacity-40`}
+            aria-pressed={voiceMode}
+            aria-label={voiceMode ? t('chat.voiceBtnOn') : t('chat.voiceBtnOff')}
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             data-onboarding-target="voice-btn"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={canUseFreeVoice && !characterStatus?.isExcited ? '#6ee7b7' : 'white'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {/* 꺼진 상태도 '음소거(✕)'가 아니라 '켤 수 있는 음성'으로 읽히게 — 파동 1줄 + 라벨 + 추가요금 */}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              {voiceMode ? (
-                <>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                </>
-              ) : (
-                <>
-                  <line x1="18" y1="9" x2="22" y2="13" />
-                  <line x1="22" y1="9" x2="18" y2="13" />
-                </>
-              )}
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              {voiceMode && <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />}
             </svg>
-            {canUseFreeVoice && (
-              <span className="absolute -bottom-1 -right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-emerald-300 text-emerald-900 text-[9px] font-bold flex items-center justify-center shadow">
-                {remainingFreeVoiceUses}
+            <span className="text-[11px] font-semibold leading-none">
+              {voiceMode ? t('chat.voiceBtnOn') : t('chat.voiceBtnOff')}
+            </span>
+            {canUseFreeVoice ? (
+              <span className="text-[9px] font-bold leading-none px-1 py-0.5 rounded-full bg-emerald-300 text-emerald-900">
+                {t('chat.voiceBtnFree', { count: remainingFreeVoiceUses })}
+              </span>
+            ) : (
+              <span className={`text-[10px] font-bold leading-none flex items-center gap-px ${voiceMode ? 'text-emerald-200' : 'text-gray-300'}`}>
+                +{safetyMode === false ? 7 : 4}<MaskIcon className="text-[10px]" />
               </span>
             )}
           </button>
