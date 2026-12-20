@@ -99,9 +99,7 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
   const activeFacets = useMemo(() => filter.filter((tag) => facets.some((facet) => facet.options.some((option) => option.value === tag))), [filter, facets])
   const narrowed = activeFacets.length > 0
   const results = useMemo(() => filterByFacets(characters, activeFacets), [characters, activeFacets])
-  const visibleGroups = groups.filter((group) => group.items.length)
-  const featured = groups.find((group) => group.id === NEIGHBOR_CONCEPT)?.allItems[0]
-  const titleFor = (group) => group.titleKey ? t(`home.discovery.shelves.${group.titleKey}`) : group.label
+  const featured = groups.find((group) => group.id === NEIGHBOR_CONCEPT)?.items[0]
   const updateFilter = (tags) => {
     setFilter(tags)
     saveHomeFilter(tags)
@@ -211,7 +209,7 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
               ) : (
                 <div className="home-discovery-empty" role="status"><p>{t('filter.noMatch')}</p><button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} onClick={() => updateFilter([])}>{t('filter.reset')}</button></div>
               )
-            ) : visibleGroups.map((group) => <CharacterShelf key={group.id} title={titleFor(group)} characters={group.items} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />)}
+            ) : groups.map((group) => <CharacterShelf key={group.id} title={group.label || t('home.discovery.shelves.other')} characters={group.items} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />)}
           </div>
         )}
         {!search && !narrowed && !loading && !error && <div className="home-secondary-content"><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></div>}
