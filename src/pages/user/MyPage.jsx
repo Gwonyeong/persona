@@ -10,6 +10,8 @@ import { requestPushPermission, getPushPermissionStatus, unregisterPushNotificat
 import MaskIcon from '../../components/MaskIcon'
 import HomeIcon from '../../components/HomeIcon'
 import LayoutPortal from '../../components/LayoutPortal'
+import FontSizePicker from '../../components/FontSizePicker'
+import { getUserChatFontSize } from '../../lib/chatFontSize'
 import './MyPage.css'
 
 const LANGUAGES = [
@@ -41,6 +43,27 @@ function resizeImage(file, maxSize = 512) {
   })
 }
 
+// 모달 포커스 — 열면 현재 선택값으로, Tab 은 안에서만 돌고, Esc 로 닫으면 연 버튼으로 돌아간다
+function useDialogFocus(open, dialogRef, triggerRef, setOpen) {
+  useEffect(() => {
+    if (!open) return
+    const dialog = dialogRef.current
+    const trigger = triggerRef.current
+    const buttons = dialog.querySelectorAll('button')
+    dialog.querySelector('[aria-pressed="true"], [aria-checked="true"]')?.focus()
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); setOpen(false) }
+      if (event.key === 'Tab') {
+        const first = buttons[0], last = buttons[buttons.length - 1]
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+      }
+    }
+    dialog.addEventListener('keydown', handleKeyDown)
+    return () => { dialog.removeEventListener('keydown', handleKeyDown); trigger?.focus() }
+  }, [open, dialogRef, triggerRef, setOpen])
+}
+
 export default function MyPage() {
   const { t } = useTranslation()
   const { token, masks, setMasks, clearAuth, user, setPushEnabled } = useStore()
@@ -58,6 +81,7 @@ export default function MyPage() {
   // 예전에는 OS 권한만 봐서, 끈 직후에도 앱을 다시 켜면 켜진 것처럼 보였다.
   const pushOn = pushStatus === 'granted' && user?.pushEnabled !== false
   const [showLangModal, setShowLangModal] = useState(false)
+  const [showFontSizeModal, setShowFontSizeModal] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'collection' ? 'collection' : 'profile')
   // 탭 전환 시 URL 쿼리 동기화 — 보관함 상세에서 뒤로가기(navigate(-1)) 시 보관함 탭 복원
@@ -144,23 +168,10 @@ export default function MyPage() {
   const languageDialogRef = useRef(null)
   const languageTriggerRef = useRef(null)
 
-  useEffect(() => {
-    if (!showLangModal) return
-    const dialog = languageDialogRef.current
-    const trigger = languageTriggerRef.current
-    const buttons = dialog.querySelectorAll('button')
-    dialog.querySelector('[aria-pressed="true"]')?.focus()
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); setShowLangModal(false) }
-      if (event.key === 'Tab') {
-        const first = buttons[0], last = buttons[buttons.length - 1]
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
-      }
-    }
-    dialog.addEventListener('keydown', handleKeyDown)
-    return () => { dialog.removeEventListener('keydown', handleKeyDown); trigger?.focus() }
-  }, [showLangModal])
+  const fontSizeDialogRef = useRef(null)
+  const fontSizeTriggerRef = useRef(null)
+  useDialogFocus(showLangModal, languageDialogRef, languageTriggerRef, setShowLangModal)
+  useDialogFocus(showFontSizeModal, fontSizeDialogRef, fontSizeTriggerRef, setShowFontSizeModal)
 
   const verificationRow = (emphasized = false) => (
     <button type="button" onClick={() => navigate('/adult-verify')} disabled={!verificationKnown}
@@ -176,7 +187,7 @@ export default function MyPage() {
   )
 
   return (
-    <div className="mypage-page relative">
+    <div className="mypage-page fs-scaled relative">
       <Helmet>
         <title>{t('myPage.title')}</title>
         <meta name="description" content={t('myPage.metaDescription')} />
@@ -230,7 +241,7 @@ export default function MyPage() {
             <button
               onClick={() => fileInputRef.current?.click()}
               aria-label={t('common.edit')}
-              className="relative w-20 h-20 rounded-full bg-gray-800 overflow-hidden flex-shrink-0 group"
+              className="relative sw-20 sh-20 rounded-full bg-gray-800 overflow-hidden flex-shrink-0 group"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
               {avatarDisplay ? (
@@ -282,7 +293,7 @@ export default function MyPage() {
           </div>
         ) : (
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-gray-800 overflow-hidden flex-shrink-0">
+            <div className="sw-14 sh-14 rounded-full bg-gray-800 overflow-hidden flex-shrink-0">
               {account?.avatarUrl ? (
                 <img src={account.avatarUrl} alt="" className="w-full h-full object-cover" />
               ) : (
@@ -385,7 +396,24 @@ export default function MyPage() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <span className="text-gray-400 text-[13px]">{currentLang.label}</span>
+            <span className="text-gray-400 fs-[13px]">{currentLang.label}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </div>
+        </button>
+        <button
+          ref={fontSizeTriggerRef}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={showFontSizeModal}
+          onClick={() => setShowFontSizeModal(true)}
+          className="mypage-setting-row"
+          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+        >
+          <span className="text-gray-200">{t('chatSettings.fontSize.heading')}</span>
+          <div className="mypage-row-end">
+            <span className="text-gray-400 fs-[13px]">{t(`chatSettings.fontSize.options.${getUserChatFontSize(user)}`)}</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
               <polyline points="9 18 15 12 9 6" />
             </svg>
@@ -445,10 +473,25 @@ export default function MyPage() {
       </>
       )}
 
+      {/* 글자 크기 모달 */}
+      {showFontSizeModal && (
+        <LayoutPortal>
+        <div className="mypage-language-overlay fs-scaled">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setShowFontSizeModal(false)} />
+          <div ref={fontSizeDialogRef} role="dialog" aria-modal="true" aria-labelledby="mypage-font-size-title" className="mypage-language-dialog relative bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-sm">
+            <h2 id="mypage-font-size-title" className="text-base font-bold text-white text-center mb-1">{t('chatSettings.fontSize.heading')}</h2>
+            <p className="text-xs text-gray-400 text-center mb-4 break-keep">{t('chatSettings.fontSize.description')}</p>
+            <FontSizePicker />
+            <button type="button" className="mt-3 min-h-11 w-full text-sm text-gray-400" onClick={() => setShowFontSizeModal(false)} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>{t('common.close')}</button>
+          </div>
+        </div>
+        </LayoutPortal>
+      )}
+
       {/* 언어 선택 모달 */}
       {showLangModal && (
         <LayoutPortal>
-        <div className="mypage-language-overlay">
+        <div className="mypage-language-overlay fs-scaled">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowLangModal(false)} />
           <div ref={languageDialogRef} role="dialog" aria-modal="true" aria-labelledby="mypage-language-title" className="mypage-language-dialog relative bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-xs">
             <h2 id="mypage-language-title" className="text-base font-bold text-white text-center mb-4">{t('myPage.language')}</h2>
@@ -571,7 +614,7 @@ function CollectionCards({ items, navigate }) {
           className="flex flex-col items-center gap-2"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
-          <div className="relative w-20 h-20 rounded-full overflow-hidden border border-gray-700 bg-gray-800">
+          <div className="relative sw-20 max-w-full aspect-square rounded-full overflow-hidden border border-gray-700 bg-gray-800">
             {character.profileImage ? (
               <img src={character.profileImage} alt={character.name} className="w-full h-full object-cover avatar-crop" />
             ) : (

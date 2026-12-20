@@ -707,7 +707,7 @@ export default function MaskShop() {
   }
 
   return (
-    <div className="relative px-4 pt-4 pb-8">
+    <div className="fs-scaled relative px-4 pt-4 pb-8">
       <Helmet>
         <title>{t('maskShop.title')}</title>
       </Helmet>
@@ -760,7 +760,7 @@ export default function MaskShop() {
               <div className="flex items-center gap-2">
                 <p className="text-base font-bold text-gray-100">{t('subscription.free')}</p>
                 {currentTier === 'FREE' && (
-                  <span className="inline-block px-1.5 py-0.5 bg-green-600/80 rounded text-[9px] font-bold text-white">
+                  <span className="inline-block px-1.5 py-0.5 bg-green-600/80 rounded fs-[9px] font-bold text-white">
                     {t('subscription.current')}
                   </span>
                 )}
@@ -782,7 +782,7 @@ export default function MaskShop() {
               <div className="flex items-center gap-2">
                 <p className="text-base font-bold text-indigo-300">{t('subscription.light')}</p>
                 {currentTier === 'LIGHT' && (
-                  <span className="inline-block px-1.5 py-0.5 bg-green-600/80 rounded text-[9px] font-bold text-white">
+                  <span className="inline-block px-1.5 py-0.5 bg-green-600/80 rounded fs-[9px] font-bold text-white">
                     {t('subscription.current')}
                   </span>
                 )}
@@ -800,7 +800,7 @@ export default function MaskShop() {
               <img
                 src={YOONHARIN_IMAGE_URL}
                 alt=""
-                className="w-14 h-14 rounded-full object-cover border-2 border-indigo-500/40 shrink-0 bg-indigo-500/10"
+                className="sw-14 sh-14 rounded-full object-cover border-2 border-indigo-500/40 shrink-0 bg-indigo-500/10"
                 onError={(e) => { e.currentTarget.style.visibility = 'hidden' }}
               />
               <div className="relative flex-1 bg-indigo-500/25 border border-indigo-400/40 rounded-2xl rounded-bl-sm px-3 py-2">
@@ -830,7 +830,7 @@ export default function MaskShop() {
 
             {/* 각주 — 구독해도 채팅 마스크는 그대로 소모된다는 점을 명시.
                 이 안내가 없어 "구독 = 무제한 채팅"으로 오해하는 문의가 반복됐다. */}
-            <p className="text-[11px] text-gray-400 mb-4 pl-1">{t('subscription.lightNote')}</p>
+            <p className="fs-[11px] text-gray-400 mb-4 pl-1">{t('subscription.lightNote')}</p>
 
             {/* CTA */}
             {currentTier === 'LIGHT' ? (
@@ -872,7 +872,7 @@ export default function MaskShop() {
                           <MaskIcon className="text-base shrink-0" />
                           <div className="min-w-0">
                             <p className="text-sm text-gray-200 truncate">{t('subscription.grantHistoryLabel')}</p>
-                            <p className="text-[11px] text-gray-500">
+                            <p className="fs-[11px] text-gray-500">
                               {new Date(g.createdAt).toLocaleDateString(i18n.language, { year: 'numeric', month: 'long', day: 'numeric' })}
                             </p>
                           </div>
@@ -910,7 +910,7 @@ export default function MaskShop() {
             >
               {restoring ? t('subscription.restoring') : t('subscription.restoreLink')}
             </button>
-            <p className="text-[10px] text-gray-600 text-center leading-relaxed">
+            <p className="fs-[10px] text-gray-600 text-center leading-relaxed">
               {t('subscription.managedByGoogle')}<br />
               {t('subscription.cancelAnytime')}
             </p>
@@ -927,7 +927,7 @@ export default function MaskShop() {
             <div className="relative flex items-center gap-2">
               <h2 id="shop-light-title" className="text-lg font-bold text-[#F5F5F7]">{t('subscription.light')}</h2>
               {currentTier === 'LIGHT' && (
-                <span className="rounded px-1.5 py-0.5 bg-green-600/80 text-[11px] font-bold text-white">{t('subscription.current')}</span>
+                <span className="rounded px-1.5 py-0.5 bg-green-600/80 fs-[11px] font-bold text-white">{t('subscription.current')}</span>
               )}
             </div>
             <p className="relative mt-1 flex items-baseline gap-1" style={LIGHT_TEXT_SHADOW}>
@@ -948,7 +948,7 @@ export default function MaskShop() {
             <button
               type="button"
               onClick={() => setActiveTab('subscription')}
-              className="relative mt-4 w-full min-h-12 rounded-xl border-2 border-[#A78BFA] bg-[#1C1730]/60 text-[15px] font-bold text-[#C4B5FD] focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
+              className="relative mt-4 w-full min-h-12 rounded-xl border-2 border-[#A78BFA] bg-[#1C1730]/60 fs-[15px] font-bold text-[#C4B5FD] focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
               {currentTier === 'LIGHT' ? t('subscription.manageSubscription') : t('subscription.startFree')}
@@ -993,14 +993,14 @@ export default function MaskShop() {
                       </span>
                       <MaskIcon style={{ width: 24, height: 24 }} />
                       <span className="whitespace-nowrap text-base font-semibold text-[#F5F5F7]">{pkg.label}</span>
-                      {pkg.badge && <span className="rounded-full bg-[#8055DF] px-2 py-0.5 text-[11px] font-bold text-white">{pkg.badge}</span>}
+                      {pkg.badge && <span className="rounded-full bg-[#8055DF] px-2 py-0.5 fs-[11px] font-bold text-white">{pkg.badge}</span>}
                       {firstPurchaseEligible && (
                         <span className="text-xs font-bold text-amber-400">{t('masks.firstPurchaseBonus', { count: Math.floor(pkg.amount / 2) })}</span>
                       )}
                     </span>
                     {/* 정가는 판매가 위에 작게 — 320px 에서도 수량·배지·판매가가 한 줄에 남는다 */}
                     <span className="relative flex shrink-0 flex-col items-end whitespace-nowrap leading-tight" style={LIGHT_TEXT_SHADOW}>
-                      {pkg.originalPrice && <span className="text-[11px] text-gray-500 line-through">{pkg.originalPrice}</span>}
+                      {pkg.originalPrice && <span className="fs-[11px] text-gray-500 line-through">{pkg.originalPrice}</span>}
                       <span className="text-base font-bold text-[#F5F5F7]">{pkg.price}</span>
                     </span>
                   </button>
@@ -1051,7 +1051,7 @@ export default function MaskShop() {
                       <span className="rounded-full bg-[#8055DF] px-1.5 min-w-5 text-center text-[11px] font-bold leading-5 text-white" aria-hidden="true">{passCount > 99 ? '99+' : passCount}</span>
                     )}
                     {freeDraws > 0 && (
-                      <span className="truncate rounded-full bg-[#A7F3D0] px-2 text-[11px] font-bold leading-5 text-[#064E3B]" aria-hidden="true">{t('maskShop.gachaFreeBadge', { n: freeDraws > 99 ? '99+' : freeDraws })}</span>
+                      <span className="truncate rounded-full bg-[#A7F3D0] px-2 fs-[11px] font-bold leading-5 text-[#064E3B]" aria-hidden="true">{t('maskShop.gachaFreeBadge', { n: freeDraws > 99 ? '99+' : freeDraws })}</span>
                     )}
                   </span>
                   <svg className="shrink-0 text-gray-500" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
@@ -1279,8 +1279,8 @@ export default function MaskShop() {
             <div className="mb-4 px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/40 flex items-center gap-2.5">
               <span className="text-amber-300 text-lg flex-shrink-0"><StyleTicketIcon /></span>
               <div className="min-w-0">
-                <p className="text-[13px] font-bold text-amber-200">{t('maskShop.styleTicketBanner', { count: styleTickets })}</p>
-                <p className="text-[11px] text-amber-200/70 leading-snug">{t('maskShop.styleTicketBannerDesc')}</p>
+                <p className="fs-[13px] font-bold text-amber-200">{t('maskShop.styleTicketBanner', { count: styleTickets })}</p>
+                <p className="fs-[11px] text-amber-200/70 leading-snug">{t('maskShop.styleTicketBannerDesc')}</p>
               </div>
             </div>
           )}
@@ -1302,7 +1302,7 @@ export default function MaskShop() {
                   >
                     {/* 의상 썸네일 — 홈 스토리처럼 그라데이션 링 원형 */}
                     <div
-                      className={`relative w-16 h-16 rounded-full p-[2px] ${
+                      className={`relative sw-16 sh-16 rounded-full p-[2px] ${
                         item.owned
                           ? 'bg-gradient-to-br from-emerald-400 to-teal-500'
                           : 'bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400'
@@ -1322,7 +1322,7 @@ export default function MaskShop() {
                           )}
                           {needVerify && (
                             <div className="absolute inset-0 flex items-center justify-center bg-gray-800 pointer-events-none">
-                              <span className="text-[10px] font-bold tracking-wide text-white/90 uppercase">safety</span>
+                              <span className="fs-[10px] font-bold tracking-wide text-white/90 uppercase">safety</span>
                             </div>
                           )}
                           {item.owned && (
@@ -1339,7 +1339,7 @@ export default function MaskShop() {
                       {/* 최근 공개 의상 (서버 isNew = 공개 7일 이내) 중 이 유저가 아직 안 열어본 것. 보유하면 숨김 */}
                       {showStyleNewBadge(item, seenStyles) && (
                         <span
-                          className="absolute -top-1 -right-1.5 px-1.5 py-[2px] bg-red-500 text-white text-[9px] font-bold rounded-md leading-none ring-2 ring-gray-950 pointer-events-none"
+                          className="absolute -top-1 -right-1.5 px-1.5 py-[2px] bg-red-500 text-white fs-[9px] font-bold rounded-md leading-none ring-2 ring-gray-950 pointer-events-none"
                           style={{ letterSpacing: '0.03em' }}
                         >
                           NEW
@@ -1353,15 +1353,15 @@ export default function MaskShop() {
                           src={item.characterProfileImage}
                           alt=""
                           draggable={false}
-                          className="w-3.5 h-3.5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-gray-700"
+                          className="sw-3.5 sh-3.5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-gray-700"
                         />
                       ) : (
-                        <div className="w-3.5 h-3.5 rounded-full bg-gray-800 flex-shrink-0" />
+                        <div className="sw-3.5 sh-3.5 rounded-full bg-gray-800 flex-shrink-0" />
                       )}
-                      <span className="text-[11px] text-gray-200 truncate">{item.characterName}</span>
+                      <span className="fs-[11px] text-gray-200 truncate">{item.characterName}</span>
                     </div>
                     {/* 가격 / 상태 */}
-                    <span className="text-[10px] leading-tight w-full text-center truncate">
+                    <span className="fs-[10px] leading-tight w-full text-center truncate">
                       {isBusy ? (
                         <span className="text-gray-400">{t('common.loading')}</span>
                       ) : item.owned ? (
@@ -1389,11 +1389,11 @@ export default function MaskShop() {
       {detailStyle && (
         <LayoutPortal>
         <div
-          className="absolute inset-0 z-[80] bg-black/75 flex items-end"
+          className="fs-scaled absolute inset-0 z-[80] bg-black/75 flex items-end"
           onClick={() => { if (purchasingStyleId !== detailStyle.styleId) setDetailStyle(null) }}
         >
           <div
-            className="w-full rounded-t-3xl bg-gray-900 border-t border-gray-700 p-5"
+            className="w-full max-h-full overflow-y-auto overscroll-contain rounded-t-3xl bg-gray-900 border-t border-gray-700 p-5"
             // FREE 티어 네이티브에서는 하단 AdMob 배너(~60px)가 시트를 덮으므로 그만큼 여백 추가
             style={{ paddingBottom: `calc(env(safe-area-inset-bottom) + ${20 + ((currentTier === 'FREE' && isAdMobAvailable()) ? 60 : 0)}px)` }}
             onClick={(e) => e.stopPropagation()}
@@ -1401,16 +1401,16 @@ export default function MaskShop() {
             {/* 헤더: 캐릭터 프로필 + 이름 + 의상명 */}
             <div className="flex items-center gap-2 mb-4">
               {detailStyle.characterProfileImage ? (
-                <img src={detailStyle.characterProfileImage} alt="" draggable={false} className="w-9 h-9 rounded-full object-cover avatar-crop ring-1 ring-gray-700" />
+                <img src={detailStyle.characterProfileImage} alt="" draggable={false} className="sw-9 sh-9 rounded-full object-cover avatar-crop ring-1 ring-gray-700" />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-gray-800" />
+                <div className="sw-9 sh-9 rounded-full bg-gray-800" />
               )}
               <div className="min-w-0">
-                <p className="text-[11px] text-gray-400 truncate">{detailStyle.characterName}</p>
+                <p className="fs-[11px] text-gray-400 truncate">{detailStyle.characterName}</p>
                 <p className="text-sm font-bold text-white truncate flex items-center gap-1.5">
                   {detailStyle.name}
                   {detailStyle.adultOnly && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-rose-600/90 text-white text-[9px] font-bold">19+</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-rose-600/90 text-white fs-[9px] font-bold">19+</span>
                   )}
                 </p>
               </div>
@@ -1418,9 +1418,9 @@ export default function MaskShop() {
 
             {/* 미리보기 — 흥분/도발 영상 2개 (미보유 시 블러) */}
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[11px] text-gray-500">{t('maskShop.stylePreviewLabel')}</p>
+              <p className="fs-[11px] text-gray-500">{t('maskShop.stylePreviewLabel')}</p>
               {detailStyle.videoCount > 0 && (
-                <span className="text-[11px] font-semibold text-indigo-300">
+                <span className="fs-[11px] font-semibold text-indigo-300">
                   {t('maskShop.styleVideoCount', { count: detailStyle.videoCount })}
                 </span>
               )}
@@ -1457,7 +1457,7 @@ export default function MaskShop() {
             {/* 이 의상에 연결된 상황극 카드 */}
             {detailStyle.linkedSituationCards?.length > 0 && (
               <div className="mb-4">
-                <p className="text-[11px] text-gray-500 mb-2">
+                <p className="fs-[11px] text-gray-500 mb-2">
                   {t('maskShop.linkedSituation', { defaultValue: '이 의상으로 즐기는 상황극' })}
                 </p>
                 <div className="flex flex-col gap-2">
@@ -1466,18 +1466,18 @@ export default function MaskShop() {
                       key={card.id}
                       className="flex items-start gap-2.5 rounded-xl bg-gray-800/70 border border-gray-700 p-3"
                     >
-                      <div className="w-9 h-9 rounded-lg bg-gray-900 flex items-center justify-center text-lg flex-shrink-0">
+                      <div className="sw-9 sh-9 rounded-lg bg-gray-900 flex items-center justify-center text-lg flex-shrink-0">
                         {card.emoji || '🎬'}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <p className="text-[13px] font-semibold text-white truncate">{card.title}</p>
+                          <p className="fs-[13px] font-semibold text-white truncate">{card.title}</p>
                           {card.safety === 'NSFW' && (
-                            <span className="flex-shrink-0 px-1.5 py-0.5 rounded-full bg-rose-600/90 text-white text-[9px] font-bold">19+</span>
+                            <span className="flex-shrink-0 px-1.5 py-0.5 rounded-full bg-rose-600/90 text-white fs-[9px] font-bold">19+</span>
                           )}
                         </div>
                         {card.summary && (
-                          <p className="text-[11px] text-gray-400 mt-0.5 leading-snug line-clamp-2">{card.summary}</p>
+                          <p className="fs-[11px] text-gray-400 mt-0.5 leading-snug line-clamp-2">{card.summary}</p>
                         )}
                       </div>
                     </div>
@@ -1486,12 +1486,12 @@ export default function MaskShop() {
               </div>
             )}
 
-            <p className="text-[11px] text-gray-500 text-center mb-3">{t('maskShop.styleUnlockNote')}</p>
+            <p className="fs-[11px] text-gray-500 text-center mb-3">{t('maskShop.styleUnlockNote')}</p>
 
             {/* 구매 버튼 */}
             {detailStyle.owned ? (
               detailStyle.ownedVariant === 'single' && detailStyle.videoCount > 0 ? (
-                <div className="w-full py-3 rounded-xl bg-gray-800 text-gray-400 text-[12px] font-medium text-center leading-relaxed px-3">
+                <div className="w-full py-3 rounded-xl bg-gray-800 text-gray-400 fs-[12px] font-medium text-center leading-relaxed px-3">
                   {t('maskShop.styleOwnedSingle')}
                 </div>
               ) : (
@@ -1520,7 +1520,7 @@ export default function MaskShop() {
                     <span className="text-sm font-bold inline-flex items-center gap-1.5">
                       <StyleTicketIcon /> {t('maskShop.styleUseTicket')} · {t('maskShop.styleTicketOwned', { count: styleTickets })}
                     </span>
-                    <span className="text-[10px] text-gray-900/80">{t('maskShop.styleTicketDesc')}</span>
+                    <span className="fs-[10px] text-gray-900/80">{t('maskShop.styleTicketDesc')}</span>
                   </button>
                 )}
                 {/* 세트 — 이미지 + 연계 영상 전체 */}
@@ -1544,7 +1544,7 @@ export default function MaskShop() {
                         )}
                       </span>
                       {/* 세트 설명 */}
-                      <span className="text-[10px] text-indigo-200/90">{t('maskShop.styleSetDesc')}</span>
+                      <span className="fs-[10px] text-indigo-200/90">{t('maskShop.styleSetDesc')}</span>
                     </>
                   )}
                 </button>
@@ -1565,7 +1565,7 @@ export default function MaskShop() {
                         </>
                       )}
                     </span>
-                    <span className="text-[10px] text-gray-400">{t('maskShop.styleSingleDesc')}</span>
+                    <span className="fs-[10px] text-gray-400">{t('maskShop.styleSingleDesc')}</span>
                   </button>
                 )}
               </div>
@@ -1579,7 +1579,7 @@ export default function MaskShop() {
       {videoReward && (
         <LayoutPortal>
         <div
-          className="absolute inset-0 z-[90] bg-black/85 flex items-center justify-center p-6"
+          className="fs-scaled absolute inset-0 z-[90] bg-black/85 flex items-center justify-center p-6"
           onClick={() => setVideoReward(null)}
         >
           <div
@@ -1588,7 +1588,7 @@ export default function MaskShop() {
             onClick={(e) => e.stopPropagation()}
           >
             <p className="text-sm font-bold text-rose-300 mb-1">{t('maskShop.videoRewardTitle')}</p>
-            <p className="text-[11px] text-gray-400 mb-3 text-center">{t('maskShop.videoRewardDesc')}</p>
+            <p className="fs-[11px] text-gray-400 mb-3 text-center">{t('maskShop.videoRewardDesc')}</p>
 
             <div className="relative rounded-2xl overflow-hidden bg-gray-800 w-40 mb-3" style={{ aspectRatio: '9 / 16' }}>
               <video

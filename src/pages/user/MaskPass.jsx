@@ -40,12 +40,12 @@ function RewardPreview({ tier }) {
     const count = rewardPayload?.count || 1
     return (
       <div className="flex items-center gap-2 min-w-0">
-        <div className="w-12 h-12 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center flex-shrink-0 text-amber-300">
+        <div className="sw-12 sh-12 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center flex-shrink-0 text-amber-300">
           <StyleTicketIcon style={{ width: 24, height: 24 }} />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-bold text-gray-100">{t('maskPass.styleTicketCount', { count })}</p>
-          <p className="text-[11px] text-amber-300/90 truncate">{t('maskPass.styleTicketDesc')}</p>
+          <p className="fs-[11px] text-amber-300/90 truncate">{t('maskPass.styleTicketDesc')}</p>
         </div>
       </div>
     )
@@ -58,10 +58,10 @@ function RewardPreview({ tier }) {
           <img
             src={character.profileImage}
             alt=""
-            className="w-12 h-12 rounded-full object-cover border border-indigo-600/40"
+            className="sw-12 sh-12 rounded-full object-cover border border-indigo-600/40"
           />
         ) : (
-          <div className="w-12 h-12 rounded-full bg-indigo-600/20 border border-indigo-600/40 flex items-center justify-center">
+          <div className="sw-12 sh-12 rounded-full bg-indigo-600/20 border border-indigo-600/40 flex items-center justify-center">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-indigo-300">
               <path d="M9 18V5l12-2v13M9 9h12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
             </svg>
@@ -80,7 +80,7 @@ function RewardPreview({ tier }) {
     const isVideo = preview?.thumbnailUrl && /\.(mp4|webm|mov)$/i.test(preview.thumbnailUrl)
     return (
       <div className="flex items-center gap-2 min-w-0">
-        <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-700 flex-shrink-0 bg-gray-800">
+        <div className="relative sw-12 sh-12 rounded-lg overflow-hidden border border-gray-700 flex-shrink-0 bg-gray-800">
           {preview?.thumbnailUrl && (
             isVideo ? (
               <video src={preview.thumbnailUrl} className={`w-full h-full object-cover ${blurClass}`} muted />
@@ -94,7 +94,7 @@ function RewardPreview({ tier }) {
             </div>
           )}
           {count > 1 && (
-            <span className="absolute bottom-0 right-0 px-1 text-[9px] font-bold bg-black/70 text-white rounded-tl">
+            <span className="absolute bottom-0 right-0 px-1 fs-[9px] font-bold bg-black/70 text-white rounded-tl">
               +{count - 1}
             </span>
           )}
@@ -112,7 +112,7 @@ function RewardPreview({ tier }) {
     const preview = rewardPayload?.preview
     return (
       <div className="flex items-center gap-2 min-w-0">
-        <div className="relative w-12 h-12 rounded-full overflow-hidden border border-gray-700 flex-shrink-0 bg-gray-800">
+        <div className="relative sw-12 sh-12 rounded-full overflow-hidden border border-gray-700 flex-shrink-0 bg-gray-800">
           {preview?.imageUrl && (
             <img src={preview.imageUrl} alt="" className={`w-full h-full object-cover ${blurClass}`} />
           )}
@@ -134,14 +134,14 @@ function RewardPreview({ tier }) {
     const cards = preview?.situationCards || []
     return (
       <div className="flex items-center gap-2 min-w-0">
-        <div className="relative w-12 h-16 rounded-lg overflow-hidden border border-sky-700/50 flex-shrink-0 bg-gray-800">
+        <div className="relative sw-12 sh-16 rounded-lg overflow-hidden border border-sky-700/50 flex-shrink-0 bg-gray-800">
           {preview?.imageUrl && <img src={preview.imageUrl} alt="" className="w-full h-full object-cover object-top" />}
         </div>
         <div className="min-w-0">
           <p className="text-xs text-gray-400">{preview?.character?.name || ''}</p>
           <p className="text-sm text-gray-100 truncate">{preview?.name || t('maskPass.fallbackStyle')}</p>
           {cards.length > 0 && (
-            <p className="text-[11px] text-sky-300 truncate">
+            <p className="fs-[11px] text-sky-300 truncate">
               🎬 {cards.length > 1 ? t('maskPass.styleWithCardsMany', { title: cards[0].title, count: cards.length - 1 }) : cards[0].title}
             </p>
           )}
@@ -153,11 +153,11 @@ function RewardPreview({ tier }) {
     const preview = rewardPayload?.preview
     return (
       <div className="flex items-center gap-2 min-w-0">
-        <div className="relative w-12 h-16 rounded-lg overflow-hidden border border-sky-700/50 flex-shrink-0 bg-gray-800">
+        <div className="relative sw-12 sh-16 rounded-lg overflow-hidden border border-sky-700/50 flex-shrink-0 bg-gray-800">
           {preview?.thumbnailImage ? (
             <img src={preview.thumbnailImage} alt="" className="w-full h-full object-cover" />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-gray-400">
+            <div className="absolute inset-0 flex items-center justify-center fs-[11px] font-bold text-gray-400">
               {preview?.adultOnly ? '19' : '📖'}
             </div>
           )}
@@ -166,7 +166,7 @@ function RewardPreview({ tier }) {
           <p className="text-xs text-gray-400">{preview?.character?.name || ''}</p>
           <p className="text-sm text-gray-100 truncate">{preview?.title || t('maskPass.fallbackStory')}</p>
           {preview?.partCount > 0 && (
-            <p className="text-[11px] text-sky-300">{t('maskPass.storyParts', { count: preview.partCount })}</p>
+            <p className="fs-[11px] text-sky-300">{t('maskPass.storyParts', { count: preview.partCount })}</p>
           )}
         </div>
       </div>
@@ -192,28 +192,28 @@ function TierCard({ tier, onClaim, claiming, onConditionClick }) {
     <div className={`p-3 rounded-xl border ${stateClass}`}>
       <div className="flex items-center gap-3">
         {/* 좌측: 임계치 */}
-        <div className="flex-shrink-0 w-14 flex flex-col items-center">
+        <div className="flex-shrink-0 sw-14 flex flex-col items-center">
           <div className={`flex items-center gap-0.5 ${claimed ? 'opacity-50' : ''}`}>
             <MaskIcon style={{ width: 14, height: 14 }} />
             <span className="text-xs font-bold text-gray-200">{threshold}</span>
           </div>
-          {title && <span className="mt-0.5 text-[10px] text-gray-500 text-center truncate w-full">{title}</span>}
+          {title && <span className="mt-0.5 fs-[10px] text-gray-500 text-center truncate w-full">{title}</span>}
         </div>
 
         {/* 중앙: 보상 + 조건 */}
         <div className="flex-1 min-w-0">
-          <p className="text-[10px] uppercase text-gray-500 mb-1 tracking-wider">{REWARD_LABEL_KEY[tier.rewardType] ? t(REWARD_LABEL_KEY[tier.rewardType]) : tier.rewardType}</p>
+          <p className="fs-[10px] uppercase text-gray-500 mb-1 tracking-wider">{REWARD_LABEL_KEY[tier.rewardType] ? t(REWARD_LABEL_KEY[tier.rewardType]) : tier.rewardType}</p>
           <RewardPreview tier={tier} />
           {/* 조건 태그: 미충족인 경우에만 노출. 이미 만족한 조건은 표시 안 함 */}
           {(unmetReasons.includes('PURCHASE_REQUIRED') || unmetReasons.includes('ADULT_VERIFICATION_REQUIRED')) && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {unmetReasons.includes('PURCHASE_REQUIRED') && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded border bg-orange-900/30 text-orange-300 border-orange-700/40">
+                <span className="fs-[10px] px-1.5 py-0.5 rounded border bg-orange-900/30 text-orange-300 border-orange-700/40">
                   {t('maskPass.purchaseRequired')}
                 </span>
               )}
               {unmetReasons.includes('ADULT_VERIFICATION_REQUIRED') && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded border bg-orange-900/30 text-orange-300 border-orange-700/40">
+                <span className="fs-[10px] px-1.5 py-0.5 rounded border bg-orange-900/30 text-orange-300 border-orange-700/40">
                   {t('maskPass.adultRequired')}
                 </span>
               )}
@@ -224,7 +224,7 @@ function TierCard({ tier, onClaim, claiming, onConditionClick }) {
         {/* 우측: 클레임 상태 */}
         <div className="flex-shrink-0">
           {claimed ? (
-            <div className="w-9 h-9 rounded-full bg-emerald-600/20 border border-emerald-600/40 flex items-center justify-center">
+            <div className="sw-9 sh-9 rounded-full bg-emerald-600/20 border border-emerald-600/40 flex items-center justify-center">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
@@ -241,13 +241,13 @@ function TierCard({ tier, onClaim, claiming, onConditionClick }) {
           ) : eligible && !conditionsMet ? (
             <button
               onClick={() => onConditionClick(unmetReasons[0])}
-              className="px-2 py-2 text-[10px] font-bold rounded-lg bg-orange-600/30 text-orange-200 border border-orange-700/40 hover:bg-orange-600/40 transition-colors"
+              className="px-2 py-2 fs-[10px] font-bold rounded-lg bg-orange-600/30 text-orange-200 border border-orange-700/40 hover:bg-orange-600/40 transition-colors"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
               {t('maskPass.conditionNeeded')}
             </button>
           ) : (
-            <div className="w-9 h-9 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center">
+            <div className="sw-9 sh-9 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-500">
                 <rect x="3" y="11" width="18" height="11" rx="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -308,7 +308,7 @@ function ClaimResultModal({ grant, onClose, fallbackFocusRef }) {
     ? t('maskPass.claimResultTitleNamed', { name: characterName })
     : t('maskPass.claimResultTitle')
   return createPortal(
-    <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-[70] px-4" onClick={onClose}>
+    <div className="fs-scaled absolute inset-0 bg-black/70 flex items-center justify-center z-[70] px-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -376,7 +376,7 @@ function ClaimResultModal({ grant, onClose, fallbackFocusRef }) {
               <p className="text-base font-bold text-gray-100">{payload?.preview?.name}</p>
               {(payload?.preview?.situationCards || []).length > 0 && (
                 <div className="w-full p-3 rounded-xl bg-sky-950/40 border border-sky-800/50">
-                  <p className="text-[11px] text-sky-300 mb-1">{t('maskPass.styleCardsUnlocked')}</p>
+                  <p className="fs-[11px] text-sky-300 mb-1">{t('maskPass.styleCardsUnlocked')}</p>
                   {payload.preview.situationCards.map((c) => (
                     <p key={c.id} className="text-sm text-gray-100 truncate">{c.emoji || '🎬'} {c.title}</p>
                   ))}

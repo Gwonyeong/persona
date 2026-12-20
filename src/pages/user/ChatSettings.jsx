@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
-import { CHAT_FONT_SIZES, getUserChatFontSize } from '../../lib/chatFontSize'
+import FontSizePicker from '../../components/FontSizePicker'
 
 const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
@@ -13,7 +13,7 @@ const CHAT_MODES = ['ROLEPLAY', 'NORMAL']
 export default function ChatSettings() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { token, user, setChatFontSize } = useStore()
+  const { token } = useStore()
   const { t } = useTranslation()
 
   const [spriteMode, setSpriteMode] = useState('BUBBLE')
@@ -27,9 +27,6 @@ export default function ChatSettings() {
   // 추천 답변 on/off (per conversation, 기본 ON)
   const [suggestedRepliesEnabled, setSuggestedRepliesEnabled] = useState(true)
   const [savingSuggested, setSavingSuggested] = useState(false)
-  // 글자 크기 — 대화방이 아니라 계정 설정 (모든 채팅방 공통). 화면 반영은 App 이 user 값을 보고 한다.
-  const fontSize = getUserChatFontSize(user)
-  const [savingFontSize, setSavingFontSize] = useState(false)
 
   // 채팅 스타일 토글 — 캐릭터별 disabledStyleIds 관리
   const [characterId, setCharacterId] = useState(null)
@@ -105,20 +102,6 @@ export default function ChatSettings() {
     }
   }
 
-  const handleFontSizeSelect = async (size) => {
-    if (savingFontSize || size === fontSize) return
-    setSavingFontSize(true)
-    setChatFontSize(size)
-    try {
-      await api.put('/auth/chat-font-size', { size })
-    } catch (err) {
-      console.error('Update chat font size error:', err)
-      setChatFontSize(fontSize) // 롤백
-    } finally {
-      setSavingFontSize(false)
-    }
-  }
-
   const handleToggleSuggested = async () => {
     if (savingSuggested) return
     const next = !suggestedRepliesEnabled
@@ -168,31 +151,7 @@ export default function ChatSettings() {
         <section>
           <h2 className="text-sm font-semibold text-white mb-1">{t('chatSettings.fontSize.heading')}</h2>
           <p className="text-xs text-gray-500 mb-4">{t('chatSettings.fontSize.description')}</p>
-          <div className="rounded-xl bg-gray-900 border border-gray-800 p-4 mb-2">
-            <p className="chat-narration-box">{t('chatSettings.fontSize.previewNarration')}</p>
-            <p className="mt-3 chat-fs-body font-medium text-white leading-relaxed">{t('chatSettings.fontSize.previewLine')}</p>
-          </div>
-          <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('chatSettings.fontSize.heading')}>
-            {Object.keys(CHAT_FONT_SIZES).map((size) => {
-              const selected = fontSize === size
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => handleFontSizeSelect(size)}
-                  className={`flex flex-col items-center justify-end gap-1 h-16 pb-2 rounded-xl border transition-colors ${
-                    selected ? 'bg-indigo-600/15 border-indigo-500/60 text-white' : 'bg-gray-900 border-gray-800 text-gray-400'
-                  }`}
-                  style={NO_OUTLINE}
-                >
-                  <span className="font-semibold leading-none" style={{ fontSize: CHAT_FONT_SIZES[size] }}>{t('chatSettings.fontSize.sample')}</span>
-                  <span className="text-[11px]">{t(`chatSettings.fontSize.options.${size}`)}</span>
-                </button>
-              )
-            })}
-          </div>
+          <FontSizePicker />
         </section>
 
         {/* V2 채팅에서는 채팅모드 설정 미노출 — 스토리 모드는 항상 ROLEPLAY 형식 (narration/행동 표시) */}

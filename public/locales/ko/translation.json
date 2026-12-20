@@ -531,7 +531,7 @@
   "chatSettings": {
     "fontSize": {
       "heading": "글자 크기",
-      "description": "내 계정에 저장되고, 메인 홈과 모든 채팅방에 적용됩니다.",
+      "description": "내 계정에 저장되고, 홈·상점·대화 목록·마이페이지와 모든 채팅방에 적용됩니다.",
       "previewNarration": "창밖으로 늦여름 저녁 바람이 불어온다.",
       "previewLine": "오늘 하루 어땠어?",
       "sample": "가",

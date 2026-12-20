@@ -63,7 +63,7 @@ function ChatBubbleIcon() {
 
 function Avatar({ url }) {
   return (
-    <div className="h-12 w-12 overflow-hidden rounded-full bg-gray-800">
+    <div className="sh-12 sw-12 overflow-hidden rounded-full bg-gray-800">
       {url ? (
         <img src={resizedImageUrl(url, IMG_W.LIST_THUMB)} alt="" className="h-full w-full object-cover avatar-crop" />
       ) : (
@@ -75,7 +75,7 @@ function Avatar({ url }) {
 
 function Badge({ children, className = '' }) {
   return (
-    <span className={`inline-flex h-5 min-w-0 shrink-0 items-center gap-1 rounded-md border border-[#A78BFA]/40 bg-[#1C1730] px-1.5 text-[11px] font-medium text-[#C4B5FD] ${className}`}>
+    <span className={`inline-flex sh-5 min-w-0 shrink-0 items-center gap-1 rounded-md border border-[#A78BFA]/40 bg-[#1C1730] px-1.5 fs-[11px] font-medium text-[#C4B5FD] ${className}`}>
       {children}
     </span>
   )
@@ -96,7 +96,7 @@ function ChatRow({ avatar, name, badge, time, preview, unread, ariaLabel, onOpen
         <span className={`flex min-h-20 min-w-0 flex-1 items-center gap-2 border-b border-[#303441] py-3 ${editMode ? '' : 'mr-4'}`}>
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className={`truncate text-[15px] font-semibold ${unread ? 'text-[#F5F5F7]' : 'text-gray-300'}`}>{name}</span>
+              <span className={`truncate fs-[15px] font-semibold ${unread ? 'text-[#F5F5F7]' : 'text-gray-300'}`}>{name}</span>
               {badge}
             </span>
             <span className={`mt-0.5 block truncate text-sm leading-[1.4] ${unread ? 'text-[#F5F5F7]' : 'text-[#BDB9CA]'}`}>{preview}</span>
@@ -320,7 +320,7 @@ export default function ChatList() {
   const renderAvatar = (row) => {
     if (row.members) {
       return (
-        <div className="grid h-12 w-12 grid-cols-2 grid-rows-2 gap-px overflow-hidden rounded-full bg-gray-800">
+        <div className="grid sh-12 sw-12 grid-cols-2 grid-rows-2 gap-px overflow-hidden rounded-full bg-gray-800">
           {row.members.slice(0, 4).map((m, i) => {
             const url = groupMemberThumb(m.character)
             return (
@@ -355,7 +355,7 @@ export default function ChatList() {
   }
 
   return (
-    <div className="pb-4">
+    <div className="fs-scaled pb-4">
       <Helmet>
         <title>{t('chatList.title')}</title>
         <meta name="description" content={t('chatList.metaDescription')} />
@@ -363,7 +363,7 @@ export default function ChatList() {
 
       {/* 헤더 48 — 제목 + 편집 */}
       <div className="flex min-h-12 items-center justify-between gap-2 px-4 pt-2">
-        <h1 className="text-[22px] font-bold text-[#F5F5F7]">{t('chatList.heading')}</h1>
+        <h1 className="fs-[22px] font-bold text-[#F5F5F7]">{t('chatList.heading')}</h1>
         {token && hasAny && status === 'ready' && (
           <button
             type="button"
@@ -408,7 +408,7 @@ export default function ChatList() {
             <div className="h-11 animate-pulse rounded-xl bg-[#111827]" />
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex min-h-20 items-center gap-3">
-                <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-[#111827]" />
+                <div className="sh-12 sw-12 shrink-0 animate-pulse rounded-full bg-[#111827]" />
                 <div className="flex-1 space-y-2">
                   <div className="h-4 w-1/3 animate-pulse rounded bg-[#111827]" />
                   <div className="h-3.5 w-3/4 animate-pulse rounded bg-[#111827]" />
@@ -471,7 +471,7 @@ export default function ChatList() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t('chatList.searchPlaceholder')}
-                  className="h-11 w-full rounded-xl border border-[#303441] bg-[#111827] pl-[42px] pr-4 text-base text-[#F5F5F7] placeholder-gray-500 focus:border-[#A78BFA] focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#303441] bg-[#111827] pl-[42px] pr-4 text-[length:max(16px,calc(16px*var(--ui-scale)))] text-[#F5F5F7] placeholder-gray-500 focus:border-[#A78BFA] focus:outline-none"
                 />
               </label>
             </div>
@@ -494,7 +494,7 @@ export default function ChatList() {
               <div className="px-4 py-20 text-center">
                 <ChatBubbleIcon />
                 <p className="text-sm font-semibold text-[#F5F5F7]">{t('chatList.noChats')}</p>
-                <p className="mt-1 text-[13px] text-[#BDB9CA]">{t('chatList.noChatsHint')}</p>
+                <p className="mt-1 fs-[13px] text-[#BDB9CA]">{t('chatList.noChatsHint')}</p>
                 <button
                   type="button"
                   onClick={() => navigate('/')}
@@ -527,7 +527,7 @@ export default function ChatList() {
                       </>
                     )}
                     <span className={`relative flex flex-col p-4 ${featured.photo ? 'w-[62%] max-[359px]:w-[70%]' : 'w-full'}`}>
-                      <span className="text-[13px] font-semibold text-[#A78BFA]">{t('chatList.recentChat')}</span>
+                      <span className="fs-[13px] font-semibold text-[#A78BFA]">{t('chatList.recentChat')}</span>
                       <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                         <span className="min-w-0 truncate text-lg font-bold text-[#F5F5F7]">{featured.name}</span>
                         {renderBadge(featured)}

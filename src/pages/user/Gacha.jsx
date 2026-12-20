@@ -172,29 +172,29 @@ function GachaBoxCard({ box }) {
       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/10" />
 
       {pityReady ? (
-        <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-emerald-500 text-emerald-950 text-[9px] font-bold shadow">
+        <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-emerald-500 text-emerald-950 fs-[9px] font-bold shadow">
           {t('gacha.pityReadyBadge')}
         </span>
       ) : box.free?.remaining > 0 ? (
-        <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-emerald-500 text-emerald-950 text-[9px] font-bold shadow">
+        <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-emerald-500 text-emerald-950 fs-[9px] font-bold shadow">
           {t('gacha.freeBadge', { count: box.free.remaining })}
         </span>
       ) : null}
 
       {thumb.item?.characterName && (
-        <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[9px] font-semibold text-white/90 max-w-[70%] truncate">
+        <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm fs-[9px] font-semibold text-white/90 max-w-[70%] truncate">
           {thumb.item.characterName}
         </span>
       )}
 
       <div className="absolute inset-x-0 bottom-0 p-2.5 space-y-1.5">
-        <h3 className="text-[13px] font-bold text-white drop-shadow leading-tight line-clamp-2">
+        <h3 className="fs-[13px] font-bold text-white drop-shadow leading-tight line-clamp-2">
           {box.name}
         </h3>
 
         {box.pity && box.pity.threshold > 0 && (
           <div>
-            <div className="flex justify-between text-[9px] text-gray-200 mb-0.5 drop-shadow">
+            <div className="flex justify-between fs-[9px] text-gray-200 mb-0.5 drop-shadow">
               <span className="font-semibold">
                 {box.pity.count}/{box.pity.threshold}
               </span>
@@ -213,7 +213,7 @@ function GachaBoxCard({ box }) {
           </div>
         )}
 
-        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-200 bg-black/45 backdrop-blur-sm rounded-full px-2 py-0.5">
+        <span className="inline-flex items-center gap-1 fs-[10px] font-semibold text-amber-200 bg-black/45 backdrop-blur-sm rounded-full px-2 py-0.5">
           <MaskIcon /> {box.cost} {t('gacha.perDraw')}
         </span>
       </div>

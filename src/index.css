@@ -54,6 +54,9 @@
   text-align: center;
 }
 
+/* 이 안의 Tailwind 글자 크기와 fs-·sw-·sh- 는 글자 크기 설정을 따른다 (상점·대화 목록·마이페이지) */
+.fs-scaled { --fs-scale: var(--ui-scale); }
+
 html, body, #root {
   height: 100%;
   overscroll-behavior: none;

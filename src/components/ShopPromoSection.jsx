@@ -64,7 +64,7 @@ function CharacterCorner({ character }) {
           className="w-5 h-5 rounded-full object-cover avatar-crop"
         />
       )}
-      <span className="text-[11px] text-white font-medium max-w-[120px] truncate">
+      <span className="fs-[11px] text-white font-medium max-w-[120px] truncate">
         {character.name}
       </span>
     </div>
@@ -107,7 +107,7 @@ function ChatVoiceCard({ voiceCharacters, t }) {
 
       {slots.length > 0 ? (
         <>
-          <p className="text-[11px] text-gray-500 mb-2 px-0.5">
+          <p className="fs-[11px] text-gray-500 mb-2 px-0.5">
             {t('maskShop.promo.chat.previewLabel')}
           </p>
           <div className="flex flex-col gap-3">
@@ -120,7 +120,7 @@ function ChatVoiceCard({ voiceCharacters, t }) {
                     className="w-full flex items-start gap-3 text-left"
                     style={NO_OUTLINE}
                   >
-                    <div className="relative shrink-0 w-12 h-12 rounded-full overflow-hidden bg-gray-800">
+                    <div className="relative shrink-0 sw-12 sh-12 rounded-full overflow-hidden bg-gray-800">
                       {char.profileImage && (
                         <img
                           src={char.profileImage}
@@ -133,7 +133,7 @@ function ChatVoiceCard({ voiceCharacters, t }) {
                       </div>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[11px] text-gray-400 mb-1 ml-1">{char.name}</p>
+                      <p className="fs-[11px] text-gray-400 mb-1 ml-1">{char.name}</p>
                       <div className="relative px-3 py-2 bg-gray-800 rounded-2xl rounded-tl-sm">
                         <div
                           className="absolute -left-1.5 top-2.5 w-0 h-0"
