@@ -5,9 +5,9 @@ import { HelmetProvider } from 'react-helmet-async'
 import App from './App.jsx'
 import './index.css'
 import './i18n'
-import { applyChatFontSize } from './lib/chatFontSize'
+import { applyCachedChatFontSize } from './lib/chatFontSize'
 
-applyChatFontSize()
+applyCachedChatFontSize()
 
 // 로컬(dev)에서만 파비콘·탭 제목을 바꿔 라이브 탭과 육안 구분되게 한다.
 // import.meta.env.DEV는 프로덕션 빌드에서 false로 상수 인라인되어 이 블록은 통째로 트리셰이킹된다.

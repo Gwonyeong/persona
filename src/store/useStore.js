@@ -56,6 +56,10 @@ const useStore = create((set) => ({
     set((s) => ({ user: s.user ? { ...s.user, safetyMode } : s.user })),
   setPushEnabled: (pushEnabled) =>
     set((s) => ({ user: s.user ? { ...s.user, pushEnabled } : s.user })),
+  setChatFontSize: (chatFontSize) =>
+    set((s) => ({
+      user: s.user ? { ...s.user, onboardingState: { ...(s.user.onboardingState || {}), chatFontSize } } : s.user,
+    })),
   setAdultVerified: (verified, verifiedAt = null) =>
     set((s) => ({
       user: s.user

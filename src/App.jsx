@@ -7,6 +7,7 @@ import { api } from './lib/api'
 import { registerPushNotifications } from './lib/push'
 import { recoverPendingPurchases } from './lib/purchaseRecovery'
 import { syncAccountLanguage } from './lib/syncLanguage'
+import { applyChatFontSize, getUserChatFontSize } from './lib/chatFontSize'
 // Admin
 import AdminLayout from './pages/admin/AdminLayout'
 import Dashboard from './pages/admin/Dashboard'
@@ -94,6 +95,12 @@ import ImpersonationBanner from './components/ImpersonationBanner'
 function App() {
   const { token, setToken, setUser, clearAuth } = useStore()
   const userId = useStore((state) => state.user?.id)
+  const chatFontSize = useStore((state) => (state.user ? getUserChatFontSize(state.user) : null))
+
+  // 채팅 글자 크기는 계정 설정 — 로그인한 유저의 값으로 화면에 반영한다 (계정을 바꾸면 그 계정 값으로 바뀐다)
+  useEffect(() => {
+    if (chatFontSize) applyChatFontSize(chatFontSize)
+  }, [chatFontSize])
   const { i18n } = useTranslation()
 
   const navigate = useNavigate()

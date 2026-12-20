@@ -532,7 +532,7 @@
   "chatSettings": {
     "fontSize": {
       "heading": "Text size",
-      "description": "Applies to all of your chats.",
+      "description": "Saved to your account and applied to all of your chats.",
       "previewNarration": "A late-summer evening breeze drifts in through the window.",
       "previewLine": "How was your day?",
       "sample": "A",

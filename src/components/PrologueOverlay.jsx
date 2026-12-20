@@ -52,13 +52,13 @@ export function extractPrologue(messages, { hasMoreBefore } = {}) {
   return steps.length ? { steps } : null
 }
 
-// 《행동》 구간을 회색 italic 으로. 타자 중 닫히지 않은 《 도 행동으로 본다.
+// 《행동》 구간을 밝은 회색으로. 타자 중 닫히지 않은 《 도 행동으로 본다.
 function renderSegments(text) {
   const parts = text.split(/(《[^》]*》?)/g).filter(Boolean)
   // 채팅방 전체 모드와 같이 행동 묘사는 가운데 정렬된 독립 줄
   return parts.map((p, i) =>
     p.startsWith('《') ? (
-      <span key={i} className="block text-center italic text-gray-400/90 text-[14px] my-0.5">{p}</span>
+      <span key={i} className="block text-center chat-fs-action font-normal text-gray-300 my-0.5">{p}</span>
     ) : (
       <span key={i}>{p.trim()}</span>
     ),
@@ -177,11 +177,11 @@ export default function PrologueOverlay({ steps, fallbackImage, characterName, o
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 76px)' }}
         >
           {step.role === 'CHARACTER' && (
-            <p className="text-[12px] text-amber-200/90 font-semibold mb-1">{characterName}</p>
+            <p className="chat-fs-name chat-on-image text-amber-300 font-semibold mb-1">{characterName}</p>
           )}
           <p
-            className={`leading-relaxed whitespace-pre-wrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
-              step.role === 'NARRATION' ? 'text-[14px] text-gray-200/90 italic' : 'text-[15px] text-gray-50'
+            className={`chat-on-image leading-relaxed whitespace-pre-wrap ${
+              step.role === 'NARRATION' ? 'chat-fs-action text-gray-200' : 'chat-fs-body font-medium text-white'
             }`}
           >
             {step.role === 'CHARACTER' ? renderSegments(visibleText) : visibleText}

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
-import { CHAT_FONT_SIZES, getChatFontSize, setChatFontSize } from '../../lib/chatFontSize'
+import { CHAT_FONT_SIZES, getUserChatFontSize } from '../../lib/chatFontSize'
 
 const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
@@ -13,7 +13,7 @@ const CHAT_MODES = ['ROLEPLAY', 'NORMAL']
 export default function ChatSettings() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { token } = useStore()
+  const { token, user, setChatFontSize } = useStore()
   const { t } = useTranslation()
 
   const [spriteMode, setSpriteMode] = useState('BUBBLE')
@@ -27,8 +27,9 @@ export default function ChatSettings() {
   // 추천 답변 on/off (per conversation, 기본 ON)
   const [suggestedRepliesEnabled, setSuggestedRepliesEnabled] = useState(true)
   const [savingSuggested, setSavingSuggested] = useState(false)
-  // 글자 크기 — 대화방이 아니라 기기 단위 설정 (모든 채팅방 공통)
-  const [fontSize, setFontSize] = useState(getChatFontSize)
+  // 글자 크기 — 대화방이 아니라 계정 설정 (모든 채팅방 공통). 화면 반영은 App 이 user 값을 보고 한다.
+  const fontSize = getUserChatFontSize(user)
+  const [savingFontSize, setSavingFontSize] = useState(false)
 
   // 채팅 스타일 토글 — 캐릭터별 disabledStyleIds 관리
   const [characterId, setCharacterId] = useState(null)
@@ -104,6 +105,20 @@ export default function ChatSettings() {
     }
   }
 
+  const handleFontSizeSelect = async (size) => {
+    if (savingFontSize || size === fontSize) return
+    setSavingFontSize(true)
+    setChatFontSize(size)
+    try {
+      await api.put('/auth/chat-font-size', { size })
+    } catch (err) {
+      console.error('Update chat font size error:', err)
+      setChatFontSize(fontSize) // 롤백
+    } finally {
+      setSavingFontSize(false)
+    }
+  }
+
   const handleToggleSuggested = async () => {
     if (savingSuggested) return
     const next = !suggestedRepliesEnabled
@@ -166,7 +181,7 @@ export default function ChatSettings() {
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  onClick={() => { setChatFontSize(size); setFontSize(size) }}
+                  onClick={() => handleFontSizeSelect(size)}
                   className={`flex flex-col items-center justify-end gap-1 h-16 pb-2 rounded-xl border transition-colors ${
                     selected ? 'bg-indigo-600/15 border-indigo-500/60 text-white' : 'bg-gray-900 border-gray-800 text-gray-400'
                   }`}
