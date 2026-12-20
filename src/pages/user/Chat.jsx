@@ -260,7 +260,7 @@ const MessageLine = memo(function MessageLine({
               <p key={i} className="my-0.5 chat-action-box">{actionWrap(seg.value)}</p>
             ) : (
               <div key={i} className="flex items-end gap-1.5 max-w-full">
-                <p className="min-w-0 px-3.5 py-2 rounded-2xl rounded-tl-md bg-black/35 border border-white/10 chat-on-image chat-fs-body font-medium text-white leading-relaxed whitespace-pre-wrap break-words">{seg.value.trim()}</p>
+                <p className="min-w-0 px-3.5 py-2 rounded-2xl rounded-tl-md bg-black/15 border border-white/10 chat-on-image chat-fs-body font-medium text-white leading-relaxed whitespace-pre-wrap break-words">{seg.value.trim()}</p>
                 {i === lastTextIdx && audioButton}
               </div>
             ),
@@ -269,7 +269,7 @@ const MessageLine = memo(function MessageLine({
         </div>
       ) : hasText && (
         <div>
-          <p className="inline-block max-w-[88%] px-3.5 py-2 rounded-2xl rounded-tr-md bg-indigo-600/50 border border-white/10 chat-on-image chat-fs-body font-medium text-white text-left leading-relaxed whitespace-pre-wrap break-words">
+          <p className="inline-block max-w-[88%] px-3.5 py-2 rounded-2xl rounded-tr-md bg-indigo-600/30 border border-white/10 chat-on-image chat-fs-body font-medium text-white text-left leading-relaxed whitespace-pre-wrap break-words">
             {parts.map((seg, i) => (
               <Fragment key={i}>
                 {i > 0 && (seg.type === 'action' || parts[i - 1].type === 'action') ? '\n' : ''}
