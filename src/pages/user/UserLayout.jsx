@@ -21,15 +21,13 @@ const TABS = [
     ),
   },
   {
-    to: '/group-chats',
-    labelKey: 'nav.groupChats',
+    to: '/shorts',
+    labelKey: 'nav.shorts',
     requireAuth: false,
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        <rect x="5" y="2" width="14" height="20" rx="3" />
+        <path d="M10 8.5v7l5.5-3.5z" />
       </svg>
     ),
   },
@@ -92,8 +90,10 @@ export default function UserLayout() {
   const isFullscreenPage = isChatPage || location.pathname.startsWith('/characters/') || location.pathname === '/recap'
   // 가챠 페이지는 박스가 화면을 풀-블리드로 채우는 디자인 — 탭바·푸터·하단 spacer 모두 숨김.
   const isGachaPage = location.pathname.startsWith('/gacha')
-  const hideFooter = isFullscreenPage || isGachaPage
-  const hideNav = isFullscreenPage || isGachaPage
+  // 쇼츠는 한 장이 <main> 을 꽉 채운다. 성인 컷이 나오는 화면이라 AdMob 배너도 띄우지 않는다.
+  const isShortsPage = location.pathname === '/shorts'
+  const hideFooter = isFullscreenPage || isGachaPage || isShortsPage
+  const hideNav = isFullscreenPage || isGachaPage || isShortsPage
   const gachaFreeRemaining = useStore((s) => s.gachaFreeRemaining)
   const passUnclaimed = useStore((s) => s.passUnclaimed)
   const setPassUnclaimed = useStore((s) => s.setPassUnclaimed)
@@ -121,7 +121,7 @@ export default function UserLayout() {
   // 티어를 아직 모르는 구간(로그인 직후 /auth/me 응답 전)에는 배너를 띄우지 않는다.
   // 'subscription 이 없으면 FREE' 로 두면 그 찰나에 유료 유저에게 광고가 붙는다.
   const isFreeTier = (subscription?.tier || user?.subscriptionTier) === 'FREE'
-  const shouldShowBanner = !isFullscreenPage && isFreeTier && homePromoCount === 0
+  const shouldShowBanner = !isFullscreenPage && !isShortsPage && isFreeTier && homePromoCount === 0
   const adMobAvailable = isAdMobAvailable()
   const reserveBannerSlot = shouldShowBanner && adMobAvailable
 
@@ -154,7 +154,7 @@ export default function UserLayout() {
 
   return (
     <div className="user-layout relative flex flex-col h-dvh max-h-dvh bg-gray-950 text-gray-100" style={{ height: '100dvh', overflow: 'hidden', overscrollBehavior: 'none', paddingTop: 'env(safe-area-inset-top)' }}>
-      <main ref={mainRef} className={`flex-1 ${isChatPage ? 'overflow-hidden' : 'overflow-auto'}`}>
+      <main ref={mainRef} className={`flex-1 ${isChatPage || isShortsPage ? 'overflow-hidden' : 'overflow-auto'}`}>
         <Outlet context={{ beginHomePromo }} />
 
         {/* 푸터 */}
@@ -211,7 +211,7 @@ export default function UserLayout() {
             ) : (
               <NavLink
                 to={tab.to}
-                replace
+                replace={tab.to !== '/shorts'} // 쇼츠엔 하단 메뉴가 없어 X·뒤로가기로 보던 화면에 돌아와야 한다
                 end={tab.to === '/'}
                 className={({ isActive }) =>
                   `flex-1 flex flex-col items-center py-2.5 gap-0.5 text-xs transition-colors ${

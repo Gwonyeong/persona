@@ -55,7 +55,7 @@ import V2ChatTest from './pages/V2ChatTest'
 import ChatSettings from './pages/user/ChatSettings'
 import SituationCards from './pages/user/SituationCards'
 import VnStory from './pages/user/VnStory'
-import GroupChatList from './pages/user/GroupChatList'
+import Shorts from './pages/user/Shorts'
 import GroupChatCast from './pages/user/GroupChatCast'
 import GroupChatNew from './pages/user/GroupChatNew'
 import GroupChat from './pages/user/GroupChat'
@@ -155,7 +155,7 @@ function App() {
           // 단톡방 목록은 대화 탭의 단톡방 탭으로 옮겨졌다
           navigateRef.current('/chats?tab=group', { replace: true })
         } else if (/^\/group-chats\/.+/.test(window.location.pathname)) {
-          navigateRef.current('/group-chats', { replace: true })
+          navigateRef.current('/?tab=concepts', { replace: true })
         } else {
           App.minimizeApp()
         }
@@ -322,8 +322,9 @@ function App() {
       <Route element={<UserLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/recap" element={<YearRecap />} />
-        <Route path="/feed" element={<Navigate to="/group-chats" replace />} />
-        <Route path="/group-chats" element={<GroupChatList />} />
+        <Route path="/feed" element={<Navigate to="/?tab=concepts" replace />} />
+        <Route path="/group-chats" element={<Navigate to="/?tab=concepts" replace />} />
+        <Route path="/shorts" element={<Shorts />} />
         <Route path="/group-chats/cast/:conceptId" element={<GroupChatCast />} />
         <Route path="/chats" element={<ChatList />} />
         <Route path="/my" element={<MyPage />} />

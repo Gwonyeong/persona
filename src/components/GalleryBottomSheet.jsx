@@ -107,7 +107,7 @@ export default function GalleryBottomSheet({ characterId, characterName, convers
       setExpressions((prev) =>
         prev.map((e) =>
           e.characterImageId === exp.characterImageId
-            ? { ...e, videoUnlocked: true, seen: true, lastSeenAt: new Date().toISOString() }
+            ? { ...e, videoUnlocked: true, videoFilePath: res.videoFilePath, seen: true, lastSeenAt: new Date().toISOString() }
             : e,
         ),
       )
@@ -730,7 +730,7 @@ export default function GalleryBottomSheet({ characterId, characterName, convers
                       </p>
                       <div className="grid grid-cols-3 gap-2">
                         {(expressionsExpanded ? expressions : expressions.slice(0, 9)).map((exp) => {
-                          const hasVideo = !!exp.videoFilePath
+                          const hasVideo = !!exp.hasVideo
                           const seen = exp.seen
                           const videoUnlocked = exp.videoUnlocked
                           const isUnlocking = unlockingImageId === exp.characterImageId
@@ -775,18 +775,8 @@ export default function GalleryBottomSheet({ characterId, characterName, convers
                                 />
                               )}
 
-                              {/* 본 이미지 + 영상 있음 + 미해금 → 블러 영상 */}
-                              {seen && hasVideo && !videoUnlocked && (
-                                <>
-                                  <video
-                                    src={exp.videoFilePath}
-                                    className="absolute inset-0 w-full h-full object-cover"
-                                    style={{ filter: 'blur(14px)' }}
-                                    autoPlay loop muted playsInline
-                                  />
-                                  <div className="absolute inset-0 bg-black/30" />
-                                </>
-                              )}
+                              {/* 본 이미지 + 영상 있음 + 미해금 → 이미지만 살짝 어둡게. 영상 주소는 해금 전까지 서버가 내리지 않는다 */}
+                              {seen && hasVideo && !videoUnlocked && <div className="absolute inset-0 bg-black/30" />}
 
                               {/* 영상 있는 본 이미지 → 중앙 재생 버튼 (배경 선택 모드에서는 정지 이미지 선택) */}
                               {seen && hasVideo && (

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
@@ -9,7 +8,7 @@ import { resizedImageUrl, IMG_W } from '../../lib/imageUrl'
 
 // 컨셉 채팅 — A안 '장면으로 초대' (design/concept-chat-2026-12-11/SPEC.md).
 // 상황 카드의 기존 title / summary / roles / coverImage 만 쓴다. 캐스팅(/group-chats/cast/:id)·자유 조합(/group-chats/new)
-// 로직은 그대로 — 이 화면은 진입점만 바꾼다. 내 단톡방 목록은 /chats?tab=group.
+// 로직은 그대로 — 이 화면은 진입점만 바꾼다. 홈 '컨셉' 탭(/?tab=concepts) 안에서 렌더된다. 내 단톡방 목록은 /chats?tab=group.
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 const FOCUS = 'focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]'
 
@@ -104,16 +103,10 @@ export default function GroupChatList() {
   )
 
   return (
-    <div className="fs-scaled px-4 pt-2 pb-4">
-      <Helmet>
-        <title>{t('groupChatList.title')}</title>
-        <meta name="description" content={t('groupChatList.metaDescription')} />
-      </Helmet>
-
-      {/* 헤더 48 — 제목 + 내 대화방 */}
-      <div className="flex min-h-12 items-center justify-between gap-2">
-        <h1 className="whitespace-nowrap fs-[22px] font-bold text-[#F5F5F7]">{t('groupChatList.heading')}</h1>
-        {token && (
+    <div className="fs-scaled pt-2 pb-4">
+      {/* 제목은 홈 탭이 대신한다 — 내 대화방 링크만 남긴다 */}
+      {token && (
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={() => navigate('/chats?tab=group')}
@@ -123,8 +116,8 @@ export default function GroupChatList() {
             {t('groupChatList.myRooms')}
             <Chevron />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {!token ? (
         <div className="py-20 text-center">
@@ -149,7 +142,7 @@ export default function GroupChatList() {
       ) : (
         <>
           {/* 도입 */}
-          <h2 className="mt-3 break-keep fs-[22px] font-bold leading-[1.4] text-[#F5F5F7]">{t('groupChatList.sceneHeading')}</h2>
+          <h2 className="break-keep fs-[22px] font-bold leading-[1.4] text-[#F5F5F7]">{t('groupChatList.sceneHeading')}</h2>
           <p className="mt-1 break-keep text-sm leading-[1.5] text-[#BDB9CA]">{t('groupChatList.conceptsHint')}</p>
 
           {status === 'loading' ? (

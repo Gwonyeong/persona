@@ -442,7 +442,7 @@ export default function CharacterDetail() {
           styles: prev.styles.map((s) => ({
             ...s,
             images: s.images.map((i) =>
-              i.id === img.id ? { ...i, seen: true, videoUnlocked: true } : i,
+              i.id === img.id ? { ...i, seen: true, videoUnlocked: true, videoFilePath: res.videoFilePath } : i,
             ),
           })),
         }
@@ -502,13 +502,15 @@ export default function CharacterDetail() {
                   images: s.images.map((i) => ({
                     ...i,
                     seen: true,
-                    videoUnlocked: variant === 'set' && i.videoFilePath ? true : i.videoUnlocked,
+                    videoUnlocked: variant === 'set' && i.hasVideo ? true : i.videoUnlocked,
                   })),
                 }
               : s,
           ),
         }
       })
+      // 해금된 영상 주소는 상세 응답에만 실린다 — 세트 구매면 다시 읽어온다
+      if (variant === 'set') api.get(`/characters/${id}`).then(({ character }) => setCharacter(character)).catch(() => {})
       if (res.masks !== undefined || res.styleTickets !== undefined) {
         setUser({
           ...user,
@@ -768,7 +770,7 @@ export default function CharacterDetail() {
                     )}
                   </button>
                   {/* 단일 — 영상 있는 스타일에서만 */}
-                  {selectedStyle.images?.some((i) => i.videoFilePath) && (
+                  {selectedStyle.images?.some((i) => i.hasVideo) && (
                     <button
                       onClick={() => handlePurchaseStyle(selectedStyle, 'single')}
                       disabled={purchasingStyleId === selectedStyle.id}
@@ -868,7 +870,7 @@ export default function CharacterDetail() {
                   )}
                   <div className="grid grid-cols-3 gap-2">
                     {(arousedExpanded ? expressionRows.aroused : expressionRows.aroused.slice(0, EXPRESSION_INITIAL_LIMIT)).map((img) => {
-                      const hasVideo = !!img.videoFilePath
+                      const hasVideo = !!img.hasVideo
                       const seen = !!img.seen
                       const videoUnlocked = !!img.videoUnlocked
                       const isUnlocking = unlockingExpImageId === img.id
@@ -913,7 +915,7 @@ export default function CharacterDetail() {
                           )}
 
                           {/* 본 + 영상 해금됨 → 선명 영상 */}
-                          {seen && hasVideo && videoUnlocked && (
+                          {seen && videoUnlocked && img.videoFilePath && (
                             <video
                               src={img.videoFilePath}
                               className="absolute inset-0 w-full h-full object-cover"
@@ -921,23 +923,13 @@ export default function CharacterDetail() {
                             />
                           )}
 
-                          {/* 본 + 영상 미해금 → 전체 블러 영상.
-                              scale로 흐려진 가장자리를 컨테이너 밖으로 밀어내 균일 블러 + 원본 프레임 유출 방지,
-                              transform이 GPU 합성 레이어를 강제해 진입 첫 페인트부터 블러가 적용되게 함 */}
-                          {seen && hasVideo && !videoUnlocked && (
-                            <video
-                              src={img.videoFilePath}
-                              className="absolute inset-0 w-full h-full object-cover object-bottom"
-                              style={{ filter: 'blur(16px)', transform: 'scale(1.25)', willChange: 'filter, transform' }}
-                              autoPlay loop muted playsInline
-                            />
-                          )}
+                          {/* 본 + 영상 미해금 → 이미지 위에 재생 버튼만. 영상 주소는 해금 전까지 서버가 내리지 않는다 */}
 
                           {/* 영상 있는 본 이미지 → 중앙 재생 버튼 */}
                           {seen && hasVideo && (
                             <button
                               onClick={() => {
-                                if (videoUnlocked) setExpVideoLightboxUrl(img.videoFilePath)
+                                if (videoUnlocked) { if (img.videoFilePath) setExpVideoLightboxUrl(img.videoFilePath) }
                                 else handleUnlockExpressionVideo(img)
                               }}
                               disabled={isUnlocking}

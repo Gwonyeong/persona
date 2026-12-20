@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useTagCategories } from '../lib/useTagCategories'
 import { api } from '../lib/api'
@@ -13,6 +13,7 @@ import StoryGridCard from './StoryGridCard'
 import HomeOutfitGrid from './HomeOutfitGrid'
 import HomeFollowFilter from './HomeFollowFilter'
 import HomeFilterModal from './HomeFilterModal'
+import GroupChatList from '../pages/user/GroupChatList'
 import HomeBannerSlider from './HomeBannerSlider'
 import NewOutfitsRow from './NewOutfitsRow'
 import LazyVideo from './LazyVideo'
@@ -92,12 +93,14 @@ function StoriesShelf({ followed, stories, onSeeMore }) {
   )
 }
 
-const HOME_TABS = ['characters', 'stories', 'outfits']
+const HOME_TABS = ['characters', 'concepts', 'stories', 'outfits']
 
 export default function HomeDiscovery({ characters: allCharacters, search, loading, error, onRetry, reducedData, safetyMode }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const [tab, setTab] = useState('characters')
+  // 탭은 주소(/?tab=concepts)에 둔다 — 배역 고르기·스토리에서 뒤로 오면 보던 탭으로 돌아오고, 예전 /group-chats 링크도 여기로 온다
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = HOME_TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'characters'
   const userId = useStore((s) => s.user?.id)
   const [followFilter, setFollowFilter] = useState(null)
   const [filter, setFilter] = useState(loadHomeFilter)
@@ -131,7 +134,11 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
   }
 
   const selectTab = (next) => {
-    setTab(next)
+    setSearchParams((params) => {
+      if (next === 'characters') params.delete('tab')
+      else params.set('tab', next)
+      return params
+    }, { replace: true })
     sectionRef.current?.scrollIntoView({ block: 'start' })
     // 스토리 탭을 열면 "확인함" — 배지를 바로 지우고 서버에 기록. 이후 새로 공개되는 스토리만 다시 센다.
     if (next === 'stories' && token) {
@@ -213,7 +220,7 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
         ))}
       </div>
 
-      {tab !== 'characters' && (
+      {(tab === 'stories' || tab === 'outfits') && (
         <HomeFollowFilter followedOnly={followedOnly} onChange={selectFollowed} panelId={`home-panel-${tab}`} />
       )}
 
@@ -270,6 +277,8 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
           </div>
         )}
       </div>
+
+      <div role="tabpanel" id="home-panel-concepts" aria-labelledby="home-tab-concepts" hidden={tab !== 'concepts'}>{tab === 'concepts' && <GroupChatList />}</div>
 
       <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <HomeStoryGrid showEmpty safetyMode={safetyMode} followedOnly={followedOnly} />}</div>
 

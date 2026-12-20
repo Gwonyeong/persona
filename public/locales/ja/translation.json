@@ -188,6 +188,7 @@
       "browse": "コンテンツを見る",
       "tabs": {
         "characters": "キャラクター",
+        "concepts": "コンセプト",
         "stories": "ストーリー",
         "outfits": "衣装"
       },
@@ -913,7 +914,7 @@
   },
   "nav": {
     "home": "ホーム",
-    "groupChats": "コンセプト",
+    "shorts": "ショート",
     "chats": "チャット",
     "my": "マイ"
   },
@@ -1237,9 +1238,6 @@
     "gachaFreeBadge": "無料{{n}}回"
   },
   "groupChatList": {
-    "title": "コンセプトチャット - Pesona",
-    "heading": "コンセプトチャット",
-    "metaDescription": "複数のペルソナと楽しむシチュエーションチャット",
     "searchPlaceholder": "ルームを検索",
     "noSearchResults": "結果がありません",
     "empty": "まだルームがありません",
@@ -1809,5 +1807,28 @@
     "bannerYear": "{{year}} · 一年の振り返り",
     "bannerIntro": "一緒に過ごした時間を振り返ろう",
     "view": "記録を見る"
+  },
+  "shorts": {
+    "title": "ショート - Pesona",
+    "feed": "キャラクターショート",
+    "loading": "ショートを読み込んでいます…",
+    "loadError": "ショートを読み込めませんでした",
+    "empty": "今見られるショートはありません",
+    "end": "すべて見ました",
+    "endHint": "もう一度開くと新しい順番で表示されます",
+    "restart": "最初から見る",
+    "unlock": "動画を見る",
+    "unlocking": "開いています…",
+    "unlockAria": "マスク{{cost}}個で動画を見る",
+    "unlockError": "動画を開けませんでした。しばらくしてからもう一度お試しください。",
+    "chat": "このキャラクターとチャット",
+    "saved": "コレクションに保存しました",
+    "follow": "{{name}}をフォロー",
+    "profile": "{{name}}のプロフィールを見る",
+    "followLabel": "フォロー",
+    "following": "フォロー中",
+    "like": "いいね",
+    "prev": "前のショート",
+    "next": "次のショート"
   }
 }

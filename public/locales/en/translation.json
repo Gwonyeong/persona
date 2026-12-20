@@ -188,6 +188,7 @@
       "browse": "Browse content",
       "tabs": {
         "characters": "Characters",
+        "concepts": "Concepts",
         "stories": "Stories",
         "outfits": "Outfits"
       },
@@ -915,7 +916,7 @@
   },
   "nav": {
     "home": "Home",
-    "groupChats": "Concepts",
+    "shorts": "Shorts",
     "chats": "Chats",
     "my": "My"
   },
@@ -1239,9 +1240,6 @@
     "gachaFreeBadge": "{{n}} free"
   },
   "groupChatList": {
-    "title": "Concept Chat - Pesona",
-    "heading": "Concept Chat",
-    "metaDescription": "Roleplay chats with multiple personas",
     "searchPlaceholder": "Search rooms",
     "noSearchResults": "No results",
     "empty": "No rooms yet",
@@ -1811,5 +1809,28 @@
     "bannerYear": "{{year}} · Year in review",
     "bannerIntro": "Look back at our time together",
     "view": "View your year"
+  },
+  "shorts": {
+    "title": "Shorts - Pesona",
+    "feed": "Character shorts",
+    "loading": "Loading shorts…",
+    "loadError": "Couldn’t load shorts",
+    "empty": "No shorts to watch right now",
+    "end": "You’ve seen them all",
+    "endHint": "Open again for a new order",
+    "restart": "Start over",
+    "unlock": "Watch video",
+    "unlocking": "Opening…",
+    "unlockAria": "Watch video for {{cost}} masks",
+    "unlockError": "Couldn’t open the video. Please try again in a moment.",
+    "chat": "Chat with this character",
+    "saved": "Saved to your collection",
+    "follow": "Follow {{name}}",
+    "profile": "View {{name}}’s profile",
+    "followLabel": "Follow",
+    "following": "Following",
+    "like": "Like",
+    "prev": "Previous short",
+    "next": "Next short"
   }
 }

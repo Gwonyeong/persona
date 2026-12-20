@@ -188,6 +188,7 @@
       "browse": "콘텐츠 둘러보기",
       "tabs": {
         "characters": "캐릭터",
+        "concepts": "컨셉",
         "stories": "스토리",
         "outfits": "의상"
       },
@@ -913,7 +914,7 @@
   },
   "nav": {
     "home": "홈",
-    "groupChats": "컨셉 채팅",
+    "shorts": "쇼츠",
     "chats": "대화",
     "my": "마이"
   },
@@ -1237,9 +1238,6 @@
     "gachaFreeBadge": "무료 {{n}}회"
   },
   "groupChatList": {
-    "title": "컨셉 채팅 - Pesona",
-    "heading": "컨셉 채팅",
-    "metaDescription": "여러 페소나와 함께하는 상황극 채팅",
     "searchPlaceholder": "대화방 검색",
     "noSearchResults": "검색 결과가 없어요",
     "empty": "아직 대화방이 없어요",
@@ -1809,5 +1807,28 @@
     "bannerYear": "{{year}} · 연말 결산",
     "bannerIntro": "함께한 시간을 돌아봐요",
     "view": "기록 보기"
+  },
+  "shorts": {
+    "title": "쇼츠 - Pesona",
+    "feed": "캐릭터 쇼츠",
+    "loading": "쇼츠를 불러오고 있어요…",
+    "loadError": "쇼츠를 불러오지 못했어요",
+    "empty": "지금 볼 수 있는 쇼츠가 없어요",
+    "end": "모두 봤어요",
+    "endHint": "다시 열면 새로운 순서로 보여드려요",
+    "restart": "처음부터 다시 보기",
+    "unlock": "영상 보기",
+    "unlocking": "여는 중…",
+    "unlockAria": "마스크 {{cost}}개로 영상 보기",
+    "unlockError": "영상을 열지 못했어요. 잠시 후 다시 시도해 주세요.",
+    "chat": "이 캐릭터와 대화하기",
+    "saved": "보관함에 저장됐어요",
+    "follow": "{{name}} 팔로우",
+    "profile": "{{name}} 프로필 보기",
+    "followLabel": "팔로우",
+    "following": "팔로잉",
+    "like": "좋아요",
+    "prev": "이전 쇼츠",
+    "next": "다음 쇼츠"
   }
 }
