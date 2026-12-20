@@ -191,7 +191,6 @@
         "stories": "ストーリー",
         "outfits": "衣装"
       },
-      "relationships": "コンセプトから探す",
       "filters": {
         "all": "すべて"
       },
@@ -825,7 +824,9 @@
     "results": "絞り込み結果",
     "noMatch": "条件に合うキャラクターがいません",
     "openActive": "フィルター、{{count}}件適用中",
-    "showCount": "{{count}}人を表示"
+    "showCount": "{{count}}人を表示",
+    "applied": "適用中のフィルター",
+    "remove": "{{label}}を解除"
   },
   "notification": {
     "newMessage": "新しいメッセージが届きました"

@@ -191,7 +191,6 @@
         "stories": "Stories",
         "outfits": "Outfits"
       },
-      "relationships": "Browse by concept",
       "filters": {
         "all": "All"
       },
@@ -827,7 +826,9 @@
     "noMatch": "No characters match",
     "openActive": "Filter, {{count}} applied",
     "showCount_one": "Show {{count}} character",
-    "showCount_other": "Show {{count}} characters"
+    "showCount_other": "Show {{count}} characters",
+    "applied": "Applied filters",
+    "remove": "Remove {{label}} filter"
   },
   "notification": {
     "newMessage": "You have a new message"

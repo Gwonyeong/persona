@@ -1,12 +1,12 @@
-// 홈 컨셉 칩·선반. 순서는 서버 태그 목록(concept 옵션 배열)을 그대로 따른다.
-// 유부녀·금기처럼 서버가 미인증 유저에게 숨긴 컨셉은 목록에 없으므로 칩도 생기지 않고,
+// 홈 컨셉 선반. 순서는 서버 태그 목록(concept 옵션 배열)을 그대로 따른다.
+// 유부녀·금기처럼 서버가 미인증 유저에게 숨긴 컨셉은 목록에 없으므로 선반·필터 값도 생기지 않고,
 // 그 컨셉만 가진 캐릭터는 '기타'로 모인다.
 const OTHER = 'concept:other'
 const SHELF_TITLE_KEYS = { 'concept:neighbor': 'neighbors', 'concept:work': 'work', [OTHER]: 'other' }
 
 export const NEIGHBOR_CONCEPT = 'concept:neighbor'
 
-// 선반(items)은 캐릭터가 겹치지 않고, 칩으로 고르면(allItems) 그 컨셉의 캐릭터가 모두 나온다.
+// 선반(items)은 캐릭터가 겹치지 않는다. allItems 는 그 컨셉의 캐릭터 전부.
 export function buildHomeGroups(characters, conceptOptions) {
   const known = new Set(conceptOptions.map((option) => option.value).filter((value) => value !== OTHER))
   const assigned = new Set()
@@ -27,9 +27,16 @@ export function buildHomeGroups(characters, conceptOptions) {
   return groups
 }
 
-// 상세 필터(나이대·성격·몸매) — 같은 항목 안에서는 OR, 항목끼리는 AND.
+// 보이는 컨셉이 하나도 없는 캐릭터를 '기타'로 채운다 — 필터 결과가 '기타' 선반과 같아지도록.
+export function withOtherConcept(characters, conceptOptions) {
+  if (!conceptOptions.length) return characters
+  const known = new Set(conceptOptions.map((option) => option.value))
+  return characters.map((character) => character.tags?.some((tag) => known.has(tag)) ? character : { ...character, tags: [...(character.tags || []), OTHER] })
+}
+
+// 필터(컨셉·나이대·성격·몸매) — 같은 항목 안에서는 OR, 항목끼리는 AND.
 // 몸매는 서버가 미인증 유저에게 내려주지 않으므로 그때는 항목 자체가 사라진다.
-export const HOME_FACETS = ['age', 'personality', 'body']
+export const HOME_FACETS = ['concept', 'age', 'personality', 'body']
 
 export function filterByFacets(characters, selected) {
   const byFacet = HOME_FACETS.map((key) => selected.filter((tag) => tag.startsWith(`${key}:`))).filter((tags) => tags.length)
@@ -43,17 +50,14 @@ const STORAGE_KEY = 'home_character_filter'
 export function loadHomeFilter() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY))
-    return {
-      concept: typeof saved?.concept === 'string' ? saved.concept : null,
-      facets: Array.isArray(saved?.facets) ? saved.facets.filter((tag) => typeof tag === 'string') : [],
-    }
+    return Array.isArray(saved) ? saved.filter((tag) => typeof tag === 'string') : []
   } catch {
-    return { concept: null, facets: [] }
+    return []
   }
 }
 
-export function saveHomeFilter(filter) {
-  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(filter)) } catch { /* 저장 불가 환경은 무시 */ }
+export function saveHomeFilter(tags) {
+  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(tags)) } catch { /* 저장 불가 환경은 무시 */ }
 }
 
 export function homeCharacterMedia(character, reducedData, safetyMode) {

@@ -191,7 +191,6 @@
         "stories": "스토리",
         "outfits": "의상"
       },
-      "relationships": "컨셉별 탐색",
       "filters": {
         "all": "전체"
       },
@@ -825,7 +824,9 @@
     "results": "필터 결과",
     "noMatch": "조건에 맞는 캐릭터가 없어요",
     "openActive": "필터, {{count}}개 적용됨",
-    "showCount": "{{count}}명 보기"
+    "showCount": "{{count}}명 보기",
+    "applied": "적용된 필터",
+    "remove": "{{label}} 필터 해제"
   },
   "notification": {
     "newMessage": "새로운 메시지가 도착했어요"

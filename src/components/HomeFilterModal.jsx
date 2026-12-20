@@ -7,9 +7,8 @@ import { filterByFacets } from '../lib/homeDiscovery'
 
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
-// 나이대·성격·몸매 상세 필터. 고르는 동안은 초안이고 '보기'를 눌러야 홈에 적용된다.
-// characters 는 지금 고른 컨셉 안의 캐릭터 — 버튼의 인원수가 실제 결과와 같도록.
-export default function HomeFilterSheet({ facets, characters, selected, onApply, onClose }) {
+// 컨셉·나이대·성격·몸매 필터 모달. 고르는 동안은 초안이고 '보기'를 눌러야 홈에 적용된다.
+export default function HomeFilterModal({ facets, characters, selected, onApply, onClose }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(selected)
   useBackHandler(true, onClose)
@@ -19,7 +18,7 @@ export default function HomeFilterSheet({ facets, characters, selected, onApply,
   return (
     <LayoutPortal>
       <div className="home-filter-overlay" onClick={onClose}>
-        <div className="home-filter-sheet" role="dialog" aria-modal="true" aria-labelledby="home-filter-title"
+        <div className="home-filter-modal" role="dialog" aria-modal="true" aria-labelledby="home-filter-title"
           onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}>
           <div className="home-filter-head">
             <h2 id="home-filter-title">{t('filter.title')}</h2>

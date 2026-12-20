@@ -5,13 +5,13 @@ import { useTagCategories } from '../lib/useTagCategories'
 import { api } from '../lib/api'
 import { goToLogin } from '../lib/auth'
 import useStore from '../store/useStore'
-import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
+import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, withOtherConcept, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
 import HomeOutfitGrid from './HomeOutfitGrid'
 import HomeFollowFilter from './HomeFollowFilter'
-import HomeFilterSheet from './HomeFilterSheet'
+import HomeFilterModal from './HomeFilterModal'
 import HomeBannerSlider from './HomeBannerSlider'
 import NewOutfitsRow from './NewOutfitsRow'
 import LazyVideo from './LazyVideo'
@@ -52,7 +52,7 @@ function CharacterTile({ character, labels, reducedData, safetyMode }) {
   )
 }
 
-// flat: 컨셉·필터로 좁힌 결과 — 접지 않고 처음부터 전부 2열로 보여준다.
+// flat: 필터로 좁힌 결과 — 접지 않고 처음부터 전부 2열로 보여준다.
 function CharacterShelf({ title, characters, labels, reducedData, safetyMode, flat = false }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -75,7 +75,7 @@ function CharacterShelf({ title, characters, labels, reducedData, safetyMode, fl
 
 const HOME_TABS = ['characters', 'stories', 'outfits']
 
-export default function HomeDiscovery({ characters, search, loading, error, onRetry, reducedData, safetyMode }) {
+export default function HomeDiscovery({ characters: allCharacters, search, loading, error, onRetry, reducedData, safetyMode }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [tab, setTab] = useState('characters')
@@ -87,36 +87,25 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   const sectionRef = useRef(null)
   const tabRefs = useRef({})
   const labels = useMemo(() => new Map(categories.flatMap((category) => category.options.map((option) => [option.value, option.label]))), [categories])
-  const groups = useMemo(() => buildHomeGroups(characters, categories.find((category) => category.key === 'concept')?.options || []), [characters, categories])
+  const conceptOptions = useMemo(() => categories.find((category) => category.key === 'concept')?.options || [], [categories])
+  const characters = useMemo(() => withOtherConcept(allCharacters, conceptOptions), [allCharacters, conceptOptions])
+  const groups = useMemo(() => buildHomeGroups(characters, conceptOptions), [characters, conceptOptions])
   // 실제로 가진 캐릭터가 있는 값만 고를 수 있게 한다
   const facets = useMemo(() => HOME_FACETS.map((key) => categories.find((category) => category.key === key)).filter(Boolean).map((category) => ({
     ...category,
     options: category.options.filter((option) => characters.some((character) => character.tags?.includes(option.value))),
   })).filter((category) => category.options.length), [characters, categories])
   // 저장된 값 중 지금 고를 수 있는 것만 적용 (세이프티 모드 전환 등으로 사라진 태그 무시)
-  const activeFacets = useMemo(() => filter.facets.filter((tag) => facets.some((facet) => facet.options.some((option) => option.value === tag))), [filter.facets, facets])
-  const activeGroup = groups.find((group) => group.id === filter.concept && group.allItems.length)
-  const narrowed = !!activeGroup || activeFacets.length > 0
-  const scope = activeGroup ? activeGroup.allItems : characters
-  const results = useMemo(() => filterByFacets(scope, activeFacets), [scope, activeFacets])
+  const activeFacets = useMemo(() => filter.filter((tag) => facets.some((facet) => facet.options.some((option) => option.value === tag))), [filter, facets])
+  const narrowed = activeFacets.length > 0
+  const results = useMemo(() => filterByFacets(characters, activeFacets), [characters, activeFacets])
   const visibleGroups = groups.filter((group) => group.items.length)
   const featured = groups.find((group) => group.id === NEIGHBOR_CONCEPT)?.allItems[0]
   const titleFor = (group) => group.titleKey ? t(`home.discovery.shelves.${group.titleKey}`) : group.label
-  const updateFilter = (changes) => {
-    const next = { ...filter, ...changes }
-    setFilter(next)
-    saveHomeFilter(next)
+  const updateFilter = (tags) => {
+    setFilter(tags)
+    saveHomeFilter(tags)
   }
-  const chooseConcept = (concept) => updateFilter({ concept })
-
-  // 상세에서 돌아오거나 배너로 컨셉을 고르면 선택된 칩이 화면 밖일 수 있다 — 칩 줄만 가로로 맞춘다
-  const chipsRef = useRef(null)
-  const activeId = activeGroup?.id
-  useEffect(() => {
-    const row = chipsRef.current
-    const chip = activeId && row?.querySelector('[aria-pressed="true"]')
-    if (chip) row.scrollLeft += chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2
-  }, [activeId])
 
   const selectTab = (next) => {
     setTab(next)
@@ -182,16 +171,19 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
         <div className="home-filter-row">
           <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-filter-button" aria-haspopup="dialog" disabled={!facets.length}
             aria-label={activeFacets.length ? t('filter.openActive', { count: activeFacets.length }) : t('filter.title')} onClick={() => setFilterOpen(true)}>
-            <span className={activeFacets.length ? 'is-active' : ''}><HomeIcon name="filter" />{activeFacets.length > 0 && <b>{activeFacets.length}</b>}</span>
+            <span className={activeFacets.length ? 'is-active' : ''}><HomeIcon name="filter" />{t('filter.title')}{activeFacets.length > 0 && <b>{activeFacets.length}</b>}</span>
           </button>
-          <div ref={chipsRef} className="home-relation-filters" role="group" aria-label={t('home.discovery.relationships')}>
-            <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-pressed={!activeGroup} onClick={() => chooseConcept(null)}><span>{t('home.discovery.filters.all')}</span></button>
-            {groups.filter((group) => group.label && group.allItems.length > 0).map((group) => (
-              <button key={group.id} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-pressed={activeGroup?.id === group.id} onClick={() => chooseConcept(group.id)}><span>{group.label}</span></button>
-            ))}
-          </div>
+          {narrowed && (
+            <div className="home-filter-applied" role="group" aria-label={t('filter.applied')}>
+              {activeFacets.map((tag) => (
+                <button key={tag} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-label={t('filter.remove', { label: labels.get(tag) })} onClick={() => updateFilter(activeFacets.filter((value) => value !== tag))}>
+                  <span>{labels.get(tag)}<HomeIcon name="close" /></span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {filterOpen && <HomeFilterSheet facets={facets} characters={scope} selected={activeFacets} onApply={(tags) => updateFilter({ facets: tags })} onClose={() => setFilterOpen(false)} />}
+        {filterOpen && <HomeFilterModal facets={facets} characters={characters} selected={activeFacets} onApply={updateFilter} onClose={() => setFilterOpen(false)} />}
 
         {search && !loading && !error && <p className="home-search-summary" role="status">{t('home.discovery.searchResults', { query: search, count: results.length })}</p>}
 
@@ -208,16 +200,16 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
               <CharacterShelf title={t('home.recentJoined')} characters={characters.filter((character) => character.publishedAt).slice(0, 4)} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
             </>}
             {!narrowed && !search && featured && (
-              <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-discovery-hero" onClick={() => chooseConcept(NEIGHBOR_CONCEPT)}>
+              <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-discovery-hero" onClick={() => updateFilter([NEIGHBOR_CONCEPT])}>
                 <div className="home-hero-photo"><CharacterMedia character={featured} reducedData={reducedData} safetyMode={safetyMode} hero /></div>
                 <div className="home-hero-copy"><h2>{t('home.discovery.heroTitle')}</h2><span>{t('home.discovery.heroAction')}<HomeIcon name="chevron" /></span></div>
               </button>
             )}
             {narrowed ? (
               results.length > 0 ? (
-                <CharacterShelf flat title={activeGroup?.label || t('filter.results')} characters={results} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
+                <CharacterShelf flat title={t('filter.results')} characters={results} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
               ) : (
-                <div className="home-discovery-empty" role="status"><p>{t('filter.noMatch')}</p><button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} onClick={() => updateFilter({ facets: [] })}>{t('filter.reset')}</button></div>
+                <div className="home-discovery-empty" role="status"><p>{t('filter.noMatch')}</p><button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} onClick={() => updateFilter([])}>{t('filter.reset')}</button></div>
               )
             ) : visibleGroups.map((group) => <CharacterShelf key={group.id} title={titleFor(group)} characters={group.items} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />)}
           </div>
