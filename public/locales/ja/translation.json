@@ -413,6 +413,7 @@
     "empty": "まだ獲得したアイテムがありません",
     "emptyDesc": "キャラクターと会話してボイス・画像・動画を集めましょう",
     "sectionFollowing": "フォロー中のペソナ",
+    "sectionChatting": "会話中のペソナ",
     "sectionOthers": "その他のペソナ",
     "emptyTab": "この種類のアイテムはありません",
     "tabVoices": "ボイス",

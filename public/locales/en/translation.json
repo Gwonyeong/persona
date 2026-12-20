@@ -414,6 +414,7 @@
     "empty": "No items collected yet",
     "emptyDesc": "Chat with characters to collect voices, images, and videos",
     "sectionFollowing": "Followed Personas",
+    "sectionChatting": "Currently Chatting",
     "sectionOthers": "Other Personas",
     "emptyTab": "No items of this type",
     "tabVoices": "Voices",

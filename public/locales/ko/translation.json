@@ -413,6 +413,7 @@
     "empty": "아직 획득한 아이템이 없어요",
     "emptyDesc": "캐릭터와 대화하며 보이스·이미지·영상을 모아보세요",
     "sectionFollowing": "팔로우한 페소나",
+    "sectionChatting": "대화 중인 페소나",
     "sectionOthers": "다른 페소나",
     "emptyTab": "이 종류의 아이템이 없어요",
     "tabVoices": "보이스",

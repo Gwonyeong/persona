@@ -176,12 +176,12 @@ export default function MyPage() {
   )
 
   return (
-    <div className={activeTab === 'profile' ? 'mypage-page relative' : 'relative px-4 pt-4'}>
+    <div className="mypage-page relative">
       <Helmet>
         <title>{t('myPage.title')}</title>
         <meta name="description" content={t('myPage.metaDescription')} />
       </Helmet>
-      <h1 className={activeTab === 'profile' ? 'mypage-title' : 'text-xl font-bold mb-6'}>{t('myPage.heading')}</h1>
+      <h1 className="mypage-title">{t('myPage.heading')}</h1>
       {/* <div className="mb-4">
         <AdBanner slot="3193498609" />
       </div> */}
@@ -201,7 +201,7 @@ export default function MyPage() {
       ) : (
       <>
       {/* 탭: 프로필 / 보관함 */}
-      <div className={activeTab === 'profile' ? 'mypage-tabs' : 'flex gap-1 mb-4 bg-gray-900 border border-gray-800 rounded-xl p-1'} role="tablist" aria-label={t('myPage.heading')}>
+      <div className="mypage-tabs" role="tablist" aria-label={t('myPage.heading')}>
         {[
           { key: 'profile', label: t('myPage.tabProfile') },
           { key: 'collection', label: t('myPage.tabCollection') },
@@ -211,9 +211,7 @@ export default function MyPage() {
             role="tab"
             aria-selected={activeTab === tb.key}
             onClick={() => selectTab(tb.key)}
-            className={activeTab === 'profile' ? `mypage-tab ${activeTab === tb.key ? 'is-active' : ''}` : `flex-1 py-2 text-sm font-semibold rounded-lg transition-colors ${
-              activeTab === tb.key ? 'bg-gray-800 text-white' : 'text-gray-500'
-            }`}
+            className={`mypage-tab ${activeTab === tb.key ? 'is-active' : ''}`}
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
             {tb.label}
@@ -496,7 +494,7 @@ export default function MyPage() {
   )
 }
 
-// 보관함 탭 — 애셋 보유 캐릭터 그리드. 팔로우한 캐릭터를 먼저 보여준다.
+// 보관함 탭 — 애셋 보유 캐릭터 그리드. 팔로우 → 대화 중 → 나머지 순으로 구역을 나눈다.
 // 각 구역 안의 순서는 서버가 준 순서(보유 애셋 많은 순)를 그대로 쓴다.
 function CollectionGrid({ navigate, t }) {
   const [chars, setChars] = useState(null)
@@ -531,24 +529,33 @@ function CollectionGrid({ navigate, t }) {
     )
   }
 
-  const followed = chars.filter(({ character }) => followedIds.has(character.id))
-  const others = chars.filter(({ character }) => !followedIds.has(character.id))
+  // 한 캐릭터는 한 구역에만 — 팔로우했으면 대화 중이어도 팔로우 구역에 둔다.
+  const followed = []
+  const chatting = []
+  const others = []
+  for (const item of chars) {
+    if (followedIds.has(item.character.id)) followed.push(item)
+    else if (item.chatting) chatting.push(item)
+    else others.push(item)
+  }
 
-  // 팔로우한 캐릭터가 없으면 구역을 나누지 않는다.
-  if (followed.length === 0) return <CollectionCards items={others} navigate={navigate} />
+  // 팔로우도 대화 중도 없으면 구역을 나누지 않는다.
+  if (others.length === chars.length) return <CollectionCards items={others} navigate={navigate} />
+
+  const sections = [
+    { key: 'following', title: t('collection.sectionFollowing'), items: followed },
+    { key: 'chatting', title: t('collection.sectionChatting'), items: chatting },
+    { key: 'others', title: t('collection.sectionOthers'), items: others },
+  ].filter((section) => section.items.length > 0)
 
   return (
     <div className="flex flex-col gap-6">
-      <section>
-        <h2 className="text-sm font-semibold text-gray-200 mb-3">{t('collection.sectionFollowing')}</h2>
-        <CollectionCards items={followed} navigate={navigate} />
-      </section>
-      {others.length > 0 && (
-        <section>
-          <h2 className="text-sm font-semibold text-gray-200 mb-3">{t('collection.sectionOthers')}</h2>
-          <CollectionCards items={others} navigate={navigate} />
+      {sections.map((section) => (
+        <section key={section.key}>
+          <h2 className="text-sm font-semibold text-gray-200 mb-3">{section.title}</h2>
+          <CollectionCards items={section.items} navigate={navigate} />
         </section>
-      )}
+      ))}
     </div>
   )
 }
