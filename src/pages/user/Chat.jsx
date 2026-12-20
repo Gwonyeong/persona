@@ -167,7 +167,6 @@ const MessageLine = memo(function MessageLine({
   latestResponseAudios,
   isPlayingAll,
   isThisPlayingAudio,
-  chatMode,
   onLightbox,
   onPlayAudio,
   onStopAudio,
@@ -183,11 +182,8 @@ const MessageLine = memo(function MessageLine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreamingBubble])
 
-  const isNormalMode = chatMode === 'NORMAL'
-
   // NARRATION(상황 설명): 남색 박스 + 왼쪽 강조선으로 대사와 구분.
   if (msg.role === 'NARRATION') {
-    if (isNormalMode) return null
     return (
       <p className="!my-4 chat-narration-box">
         {msg.content || ''}
@@ -209,7 +205,6 @@ const MessageLine = memo(function MessageLine({
         latestResponseAudios={latestResponseAudios}
         isPlayingAll={isPlayingAll}
         isThisPlayingAudio={isThisPlayingAudio}
-        chatMode={chatMode}
         onLightbox={onLightbox}
         onPlayAudio={onPlayAudio}
         onStopAudio={onStopAudio}
@@ -225,14 +220,13 @@ const MessageLine = memo(function MessageLine({
   if (msg.role !== 'CHARACTER' && msg.role !== 'USER') return null
 
   const segments = parseMessageSegments(msg.content || '', msg.role)
-  const filteredSegs = isNormalMode ? segments.filter((s) => s.type !== 'action') : segments
-  const hasText = filteredSegs.some((s) => (s.value || '').trim().length > 0)
+  const hasText = segments.some((s) => (s.value || '').trim().length > 0)
   const hasExtras = !!(msg.feedImage || (msg.role === 'CHARACTER' && msg.audioUrl))
   if (!hasText && !hasExtras) return null
 
   const isCharacter = msg.role === 'CHARACTER'
   const actionWrap = (val) => (isCharacter ? `《${val}》` : `(${val})`)
-  const parts = filteredSegs.filter((seg) => (seg.value || '').trim())
+  const parts = segments.filter((seg) => (seg.value || '').trim())
   const lastTextIdx = parts.map((seg) => seg.type !== 'action').lastIndexOf(true)
   const audioButton = isCharacter && msg.audioUrl && (
     <button
@@ -318,7 +312,6 @@ const MessageBubble = memo(function MessageBubble({
   latestResponseAudios,
   isPlayingAll,
   isThisPlayingAudio,
-  chatMode,
   onLightbox,
   onPlayAudio,
   onStopAudio,
@@ -336,19 +329,12 @@ const MessageBubble = memo(function MessageBubble({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreamingBubble])
 
-  const isNormalMode = chatMode === 'NORMAL'
-
   const segments = useMemo(() => {
     if (msg.role !== 'CHARACTER' && msg.role !== 'USER') return null
-    const parsed = parseMessageSegments(msg.content || '', msg.role)
-    // NORMAL 모드: action(《...》, (...)) 세그먼트는 숨기고 대사 텍스트만 남김.
-    if (isNormalMode) return parsed.filter((s) => s.type !== 'action')
-    return parsed
-  }, [msg.content, msg.role, isNormalMode])
+    return parseMessageSegments(msg.content || '', msg.role)
+  }, [msg.content, msg.role])
 
   if (msg.role === 'NARRATION') {
-    // NORMAL 모드: 별도 NARRATION 메시지는 숨김.
-    if (isNormalMode) return null
     return (
       <div className="flex justify-center my-4">
         <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-700/50 rounded-xl px-4 py-2 max-w-[85%]">
@@ -415,14 +401,6 @@ const MessageBubble = memo(function MessageBubble({
         </div>
       </div>
     )
-  }
-
-  // NORMAL 모드에서 캐릭터/유저 메시지의 모든 세그먼트가 action(행동 묘사)이어서 필터링 후 본문이 비면 버블을 숨김.
-  // (단, 미디어/오디오 등 표시할 다른 요소가 있으면 유지)
-  if (isNormalMode && (msg.role === 'CHARACTER' || msg.role === 'USER')) {
-    const hasText = segments && segments.some((s) => (s.value || '').trim().length > 0)
-    const hasExtras = !!(msg.feedImage || (msg.role === 'CHARACTER' && msg.audioUrl))
-    if (!hasText && !hasExtras) return null
   }
 
   return (
@@ -689,8 +667,6 @@ export default function Chat() {
     clearTimeout(captionPeekTimerRef.current)
     setCaptionPeek(false)
   }, [])
-  // 메시지 출력 모드: 'ROLEPLAY'(기본) — 나레이션·행동까지 표시 / 'NORMAL' — 대사만 표시. 설정 페이지에서 변경.
-  const [chatMode, setChatMode] = useState('ROLEPLAY')
   const [chatModel, setChatModel] = useState('ADVANCED') // 'BASIC' (Mistral) | 'ADVANCED' (Grok 4.3)
   const [showModelSheet, setShowModelSheet] = useState(false)
   const [excitedTooltipVisible, setExcitedTooltipVisible] = useState(false)
@@ -972,7 +948,6 @@ export default function Chat() {
       setSafetyMode(conv.safetyMode !== false)
       setSuggestedRepliesEnabled(conv.suggestedRepliesEnabled !== false)
       setSpriteMode(['FULL', 'BUBBLE', 'BACKGROUND', 'OFF'].includes(conv.spriteMode) ? conv.spriteMode : 'BUBBLE')
-      setChatMode(conv.chatMode === 'NORMAL' ? 'NORMAL' : 'ROLEPLAY')
       setChatModel(conv.chatModel === 'BASIC' ? 'BASIC' : 'ADVANCED')
       setMessages(conv.messages.filter(isRenderable))
       setPrologue(extractPrologue(conv.messages, { hasMoreBefore: !!conv.hasMoreBefore }))
@@ -2513,7 +2488,6 @@ export default function Chat() {
                 latestResponseAudios={latestResponseAudios}
                 isPlayingAll={isPlayingAll}
                 isThisPlayingAudio={playingAudioIdx === idx}
-                chatMode={chatMode}
                 onLightbox={setLightboxUrl}
                 onPlayAudio={playAudio}
                 onStopAudio={stopAudio}

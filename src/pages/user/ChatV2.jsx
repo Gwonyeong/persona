@@ -424,7 +424,6 @@ const MessageBubble = memo(function MessageBubble({
   latestResponseAudios,
   isPlayingAll,
   isThisPlayingAudio,
-  chatMode,
   isMyTypingTurn = true,
   onTypingComplete,
   onLightbox,
@@ -490,15 +489,11 @@ const MessageBubble = memo(function MessageBubble({
     onTypingComplete?.(msg._round, msg._streamIdx ?? 0)
   }, [displayContent, msg.content, isMyTypingTurn, msg._round, msg._streamIdx, onTypingComplete])
 
-  const isNormalMode = chatMode === 'NORMAL'
-
   const segments = useMemo(() => {
     if (msg.role !== 'CHARACTER' && msg.role !== 'USER' && msg.role !== 'NPC') return null
     // displayContent 기반 — typewriter가 점진적으로 노출하는 그 시점의 텍스트.
-    const parsed = parseMessageSegments(displayContent || '', msg.role)
-    if (isNormalMode) return parsed.filter((s) => s.type !== 'action')
-    return parsed
-  }, [displayContent, msg.role, isNormalMode])
+    return parseMessageSegments(displayContent || '', msg.role)
+  }, [displayContent, msg.role])
 
   // 라이브 라운드 메시지인데 아직 typing 차례가 안 왔으면 버블 자체 숨김 — 빈 버블이 미리 생성되는 어색함 제거.
   if (msg._round && !isMyTypingTurn && (displayContent || '').length === 0) {
@@ -506,8 +501,6 @@ const MessageBubble = memo(function MessageBubble({
   }
 
   if (msg.role === 'NARRATION') {
-    // NORMAL 모드: 별도 NARRATION 메시지는 숨김.
-    if (isNormalMode) return null
     return (
       <div className="flex justify-center my-4">
         <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-700/50 rounded-xl px-4 py-2 max-w-[85%]">
@@ -574,14 +567,6 @@ const MessageBubble = memo(function MessageBubble({
         </div>
       </div>
     )
-  }
-
-  // NORMAL 모드에서 캐릭터/유저 메시지의 모든 세그먼트가 action(행동 묘사)이어서 필터링 후 본문이 비면 버블을 숨김.
-  // (단, 미디어/오디오 등 표시할 다른 요소가 있으면 유지)
-  if (isNormalMode && (msg.role === 'CHARACTER' || msg.role === 'USER' || msg.role === 'NPC')) {
-    const hasText = segments && segments.some((s) => (s.value || '').trim().length > 0)
-    const hasExtras = !!(msg.feedImage || (msg.role === 'CHARACTER' && msg.audioUrl))
-    if (!hasText && !hasExtras) return null
   }
 
   // NPC는 캐릭터 버블과 동일한 UI를 사용하되 아바타는 기본 프로필 아이콘으로.
@@ -738,8 +723,6 @@ export default function ChatV2() {
   const [safetyConfirmVisible, setSafetyConfirmVisible] = useState(false)
   // 표정 sprite 출력 모드: 'FULL' | 'BUBBLE'(기본) | 'OFF'. 설정 페이지에서 변경.
   const [spriteMode, setSpriteMode] = useState('BUBBLE')
-  // 메시지 출력 모드: 'ROLEPLAY'(기본) — 나레이션·행동까지 표시 / 'NORMAL' — 대사만 표시. 설정 페이지에서 변경.
-  const [chatMode, setChatMode] = useState('ROLEPLAY')
   const [chatModel, setChatModel] = useState('ADVANCED') // 'BASIC' (Mistral) | 'ADVANCED' (Grok 4.3)
   const [showModelSheet, setShowModelSheet] = useState(false)
   const [excitedTooltipVisible, setExcitedTooltipVisible] = useState(false)
@@ -897,7 +880,6 @@ export default function ChatV2() {
       setVoiceMode(!!conv.voiceMode)
       setSafetyMode(conv.safetyMode !== false)
       setSpriteMode(['FULL', 'BUBBLE', 'BACKGROUND', 'OFF'].includes(conv.spriteMode) ? conv.spriteMode : 'BUBBLE')
-      setChatMode(conv.chatMode === 'NORMAL' ? 'NORMAL' : 'ROLEPLAY')
       setChatModel(conv.chatModel === 'BASIC' ? 'BASIC' : 'ADVANCED')
       setMessages(conv.messages.filter((m) => m.role === 'CHARACTER' || m.role === 'USER' || m.role === 'GENERATED_IMAGE' || m.role === 'NARRATION' || m.role === 'NPC' || m.role === 'GIFT'))
       const lastCharMsg = [...conv.messages].reverse().find((m) => m.role === 'CHARACTER')
@@ -1750,7 +1732,6 @@ export default function ChatV2() {
                 latestResponseAudios={latestResponseAudios}
                 isPlayingAll={isPlayingAll}
                 isThisPlayingAudio={playingAudioIdx === idx}
-                chatMode={chatMode}
                 isMyTypingTurn={isMyTypingTurn}
                 onTypingComplete={handleTypingComplete}
                 onLightbox={setLightboxUrl}

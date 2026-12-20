@@ -8,7 +8,6 @@ import FontSizePicker from '../../components/FontSizePicker'
 const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
 const SPRITE_MODES = ['BUBBLE', 'FULL', 'BACKGROUND', 'OFF']
-const CHAT_MODES = ['ROLEPLAY', 'NORMAL']
 
 export default function ChatSettings() {
   const { id } = useParams()
@@ -17,13 +16,11 @@ export default function ChatSettings() {
   const { t } = useTranslation()
 
   const [spriteMode, setSpriteMode] = useState('BUBBLE')
-  const [chatMode, setChatMode] = useState('ROLEPLAY')
   // V2 채팅 — 배경 이미지를 AI가 자동 갱신하므로 spriteMode 'BACKGROUND' 옵션 비활성화.
   // 판별: conversation.dataV2 또는 conversation.character.promptDataV2 존재 여부.
   const [isV2, setIsV2] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [savingChatMode, setSavingChatMode] = useState(false)
   // 추천 답변 on/off (per conversation, 기본 ON)
   const [suggestedRepliesEnabled, setSuggestedRepliesEnabled] = useState(true)
   const [savingSuggested, setSavingSuggested] = useState(false)
@@ -42,7 +39,6 @@ export default function ChatSettings() {
     api.get(`/conversations/${id}/messages?limit=1`)
       .then(({ conversation }) => {
         setSpriteMode(conversation?.spriteMode || 'BUBBLE')
-        setChatMode(conversation?.chatMode === 'NORMAL' ? 'NORMAL' : 'ROLEPLAY')
         setSuggestedRepliesEnabled(conversation?.suggestedRepliesEnabled !== false)
         setIsV2(!!(conversation?.dataV2 || conversation?.character?.promptDataV2))
         const charId = conversation?.characterId
@@ -86,19 +82,6 @@ export default function ChatSettings() {
       console.error('Update sprite mode error:', err)
     } finally {
       setSaving(false)
-    }
-  }
-
-  const handleChatModeSelect = async (mode) => {
-    if (savingChatMode || mode === chatMode) return
-    setSavingChatMode(true)
-    setChatMode(mode)
-    try {
-      await api.patch(`/conversations/${id}/chat-mode`, { mode })
-    } catch (err) {
-      console.error('Update chat mode error:', err)
-    } finally {
-      setSavingChatMode(false)
     }
   }
 
@@ -153,43 +136,6 @@ export default function ChatSettings() {
           <p className="text-xs text-gray-500 mb-4">{t('chatSettings.fontSize.description')}</p>
           <FontSizePicker />
         </section>
-
-        {/* V2 채팅에서는 채팅모드 설정 미노출 — 스토리 모드는 항상 ROLEPLAY 형식 (narration/행동 표시) */}
-        {!isV2 && (
-        <section>
-          <h2 className="text-sm font-semibold text-white mb-1">{t('chatSettings.chatMode.heading')}</h2>
-          <p className="text-xs text-gray-500 mb-4">{t('chatSettings.chatMode.description')}</p>
-
-          <div className="space-y-2">
-            {CHAT_MODES.map((mode) => {
-              const selected = chatMode === mode
-              return (
-                <button
-                  key={mode}
-                  onClick={() => handleChatModeSelect(mode)}
-                  disabled={savingChatMode}
-                  className={`w-full flex items-start gap-3 text-left p-4 rounded-xl border transition-colors ${
-                    selected
-                      ? 'bg-indigo-600/15 border-indigo-500/60'
-                      : 'bg-gray-900 border-gray-800 hover:border-gray-700'
-                  } ${savingChatMode ? 'opacity-60 cursor-not-allowed' : ''}`}
-                  style={NO_OUTLINE}
-                >
-                  <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${
-                    selected ? 'border-indigo-400' : 'border-gray-600'
-                  }`}>
-                    {selected && <div className="w-2.5 h-2.5 rounded-full bg-indigo-400" />}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-white">{t(`chatSettings.chatMode.options.${mode}.title`)}</p>
-                    <p className="text-[11px] text-gray-400 mt-1 leading-relaxed">{t(`chatSettings.chatMode.options.${mode}.desc`)}</p>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-        )}
 
         {/* 추천 답변 on/off — V1 채팅 전용 (V2는 추천답변 미생성) */}
         {!isV2 && (
