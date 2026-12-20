@@ -9,6 +9,7 @@ import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, sa
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
+import StoryGridCard from './StoryGridCard'
 import HomeOutfitGrid from './HomeOutfitGrid'
 import HomeFollowFilter from './HomeFollowFilter'
 import HomeFilterModal from './HomeFilterModal'
@@ -73,10 +74,28 @@ function CharacterShelf({ title, characters, labels, reducedData, safetyMode, fl
   )
 }
 
+// 캐릭터 탭에서 바로 보이는 스토리 가로줄 — 팔로우한 페소나의 스토리, 없으면 최근 공개된 스토리.
+function StoriesShelf({ followed, stories, onSeeMore }) {
+  const { t } = useTranslation()
+  if (!stories.length) return null
+  const title = t(followed ? 'home.followedFilter.storiesTitle' : 'home.recentStories')
+  return (
+    <section className="home-character-shelf" aria-label={title}>
+      <div className="home-section-heading">
+        <h2>{title}</h2>
+        <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} onClick={onSeeMore}>{t('common.seeMore')}<HomeIcon name="chevron" /></button>
+      </div>
+      <div className="home-character-track">
+        {stories.map((story) => <StoryGridCard key={story.scenarioId ? `scenario:${story.scenarioId}` : `story:${story.id}`} story={story} />)}
+      </div>
+    </section>
+  )
+}
+
 const HOME_TABS = ['characters', 'stories', 'outfits']
 
 export default function HomeDiscovery({ characters: allCharacters, search, loading, error, onRetry, reducedData, safetyMode }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [tab, setTab] = useState('characters')
   const userId = useStore((s) => s.user?.id)
@@ -151,6 +170,33 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
       .catch(() => {})
     return () => { cancelled = true }
   }, [token, safetyMode, storyKey])
+  // 캐릭터 목록과 동시에 요청해 화면이 뜬 뒤 줄이 끼어드는 일을 줄인다.
+  // 배지와 같은 이유로 요청 키와 함께 저장한다 (SAFE·언어·계정·성인인증이 바뀌면 이전 응답을 쓰지 않음).
+  const adultVerified = useStore((s) => !!s.user?.adultVerified)
+  const shelfKey = `${storyKey}:${adultVerified ? 1 : 0}:${i18n.language}`
+  const [storyShelf, setStoryShelf] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    const safe = safetyMode ? '&safe=1' : ''
+    const load = async () => {
+      if (token) {
+        // 팔로우 조회가 실패해도 최근 스토리는 보여준다
+        const { storylines = [] } = await api.get(`/storylines?followed=1&limit=10${safe}`).catch(() => ({}))
+        if (storylines.length) return { followed: true, items: storylines }
+      }
+      const { storylines = [] } = await api.get(`/storylines/recent?limit=10${safe}`)
+      return { followed: false, items: storylines }
+    }
+    load().then((shelf) => { if (!cancelled) setStoryShelf({ key: shelfKey, ...shelf }) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [token, safetyMode, shelfKey])
+  const shelfFollowed = !!storyShelf?.followed
+  // 서버 정렬(최신순)을 유지하되 다 본 스토리는 뒤로 보낸다.
+  const shelfStories = useMemo(() => {
+    const items = storyShelf?.key === shelfKey ? storyShelf.items : []
+    const visible = safetyMode ? items.filter((story) => !story.adultOnly) : items
+    return [...visible.filter((story) => story.progress !== 'COMPLETED'), ...visible.filter((story) => story.progress === 'COMPLETED')]
+  }, [storyShelf, shelfKey, safetyMode])
   const newStoryCount = token && unstarted?.key === storyKey ? unstarted.count || 0 : 0
 
   return (
@@ -195,6 +241,7 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
           <div id="home-character-shelves">
             {!narrowed && !search && <>
               <HomeBannerSlider />
+              <StoriesShelf followed={shelfFollowed} stories={shelfStories} onSeeMore={() => { selectFollowed(shelfFollowed); selectTab('stories') }} />
               <CharacterShelf title={t('home.recentJoined')} characters={characters.filter((character) => character.publishedAt).slice(0, 4)} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
             </>}
             {!narrowed && !search && featured && (
