@@ -544,6 +544,7 @@ function pickFallbackEmotion(target, available) {
     if (set.has('SHY')) return 'SHY'
   }
   if (set.has('NEUTRAL')) return 'NEUTRAL'
+  // Safety ON 은 호출부가 흥분 이미지를 미리 빼고 넘긴다 (allowAroused).
   return available[0] || null
 }
 
@@ -1631,10 +1632,12 @@ export default function Chat() {
   // early return 전에 호출해야 hook order 안정.
   // resolveSpriteAt(upto) — messages[0..upto] 중 가장 최근 CHARACTER 메시지 기준. 흥분 장면 다시보기(replay)가
   // 과거 말풍선 시점의 sprite 를 그대로 재현할 때도 같은 규칙(같은 seed)을 써야 해서 함수로 뺐다.
-  const resolveSpriteAt = useMemo(() => (upto) => {
+  // allowAroused=false (Safety ON 의 현재 장면) 면 흥분 이미지는 정확 매칭·대체 어느 쪽으로도 고르지 않는다.
+  const resolveSpriteAt = useMemo(() => (upto, allowAroused = true) => {
     if (!conversation) return null
     const ch = conversation.character
     if (!ch) return null
+    const usable = (img) => !isVideoUrl(img.filePath) && (allowAroused || !isArousedEmotion(img.emotion))
     // 활성 스타일 풀 — chatStyles.styles 중 disabled=false.
     // chatStyles 미로딩/실패 시엔 DEFAULT 스타일만 폴백(미구매 GACHA/SHOP 스프라이트 노출 방지).
     const activeStyleIds = chatStyles?.styles
@@ -1650,7 +1653,7 @@ export default function Chat() {
       // 활성 스타일들의 emotion 이미지 후보 합집합 — 영상 row 제외
       const candidates = activeStyles.flatMap((style) =>
         (style.images || [])
-          .filter((img) => img.emotion === msg.emotion && !isVideoUrl(img.filePath))
+          .filter((img) => img.emotion === msg.emotion && usable(img))
           .map((img) => ({ ...img, styleId: style.id })),
       )
       if (candidates.length === 0) continue
@@ -1664,16 +1667,21 @@ export default function Chat() {
       if (msg.role !== 'CHARACTER' || !msg.emotion) continue
       const pool = activeStyles.flatMap((style) =>
         (style.images || [])
-          .filter((img) => !isVideoUrl(img.filePath))
+          .filter(usable)
           .map((img) => ({ ...img, styleId: style.id })),
       )
+      // 일반 표정이 한 장도 없는 캐릭터 — 빈 화면 대신 프로필 이미지 (id 없음 → seen 기록·영상 해금 대상 아님)
+      if (!pool.length) return ch.profileImage && !isVideoUrl(ch.profileImage) ? { id: null, filePath: ch.profileImage } : null
       const fallback = pickFallbackEmotion(msg.emotion, [...new Set(pool.map((img) => img.emotion))])
       const candidates = pool.filter((img) => img.emotion === fallback)
       return candidates.length ? pickSeeded(candidates, msg, i) : null
     }
     return null
   }, [messages, conversation, chatStyles])
-  const latestCharacterSprite = useMemo(() => resolveSpriteAt(messages.length - 1), [resolveSpriteAt, messages.length])
+  const latestCharacterSprite = useMemo(
+    () => resolveSpriteAt(messages.length - 1, safetyMode === false),
+    [resolveSpriteAt, messages.length, safetyMode],
+  )
 
   const latestCharacterSpriteUrl = latestCharacterSprite?.filePath ?? null
 

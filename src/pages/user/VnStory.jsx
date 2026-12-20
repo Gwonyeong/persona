@@ -63,7 +63,7 @@ export default function VnStory() {
   // 음성(TTS) — 토글 ON이면 생성되는 응답 대사에 audio가 실려와 자동 재생.
   const audioRef = useRef(null)
   const [voiceOn, setVoiceOn] = useState(false)
-  const [isNsfw, setIsNsfw] = useState(false) // 음성 추가요금 계산용
+  const [isNsfw, setIsNsfw] = useState(false) // 음성 추가요금 계산 + 흥분 이미지 노출 여부
   // 채팅 모델 — V1 채팅과 동일하게 BASIC/ADVANCED 선택. 상황극 기본은 BASIC(1마스크).
   const [chatModel, setChatModel] = useState('BASIC')
   const [showModelSheet, setShowModelSheet] = useState(false)
@@ -116,8 +116,9 @@ export default function VnStory() {
     const styles = character?.styles
     if (!Array.isArray(styles) || !styles.length) return null
     const style = styles.find((s) => s.id === styleId) || styles[0]
-    const imgs = style?.images
-    if (!Array.isArray(imgs) || !imgs.length) return null
+    // Safety ON 이면 흥분 이미지는 후보에서 제외. 일반 표정이 없으면 프로필 이미지로 대체.
+    const imgs = (style?.images || []).filter((im) => isNsfw || !String(im.emotion).startsWith('AROUSED'))
+    if (!imgs.length) return character.profileImage ? { id: null, filePath: character.profileImage } : null
     // 같은 감정에 이미지가 여러 개면 턴(turnSeed=선택지 기준)에 따라 순환. 매칭 없을 때만 단일 폴백.
     const pick = (pool) => (pool.length ? pool[turnSeed % pool.length] : null)
     const matching = imgs.filter((im) => im.emotion === emotion)
@@ -125,7 +126,7 @@ export default function VnStory() {
     const neutral = imgs.filter((im) => im.emotion === 'NEUTRAL')
     if (neutral.length) return pick(neutral)
     return imgs[0] || null
-  }, [character, styleId, emotion, turnSeed])
+  }, [character, styleId, emotion, turnSeed, isNsfw])
 
   const spriteUrl = spriteImage?.filePath || null
   const videoUnlocked = !!(spriteImage?.videoFilePath && videoUnlockedImageIds.has(spriteImage.id))
