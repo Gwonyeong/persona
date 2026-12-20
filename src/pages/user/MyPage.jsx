@@ -43,7 +43,7 @@ function resizeImage(file, maxSize = 512) {
 
 export default function MyPage() {
   const { t } = useTranslation()
-  const { token, masks, setMasks, clearAuth, user, subscription, setPushEnabled } = useStore()
+  const { token, masks, setMasks, clearAuth, user, setPushEnabled } = useStore()
   const navigate = useNavigate()
 
   const [dbUser, setDbUser] = useState(null)
@@ -139,8 +139,6 @@ export default function MyPage() {
 
   const account = dbUser || user
   const avatarDisplay = previewUrl || account?.avatarUrl
-  const currentTier = dbUser?.subscriptionTier ?? user?.subscriptionTier ?? subscription?.tier ?? null
-  const isLight = currentTier === 'LIGHT'
   const verificationKnown = typeof account?.adultVerified === 'boolean'
   const needsVerification = verificationKnown && !account.adultVerified
   const languageDialogRef = useRef(null)
@@ -228,7 +226,7 @@ export default function MyPage() {
       ) : (
       <>
       {/* 프로필 */}
-      <div className="mypage-summary">
+      <div className="p-4 bg-gray-900 rounded-xl border border-gray-800">
         {editing ? (
           <div className="flex flex-col items-center gap-4">
             <button
@@ -285,8 +283,8 @@ export default function MyPage() {
             </div>
           </div>
         ) : (
-          <div className="mypage-profile-row">
-            <div className="mypage-avatar">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-gray-800 overflow-hidden flex-shrink-0">
               {account?.avatarUrl ? (
                 <img src={account.avatarUrl} alt="" className="w-full h-full object-cover" />
               ) : (
@@ -296,39 +294,39 @@ export default function MyPage() {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="mypage-name">{account?.name || t('common.user')}</p>
-              <p className="mypage-email">{account?.email}</p>
+              <p className="font-semibold truncate">{account?.name || t('common.user')}</p>
+              <p className="text-sm text-gray-400 truncate">{account?.email}</p>
             </div>
             <button
               onClick={startEdit}
               disabled={!dbUser}
-              className="mypage-edit-button"
+              className="px-3 py-1.5 text-xs text-gray-300 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 transition-colors"
               style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
             >
               {t('common.edit')}
             </button>
           </div>
         )}
-        <div className="mypage-summary-details">
-          <button type="button" className="mypage-mask-summary" onClick={() => navigate('/mask-shop')} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
-            <span className="mypage-summary-label"><MaskIcon className="text-xl" />{t('myPage.masks')}</span>
-            <span className="mypage-mask-count">{t('myPage.masksCount', { count: masks })}</span>
-          </button>
-          <div className="mypage-plan-summary">
-            <span className="mypage-summary-label">{t('myPage.subscriptionPlan')}</span>
-            <strong className="mypage-plan-name">{t(currentTier ? (isLight ? 'myPage.light' : 'myPage.free') : 'common.loading')}</strong>
-            <button type="button" disabled={!currentTier} className="mypage-subscribe-button" onClick={() => navigate('/mask-shop?tab=subscription')} style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
-              {t(currentTier ? (isLight ? 'subscription.manageSubscription' : 'myPage.subscribe') : 'common.loading')}
-            </button>
-          </div>
-        </div>
       </div>
 
       {needsVerification && verificationRow(true)}
 
       {/* 마스크 상점 */}
-      <button type="button" onClick={() => navigate('/mask-shop')} className="mypage-shop-row" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
-        <span>{t('maskShop.heading')}</span><HomeIcon name="chevron" />
+      <button
+        onClick={() => navigate('/mask-shop')}
+        className="w-full mt-4 p-4 bg-gray-900 rounded-xl border border-gray-800 flex items-center justify-between hover:bg-gray-800/50 transition-colors"
+        style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+      >
+        <div className="flex items-center gap-3">
+          <MaskIcon className="text-2xl" />
+          <div className="text-left">
+            <p className="text-sm font-bold text-gray-100">{t('maskShop.heading')}</p>
+            <p className="text-xs text-gray-400">{t('myPage.masksCount', { count: masks })}</p>
+          </div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-600">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
       </button>
 
       {/* 메뉴 */}

@@ -3,26 +3,10 @@
 .mypage-tabs { display: flex; gap: 12px; border-bottom: 1px solid #303441; margin-bottom: 20px; }
 .mypage-tab { min-width: 88px; min-height: 44px; padding: 0 16px 12px; border-bottom: 3px solid transparent; color: #bdb9ca; font-size: 15px; font-weight: 600; }
 .mypage-tab.is-active { color: #f5f5f7; border-color: #a78bfa; }
-.mypage-summary { padding: 20px; border: 1px solid #514165; border-radius: 16px; background: #1c1730; }
-.mypage-profile-row { display: flex; align-items: center; gap: 12px; }
-.mypage-avatar { width: 64px; height: 64px; flex-shrink: 0; overflow: hidden; border-radius: 50%; background: #242033; }
-.mypage-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 1.4; font-weight: 700; }
-.mypage-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.5; color: #bdb9ca; }
-.mypage-edit-button { flex-shrink: 0; min-width: 56px; min-height: 44px; padding: 0 12px; border: 1px solid #a78bfa; border-radius: 12px; color: #ddd0ff; font-size: 13px; }
-.mypage-edit-button:disabled { opacity: .6; }
-.mypage-summary-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 20px; padding-top: 16px; border-top: 1px solid #514165; }
-.mypage-summary-label { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.5; color: #d8d1e5; }
-.mypage-mask-summary { min-width: 0; min-height: 100px; padding-right: 16px; text-align: left; }
-.mypage-mask-count { display: block; margin-top: 12px; font-size: 28px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.mypage-plan-summary { min-width: 0; padding-left: 20px; border-left: 1px solid #514165; }
-.mypage-plan-name { display: block; margin: 4px 0 8px; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
-.mypage-subscribe-button { min-height: 44px; max-width: 100%; padding: 8px 12px; border: 1px solid #a78bfa; border-radius: 12px; color: #e1d6ff; font-size: 13px; line-height: 1.3; font-weight: 600; }
-.mypage-subscribe-button:disabled { opacity: .6; }
-.mypage-shop-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-top: 20px; padding: 12px 16px; border: 1px solid #303441; border-radius: 14px; background: #111827; font-size: 15px; font-weight: 600; text-align: left; }
 .mypage-settings { margin-top: 12px; }
 .mypage-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 12px; border-bottom: 1px solid #303441; font-size: 15px; line-height: 1.4; text-align: left; }
 .mypage-row-end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; color: #bdb9ca; }
-.mypage-row-end svg, .mypage-shop-row svg { flex-shrink: 0; width: 20px; height: 20px; color: #bdb9ca; }
+.mypage-row-end svg { flex-shrink: 0; width: 20px; height: 20px; color: #bdb9ca; }
 .mypage-row-detail { font-size: 12px; }
 .mypage-verified { padding: 3px 8px; border: 1px solid #367853; border-radius: 999px; color: #86e5ac; background: #163427; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .mypage-verify-prompt { min-height: 60px; margin-top: 16px; padding: 12px 16px; border: 1px solid #684f91; border-radius: 14px; background: #1c1730; color: #e4d9ff; font-weight: 600; }
@@ -36,13 +20,6 @@
 .mypage-page button:focus-visible, .mypage-language-dialog button:focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 3px; }
 .mypage-language-overlay { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
 .mypage-language-dialog { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
-@media (max-width: 389px) { .mypage-mask-count { font-size: 24px; } .mypage-plan-summary { padding-left: 16px; } }
 @media (max-width: 359px) {
   .mypage-page { padding-left: 16px; padding-right: 16px; }
-  .mypage-summary { padding: 16px; }
-  .mypage-profile-row { gap: 10px; }
-  .mypage-edit-button { min-width: 44px; padding: 0 8px; }
-  .mypage-summary-details { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .mypage-mask-summary { min-height: 72px; padding-right: 0; }
-  .mypage-plan-summary { padding: 16px 0 0; border-left: 0; border-top: 1px solid #514165; }
 }
