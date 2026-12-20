@@ -409,7 +409,7 @@ export default function MyPage() {
           type="button"
           data-menu-item="year-recap"
           onClick={() => navigate('/recap')}
-          className="w-full min-h-11 flex items-center justify-between gap-3 px-4 py-3.5 text-left text-sm hover:bg-gray-800/50 transition-colors"
+          className="mypage-setting-row"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           <span className="text-gray-200">{t('recap.title')}</span>

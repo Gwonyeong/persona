@@ -444,7 +444,7 @@
     "until": "{{date}}까지",
     "manage": "관리",
     "subscribe": "구독하기",
-    "masks": "가면",
+    "masks": "마스크",
     "masksDesc": "캐릭터와 대화하고 이미지를 해금하세요",
     "masksCount": "{{count}}개",
     "masksHint": "가면 1개로 캐릭터와 1회 대화할 수 있어요",
