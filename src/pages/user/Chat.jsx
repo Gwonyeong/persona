@@ -154,9 +154,9 @@ function useJamoTypewriter(fullText, shouldAnimate) {
   return fullText || ''
 }
 
-// FULL 모드 전용 — 버블 없이 텍스트 라인만 노출 (비주얼 노벨 풍).
-// 캐릭터 본문: 흰색, 캐릭터 이름: amber 강조, 행동 묘사(《》, ()): 밝은 회색.
-// 유저 본문: 우측 정렬, 옅은 인디고. NARRATION: 왼쪽 세로줄 + 밝은 회색. 글자 크기는 채팅 설정을 따른다(.chat-fs-*). GIFT/GENERATED_IMAGE는 기존 박스 유지.
+// FULL 모드 전용 — 이미지가 비치는 반투명 말풍선 (비주얼 노벨 풍, 아바타 없음).
+// 캐릭터 본문: 검정 반투명, 캐릭터 이름: amber 강조, 행동 묘사(《》): 말풍선 밖 가운데 밝은 회색.
+// 유저 본문: 우측 인디고 반투명, 행동 묘사(())는 말풍선 안. NARRATION: 왼쪽 세로줄 + 밝은 회색. 글자 크기는 채팅 설정을 따른다(.chat-fs-*). GIFT/GENERATED_IMAGE는 기존 박스 유지.
 const MessageLine = memo(function MessageLine({
   msg,
   msgIdx,
@@ -232,9 +232,24 @@ const MessageLine = memo(function MessageLine({
 
   const isCharacter = msg.role === 'CHARACTER'
   const actionWrap = (val) => (isCharacter ? `《${val}》` : `(${val})`)
+  const parts = filteredSegs.filter((seg) => (seg.value || '').trim())
+  const lastTextIdx = parts.map((seg) => seg.type !== 'action').lastIndexOf(true)
+  const audioButton = isCharacter && msg.audioUrl && (
+    <button
+      onClick={() => isThisPlayingAudio ? onStopAudio() : onPlayAudio(msg.audioUrl, msgIdx)}
+      className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+      style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+    >
+      {isThisPlayingAudio ? (
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
+      ) : (
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3" /></svg>
+      )}
+    </button>
+  )
 
   return (
-    <div className={`${isConsecutive ? '!mt-1.5' : '!mt-4'} ${isCharacter ? 'text-left' : 'text-right'}`}>
+    <div className={`${isConsecutive ? '!mt-2' : '!mt-4'} ${isCharacter ? 'text-left' : 'text-right'}`}>
       {isCharacter && !isConsecutive && (
         <p className="chat-fs-name chat-on-image text-amber-300 font-semibold mb-0.5">{characterName}</p>
       )}
@@ -243,48 +258,37 @@ const MessageLine = memo(function MessageLine({
           <img src={msg.feedImage} alt="" className="w-full aspect-square object-cover" loading="lazy" />
         </div>
       )}
-      <div className={`flex items-end gap-1.5 ${isCharacter ? 'justify-start' : 'justify-end'}`}>
-        {/* 캐릭터 행동 묘사(《》)는 가운데 정렬된 독립 줄 — p 를 가로 전체로 펴야 화면 중앙에 온다 */}
-        <p
-          className={`chat-fs-body chat-on-image font-medium leading-relaxed whitespace-pre-wrap ${
-            isCharacter ? 'text-white' : 'text-indigo-200'
-          } ${isCharacter && filteredSegs.some((seg) => seg.type === 'action') ? 'flex-1 min-w-0' : ''}`}
-        >
-          {filteredSegs.map((seg, i) => {
-            const centerAction = isCharacter && seg.type === 'action'
-            const nearAction = i > 0 && (seg.type === 'action' || filteredSegs[i - 1].type === 'action')
-            return (
-              <Fragment key={i}>
-                {/* 블록 줄은 그 자체로 줄바꿈되므로 구분 개행은 유저 () 행동에만 */}
-                {nearAction && !centerAction && !(isCharacter && filteredSegs[i - 1].type === 'action') ? '\n' : ''}
-                {seg.type === 'action' ? (
-                  <span className={`chat-fs-action font-normal text-gray-300 ${centerAction ? 'block text-center my-0.5' : ''}`}>{actionWrap(seg.value)}</span>
-                ) : (
-                  // 캐릭터 본문은 블록 행동 줄 앞뒤 공백·개행을 걷어 빈 줄이 안 생기게
-                  isCharacter ? seg.value.trim() : seg.value
-                )}
-              </Fragment>
-            )
-          })}
-        </p>
-        {isCharacter && msg.audioUrl && (
-          <button
-            onClick={() => isThisPlayingAudio ? onStopAudio() : onPlayAudio(msg.audioUrl, msgIdx)}
-            className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 transition-colors"
-            style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-          >
-            {isThisPlayingAudio ? (
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
+      {isCharacter ? (
+        // 대사는 말풍선, 행동 묘사(《》)는 말풍선 밖 가운데 줄. 재생 버튼은 마지막 대사 옆에 한 번만.
+        <div className="flex flex-col items-start gap-1.5">
+          {parts.map((seg, i) =>
+            seg.type === 'action' ? (
+              <p key={i} className="w-full my-0.5 text-center chat-fs-action chat-on-image text-gray-300 leading-relaxed">{actionWrap(seg.value)}</p>
             ) : (
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3" /></svg>
-            )}
-          </button>
-        )}
-      </div>
+              <div key={i} className="flex items-end gap-1.5 max-w-full">
+                <p className="min-w-0 max-w-[300px] px-3.5 py-2 rounded-2xl rounded-tl-md bg-black/60 border border-white/10 chat-fs-body font-medium text-white leading-relaxed whitespace-pre-wrap break-words">{seg.value.trim()}</p>
+                {i === lastTextIdx && audioButton}
+              </div>
+            ),
+          )}
+          {lastTextIdx === -1 && audioButton}
+        </div>
+      ) : hasText && (
+        <div>
+          <p className="inline-block max-w-[300px] px-3.5 py-2 rounded-2xl rounded-tr-md bg-indigo-600/80 border border-white/10 chat-fs-body font-medium text-white text-left leading-relaxed whitespace-pre-wrap break-words">
+            {parts.map((seg, i) => (
+              <Fragment key={i}>
+                {i > 0 && (seg.type === 'action' || parts[i - 1].type === 'action') ? '\n' : ''}
+                {seg.type === 'action' ? <span className="chat-fs-action font-normal text-indigo-100/85">{actionWrap(seg.value)}</span> : seg.value.trim()}
+              </Fragment>
+            ))}
+          </p>
+        </div>
+      )}
       {isLastChar && latestResponseAudios.length >= 2 && (
         <button
           onClick={() => isPlayingAll ? onStopAll() : onPlayAll(latestResponseAudios)}
-          className={`mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${isPlayingAll ? 'bg-red-600/20 hover:bg-red-600/30 border-red-600/40' : 'bg-emerald-600/20 hover:bg-emerald-600/30 border-emerald-600/40'}`}
+          className={`mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition-colors ${isPlayingAll ? 'bg-red-600/20 hover:bg-red-600/30 border-red-600/40' : 'bg-emerald-600/20 hover:bg-emerald-600/30 border-emerald-600/40'}`}
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           <svg width="11" height="11" viewBox="0 0 24 24" fill={isPlayingAll ? '#fca5a5' : '#6ee7b7'}>

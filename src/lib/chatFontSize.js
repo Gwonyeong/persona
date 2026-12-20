@@ -8,7 +8,7 @@ export const CHAT_FONT_SIZES = { S: 14, M: 15.5, L: 17, XL: 19 }
 export function getChatFontSize() {
   try {
     const saved = localStorage.getItem(KEY)
-    return Object.hasOwn(CHAT_FONT_SIZES, saved) ? saved : DEFAULT_SIZE
+    return Object.keys(CHAT_FONT_SIZES).includes(saved) ? saved : DEFAULT_SIZE
   } catch { return DEFAULT_SIZE }
 }
 
