@@ -7,7 +7,7 @@ import { filterByFacets } from '../lib/homeDiscovery'
 
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
-// 나이대·성격·스타일 상세 필터. 고르는 동안은 초안이고 '보기'를 눌러야 홈에 적용된다.
+// 나이대·성격·몸매 상세 필터. 고르는 동안은 초안이고 '보기'를 눌러야 홈에 적용된다.
 // characters 는 지금 고른 컨셉 안의 캐릭터 — 버튼의 인원수가 실제 결과와 같도록.
 export default function HomeFilterSheet({ facets, characters, selected, onApply, onClose }) {
   const { t } = useTranslation()

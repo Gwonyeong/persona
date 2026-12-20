@@ -27,10 +27,9 @@ export function buildHomeGroups(characters, conceptOptions) {
   return groups
 }
 
-// 상세 필터(나이대·성격·스타일) — 같은 항목 안에서는 OR, 항목끼리는 AND.
-export const HOME_FACETS = ['age', 'personality', 'style']
-// 성인 서비스에서 '어려 보이는' 외모를 검색 조건으로 내걸지 않는다 (아동안전·스토어 정책)
-export const HIDDEN_FACET_TAGS = new Set(['style:innocent'])
+// 상세 필터(나이대·성격·몸매) — 같은 항목 안에서는 OR, 항목끼리는 AND.
+// 몸매는 서버가 미인증 유저에게 내려주지 않으므로 그때는 항목 자체가 사라진다.
+export const HOME_FACETS = ['age', 'personality', 'body']
 
 export function filterByFacets(characters, selected) {
   const byFacet = HOME_FACETS.map((key) => selected.filter((tag) => tag.startsWith(`${key}:`))).filter((tags) => tags.length)

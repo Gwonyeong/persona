@@ -17,9 +17,9 @@ function TagSelector({ tags, onChange, categories: categoriesProp }) {
     if (next.has(value)) {
       next.delete(value)
     } else {
-      // 같은 카테고리의 단일 선택 (age, nationality, imageType)
+      // 같은 카테고리의 단일 선택 (age, nationality, imageType, body)
       const prefix = value.split(':')[0]
-      if (['age', 'nationality', 'imageType'].includes(prefix)) {
+      if (['age', 'nationality', 'imageType', 'body'].includes(prefix)) {
         for (const t of next) {
           if (t.startsWith(prefix + ':')) next.delete(t)
         }

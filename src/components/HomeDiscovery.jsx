@@ -5,7 +5,7 @@ import { useTagCategories } from '../lib/useTagCategories'
 import { api } from '../lib/api'
 import { goToLogin } from '../lib/auth'
 import useStore from '../store/useStore'
-import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, HIDDEN_FACET_TAGS, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
+import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
@@ -91,7 +91,7 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   // 실제로 가진 캐릭터가 있는 값만 고를 수 있게 한다
   const facets = useMemo(() => HOME_FACETS.map((key) => categories.find((category) => category.key === key)).filter(Boolean).map((category) => ({
     ...category,
-    options: category.options.filter((option) => !HIDDEN_FACET_TAGS.has(option.value) && characters.some((character) => character.tags?.includes(option.value))),
+    options: category.options.filter((option) => characters.some((character) => character.tags?.includes(option.value))),
   })).filter((category) => category.options.length), [characters, categories])
   // 저장된 값 중 지금 고를 수 있는 것만 적용 (세이프티 모드 전환 등으로 사라진 태그 무시)
   const activeFacets = useMemo(() => filter.facets.filter((tag) => facets.some((facet) => facet.options.some((option) => option.value === tag))), [filter.facets, facets])
