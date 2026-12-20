@@ -129,6 +129,8 @@ export default function CharacterDetail() {
   const [showReviewModal, setShowReviewModal] = useState(false)
   const [v2Presets, setV2Presets] = useState(null)        // { v2Enabled, startingPresets } | null
   const [existingV2Conv, setExistingV2Conv] = useState(null) // V2(스토리) conversation 별도 체크
+  // 요금제의 대화 캐릭터 수 한도가 찼고, 이 캐릭터와는 기본·컨셉 대화가 모두 없을 때만 한도 숫자. 그 외 null.
+  const [newChatLimit, setNewChatLimit] = useState(null)
   // 통합 채팅 모달 — 메시지 보내기 버튼 클릭 시 진입점.
   //   step 'mode': 기본 채팅 vs 컨셉 채팅 선택
   //   step 'preset': 컨셉 채팅의 preset 3개 선택
@@ -202,12 +204,16 @@ export default function CharacterDetail() {
   useEffect(() => {
     if (!token) return
     // V1과 V2 conversation 별도 체크 — 모달에 각 모드별 "이어서" 상태 표시.
-    api.get(`/conversations/check/${id}`)
-      .then((data) => setExistingConv(data?.exists ? data : null))
-      .catch(() => setExistingConv(null))
-    api.get(`/v2/conversations/check/${id}`)
-      .then((data) => setExistingV2Conv(data?.exists ? data : null))
-      .catch(() => setExistingV2Conv(null))
+    let stale = false
+    setNewChatLimit(null)
+    const v1Check = api.get(`/conversations/check/${id}`).catch(() => null)
+    const v2Check = api.get(`/v2/conversations/check/${id}`).catch(() => null)
+    v1Check.then((data) => { if (!stale) setExistingConv(data?.exists ? data : null) })
+    v2Check.then((data) => { if (!stale) setExistingV2Conv(data?.exists ? data : null) })
+    // 둘 다 "없음"으로 확인됐을 때만 막는다 — 확인 실패 시엔 평소대로 열어두고 서버가 판정한다.
+    Promise.all([v1Check, v2Check]).then(([v1, v2]) => {
+      if (!stale && v1?.limitReached && v2?.exists === false) setNewChatLimit(v1.limit)
+    })
     // V2 preset 정보 미리 fetch — 모달 1단계 카드 "컨셉 채팅" 비활성 여부 결정용
     api.get(`/v2/characters/${id}/presets`)
       .then((data) => setV2Presets(data))
@@ -215,6 +221,7 @@ export default function CharacterDetail() {
     api.get(`/follows/${id}`)
       .then(({ following }) => setIsFollowing(following))
       .catch(() => {})
+    return () => { stale = true }
   }, [id, token])
 
   const toggleFollow = async () => {
@@ -1143,12 +1150,14 @@ export default function CharacterDetail() {
       >
         <button
           onClick={openChatModal}
-          disabled={starting}
-          className="w-full py-3.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-500 disabled:opacity-50 transition-colors"
+          disabled={starting || newChatLimit != null}
+          className={`w-full py-3.5 px-3 text-sm font-semibold rounded-xl transition-colors ${newChatLimit != null ? 'bg-gray-800 text-gray-400' : 'bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50'}`}
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           data-onboarding-target="message"
         >
-          {starting ? t('character.starting') : t('character.sendMessage')}
+          {newChatLimit != null
+            ? t('character.freeLimitButton', { limit: newChatLimit })
+            : starting ? t('character.starting') : t('character.sendMessage')}
         </button>
       </div>
 

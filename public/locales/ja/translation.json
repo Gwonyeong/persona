@@ -850,6 +850,7 @@
     "reviewButton": "レビューを書く",
     "reviewLater": "後で",
     "freeLimitReached": "無料プランは最大{{limit}}名のキャラクターとチャットできます",
+    "freeLimitButton": "無料プランは{{limit}}人までチャットできます",
     "freeLimitCta": "ライトに登録",
     "back": "戻る",
     "changeProfileImage": "プロフィール画像を変更",

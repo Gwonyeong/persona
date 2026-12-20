@@ -850,6 +850,7 @@
     "reviewButton": "후기 남기기",
     "reviewLater": "다음에 할게요",
     "freeLimitReached": "무료 요금제는 최대 {{limit}}명의 캐릭터와 채팅할 수 있어요",
+    "freeLimitButton": "무료 요금제는 {{limit}}명까지만 대화할 수 있어요",
     "freeLimitCta": "라이트 구독하기",
     "back": "뒤로가기",
     "changeProfileImage": "프로필 이미지 변경",

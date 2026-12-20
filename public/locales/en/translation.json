@@ -852,6 +852,7 @@
     "reviewButton": "Leave a Review",
     "reviewLater": "Maybe later",
     "freeLimitReached": "Free plan can chat with up to {{limit}} characters",
+    "freeLimitButton": "Free plan: up to {{limit}} characters only",
     "freeLimitCta": "Subscribe to Light",
     "back": "Back",
     "changeProfileImage": "Change profile image",
