@@ -169,7 +169,7 @@ export default function ChatSettings() {
           <h2 className="text-sm font-semibold text-white mb-1">{t('chatSettings.fontSize.heading')}</h2>
           <p className="text-xs text-gray-500 mb-4">{t('chatSettings.fontSize.description')}</p>
           <div className="rounded-xl bg-gray-900 border border-gray-800 p-4 mb-2">
-            <p className="pl-3 border-l-2 border-white/45 chat-fs-action text-gray-300 leading-relaxed">{t('chatSettings.fontSize.previewNarration')}</p>
+            <p className="chat-narration-box">{t('chatSettings.fontSize.previewNarration')}</p>
             <p className="mt-3 chat-fs-body font-medium text-white leading-relaxed">{t('chatSettings.fontSize.previewLine')}</p>
           </div>
           <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t('chatSettings.fontSize.heading')}>

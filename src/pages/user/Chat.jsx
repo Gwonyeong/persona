@@ -155,8 +155,8 @@ function useJamoTypewriter(fullText, shouldAnimate) {
 }
 
 // FULL 모드 전용 — 이미지가 비치는 반투명 말풍선 (비주얼 노벨 풍, 아바타 없음).
-// 캐릭터 본문: 검정 반투명, 캐릭터 이름: amber 강조, 행동 묘사(《》): 말풍선 밖 가운데 밝은 회색.
-// 유저 본문: 우측 인디고 반투명, 행동 묘사(())는 말풍선 안. NARRATION: 왼쪽 세로줄 + 밝은 회색. 글자 크기는 채팅 설정을 따른다(.chat-fs-*). GIFT/GENERATED_IMAGE는 기존 박스 유지.
+// 캐릭터 본문: 검정 반투명, 캐릭터 이름: amber 강조, 행동 묘사(《》): 말풍선 밖 가운데 남색 박스.
+// 유저 본문: 우측 인디고 반투명, 행동 묘사(())는 말풍선 안. NARRATION: 남색 박스 + 왼쪽 강조선. 글자 크기는 채팅 설정을 따른다(.chat-fs-*). GIFT/GENERATED_IMAGE는 기존 박스 유지.
 const MessageLine = memo(function MessageLine({
   msg,
   msgIdx,
@@ -185,11 +185,11 @@ const MessageLine = memo(function MessageLine({
 
   const isNormalMode = chatMode === 'NORMAL'
 
-  // NARRATION(상황 설명): 왼쪽 세로줄로 대사·행동과 구분.
+  // NARRATION(상황 설명): 남색 박스 + 왼쪽 강조선으로 대사와 구분.
   if (msg.role === 'NARRATION') {
     if (isNormalMode) return null
     return (
-      <p className="!my-4 pl-3 py-0.5 border-l-2 border-white/45 chat-fs-action chat-on-image text-gray-300 text-left leading-relaxed whitespace-pre-wrap">
+      <p className="!my-4 chat-narration-box">
         {msg.content || ''}
       </p>
     )
@@ -263,7 +263,7 @@ const MessageLine = memo(function MessageLine({
         <div className="flex flex-col items-start gap-1.5">
           {parts.map((seg, i) =>
             seg.type === 'action' ? (
-              <p key={i} className="w-full my-0.5 text-center chat-fs-action chat-on-image text-gray-300 leading-relaxed">{actionWrap(seg.value)}</p>
+              <p key={i} className="my-0.5 chat-action-box">{actionWrap(seg.value)}</p>
             ) : (
               <div key={i} className="flex items-end gap-1.5 max-w-full">
                 <p className="min-w-0 px-3.5 py-2 rounded-2xl rounded-tl-md bg-black/60 border border-white/10 chat-fs-body font-medium text-white leading-relaxed whitespace-pre-wrap break-words">{seg.value.trim()}</p>

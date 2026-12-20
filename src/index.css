@@ -13,13 +13,45 @@
 
 /* 채팅 글자 크기. 말풍선(bubble/note)은 보통 설정에서 기존 크기(14/12px) 그대로다. */
 .chat-fs-body { font-size: var(--chat-fs); }
-.chat-fs-action { font-size: calc(var(--chat-fs) - 1.5px); }
+.chat-fs-action { font-size: var(--chat-fs); }
 .chat-fs-name { font-size: calc(var(--chat-fs) - 3px); }
 .chat-fs-bubble { font-size: calc(var(--chat-fs) - 1.5px); }
 .chat-fs-note { font-size: calc(var(--chat-fs) - 3.5px); }
 
 /* 이미지 위에 바로 얹는 글자(전체 모드) — 흰 옷·이불처럼 밝은 배경에서도 읽히게 윤곽 + 번짐 그림자 */
 .chat-on-image { text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 0, 0, 0.6); }
+
+/* 상황 설명·행동 묘사 박스(전체 모드·프롤로그) — 대사 말풍선(검정)과 구분되게 남색 톤 */
+.chat-narration-box,
+.chat-action-box {
+  font-size: var(--chat-fs);
+  font-weight: 400;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  background: rgba(24, 32, 58, 0.74);
+  border: 1px solid rgba(165, 180, 252, 0.2);
+}
+/* 상황 설명: 가로를 꽉 채운 박스 + 왼쪽 강조선 */
+.chat-narration-box {
+  padding: 10px 14px;
+  border-left: 3px solid rgba(165, 180, 252, 0.75);
+  border-radius: 6px;
+  color: #dbe1f5;
+  text-align: left;
+}
+/* 《행동》: 글자 길이만큼만 차지하는 가운데 박스 */
+.chat-action-box {
+  display: block;
+  width: fit-content;
+  max-width: 94%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 5px 14px;
+  border-radius: 10px;
+  color: #c7d0f0;
+  text-align: center;
+}
 
 html, body, #root {
   height: 100%;
