@@ -403,7 +403,7 @@ export default function ArousedGenerator({ character, styles, onImageSaved }) {
 
       {/* 2. 슬롯별 드래프트 */}
       {drafts.length > 0 &&
-        SLOTS.map((s) => {
+        SLOTS.filter((s) => presetsBySlot[s.key]?.length).map((s) => {
           const slotDrafts = drafts.filter((d) => d.slot === s.key)
           return (
             <div key={s.key} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
