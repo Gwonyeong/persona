@@ -1839,5 +1839,16 @@
     "likedEnd": "좋아요한 쇼츠를 모두 봤어요",
     "likedEmpty": "아직 좋아요한 쇼츠가 없어요",
     "moreShorts": "쇼츠 더 보러 가기"
+  },
+  "taste": {
+    "title": "어떤 페소나에게 끌리세요?",
+    "subtitle": "최대 {{count}}개까지 고르면 취향에 맞는 페소나를 먼저 보여드려요",
+    "bodyTitle": "좋아하는 몸매 (선택)",
+    "skip": "건너뛰기",
+    "submit": "추천 보기",
+    "resultTitle": "이런 페소나는 어때요?",
+    "resultSubtitle": "마음에 드는 페소나를 눌러 만나보세요",
+    "browse": "홈에서 더 둘러보기",
+    "shelf": "내 취향 페소나"
   }
 }

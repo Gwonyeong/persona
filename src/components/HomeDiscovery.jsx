@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { goToLogin } from '../lib/auth'
 import useStore from '../store/useStore'
 import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, withOtherConcept, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
+import { recommendByTaste } from '../lib/tasteRecommend'
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
@@ -120,6 +121,9 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
   // 저장된 값 중 지금 고를 수 있는 것만 적용 (세이프티 모드 전환 등으로 사라진 태그 무시)
   const activeFacets = useMemo(() => filter.filter((tag) => facets.some((facet) => facet.options.some((option) => option.value === tag))), [filter, facets])
   const narrowed = activeFacets.length > 0
+  // 가입할 때 고른 취향에 맞는 캐릭터 — 취향을 고르지 않은 유저는 빈 목록이라 선반이 나오지 않는다
+  const favoriteTags = useStore((s) => s.user?.onboardingState?.favoriteTags)
+  const tasteMatches = useMemo(() => recommendByTaste(characters, favoriteTags), [characters, favoriteTags])
   const results = useMemo(() => filterByFacets(characters, activeFacets), [characters, activeFacets])
   const featured = groups.find((group) => group.id === NEIGHBOR_CONCEPT)?.items[0]
   const updateFilter = (tags) => {
@@ -249,6 +253,7 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
             {!narrowed && !search && <>
               <HomeBannerSlider />
               <StoriesShelf followed={shelfFollowed} stories={shelfStories} onSeeMore={() => { selectFollowed(shelfFollowed); selectTab('stories') }} />
+              <CharacterShelf title={t('taste.shelf')} characters={tasteMatches} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
               <CharacterShelf title={t('home.recentJoined')} characters={characters.filter((character) => character.publishedAt).slice(0, 4)} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
             </>}
             {!narrowed && !search && featured && (

@@ -1,5 +1,5 @@
 // 홈 컨셉 분류. 이름·순서·구성 모두 필터의 '컨셉' 항목과 같다 (서버 태그 목록의 concept 옵션 배열).
-// 유부녀·금기처럼 서버가 미인증 유저에게 숨긴 컨셉은 목록에 없으므로 분류·필터 값도 생기지 않고,
+// 유부녀·금기처럼 서버가 비로그인 유저에게 숨긴 컨셉은 목록에 없으므로 분류·필터 값도 생기지 않고,
 // 그 컨셉만 가진 캐릭터는 '기타'로 모인다.
 const OTHER = 'concept:other'
 
@@ -23,7 +23,7 @@ export function withOtherConcept(characters, conceptOptions) {
 }
 
 // 필터(컨셉·나이대·성격·몸매) — 같은 항목 안에서는 OR, 항목끼리는 AND.
-// 몸매는 서버가 미인증 유저에게 내려주지 않으므로 그때는 항목 자체가 사라진다.
+// 몸매는 서버가 비로그인 유저에게 내려주지 않으므로 그때는 항목 자체가 사라진다.
 export const HOME_FACETS = ['concept', 'age', 'personality', 'body']
 
 export function filterByFacets(characters, selected) {

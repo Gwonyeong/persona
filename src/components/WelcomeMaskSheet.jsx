@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import useStore from '../store/useStore'
@@ -6,6 +6,7 @@ import useBackHandler from '../hooks/useBackHandler'
 import { HOST_AVATAR } from '../lib/onboardingHost'
 import { loadVoices, playVoiceByKey, stopVoice } from '../lib/onboardingVoices'
 import MaskIcon from './MaskIcon'
+import TastePicker from './TastePicker'
 
 const SIGNUP_BONUS_MASKS = 30
 const ONBOARDING_KEY = 'welcomeSheet'
@@ -14,10 +15,30 @@ export default function WelcomeMaskSheet() {
   const { t } = useTranslation()
   const { user, setUser } = useStore()
 
-  const shouldShow = !!user && !user.onboardingState?.[ONBOARDING_KEY]
+  // 'welcome' 환영 인사 → 'taste' 취향 선택 → 'result' 추천 결과
+  const [stage, setStage] = useState('welcome')
+  // 취향을 저장하면 환영 창은 끝난 것으로 기록되지만, 추천 결과를 닫을 때까지는 띄워 둔다
+  const shouldShow = !!user && (!user.onboardingState?.[ONBOARDING_KEY] || stage === 'result')
+
+  const openTaste = () => {
+    stopVoice()
+    window.gtag?.('event', 'taste_view')
+    setStage('taste')
+  }
+
+  const saveTaste = (favoriteTags) => {
+    setStage('result')
+    setUser({
+      ...user,
+      onboardingState: { ...(user.onboardingState || {}), [ONBOARDING_KEY]: true, favoriteTags },
+    })
+    api.put('/auth/favorite-tags', { tags: favoriteTags }).catch(() => {})
+  }
 
   const close = () => {
     stopVoice()
+    setStage('welcome')
+    if (stage === 'result') return // 저장은 saveTaste 에서 끝났다
     setUser({
       ...user,
       onboardingState: { ...(user.onboardingState || {}), [ONBOARDING_KEY]: true },
@@ -37,9 +58,18 @@ export default function WelcomeMaskSheet() {
 
   if (!shouldShow) return null
 
+  if (stage !== 'welcome') {
+    return (
+      <div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/70"
+        style={{ padding: 'max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom))' }}>
+        <TastePicker onSave={saveTaste} onSkip={close} onClose={close} />
+      </div>
+    )
+  }
+
   return (
     <div className="absolute inset-0 z-[60] flex items-center justify-center px-6">
-      <div className="absolute inset-0 bg-black/70" onClick={close} />
+      <div className="absolute inset-0 bg-black/70" onClick={openTaste} />
 
       <div className="relative bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm">
         {/* 호스트(윤하린) + 가입 선물 배지 */}
@@ -100,7 +130,7 @@ export default function WelcomeMaskSheet() {
         </ul>
 
         <button
-          onClick={close}
+          onClick={openTaste}
           className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-colors"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >

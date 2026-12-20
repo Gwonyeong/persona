@@ -1841,5 +1841,16 @@
     "likedEnd": "You've seen all your liked shorts",
     "likedEmpty": "You haven't liked any shorts yet",
     "moreShorts": "Browse more shorts"
+  },
+  "taste": {
+    "title": "Who are you drawn to?",
+    "subtitle": "Pick up to {{count}} and we'll show you Pesonas you'll like first",
+    "bodyTitle": "Body type you like (optional)",
+    "skip": "Skip",
+    "submit": "See my picks",
+    "resultTitle": "How about these Pesonas?",
+    "resultSubtitle": "Tap one you like to meet her",
+    "browse": "Browse more on Home",
+    "shelf": "Picked for your taste"
   }
 }
