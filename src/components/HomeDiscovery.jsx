@@ -5,7 +5,7 @@ import { useTagCategories } from '../lib/useTagCategories'
 import { api } from '../lib/api'
 import { goToLogin } from '../lib/auth'
 import useStore from '../store/useStore'
-import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
+import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, HIDDEN_FACET_TAGS, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
@@ -36,7 +36,9 @@ function CharacterMedia({ character, reducedData, safetyMode, hero = false }) {
 function CharacterTile({ character, labels, reducedData, safetyMode }) {
   const navigate = useNavigate()
   const concept = character.tags?.find((tag) => tag.startsWith('concept:') && tag !== 'concept:other' && labels.has(tag))
-  const mood = character.tags?.find((tag) => tag.startsWith('mood:') && labels.has(tag))
+  // '#금기 #금기·불륜' 처럼 컨셉과 같은 말이 겹치는 분위기 태그는 건너뛴다
+  const repeated = { 'concept:forbidden': 'mood:forbidden', 'concept:married': 'mood:forbidden', 'concept:fantasy': 'mood:fantasy' }[concept]
+  const mood = character.tags?.find((tag) => tag.startsWith('mood:') && tag !== repeated && labels.has(tag))
   const tags = [concept, mood].filter(Boolean)
   return (
     <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-character-tile" onClick={() => navigate(`/characters/${character.id}`)}>
@@ -89,7 +91,7 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
   // 실제로 가진 캐릭터가 있는 값만 고를 수 있게 한다
   const facets = useMemo(() => HOME_FACETS.map((key) => categories.find((category) => category.key === key)).filter(Boolean).map((category) => ({
     ...category,
-    options: category.options.filter((option) => characters.some((character) => character.tags?.includes(option.value))),
+    options: category.options.filter((option) => !HIDDEN_FACET_TAGS.has(option.value) && characters.some((character) => character.tags?.includes(option.value))),
   })).filter((category) => category.options.length), [characters, categories])
   // 저장된 값 중 지금 고를 수 있는 것만 적용 (세이프티 모드 전환 등으로 사라진 태그 무시)
   const activeFacets = useMemo(() => filter.facets.filter((tag) => facets.some((facet) => facet.options.some((option) => option.value === tag))), [filter.facets, facets])
@@ -106,6 +108,15 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
     saveHomeFilter(next)
   }
   const chooseConcept = (concept) => updateFilter({ concept })
+
+  // 상세에서 돌아오거나 배너로 컨셉을 고르면 선택된 칩이 화면 밖일 수 있다 — 칩 줄만 가로로 맞춘다
+  const chipsRef = useRef(null)
+  const activeId = activeGroup?.id
+  useEffect(() => {
+    const row = chipsRef.current
+    const chip = activeId && row?.querySelector('[aria-pressed="true"]')
+    if (chip) row.scrollLeft += chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2
+  }, [activeId])
 
   const selectTab = (next) => {
     setTab(next)
@@ -173,7 +184,7 @@ export default function HomeDiscovery({ characters, search, loading, error, onRe
             aria-label={activeFacets.length ? t('filter.openActive', { count: activeFacets.length }) : t('filter.title')} onClick={() => setFilterOpen(true)}>
             <span className={activeFacets.length ? 'is-active' : ''}><HomeIcon name="filter" />{activeFacets.length > 0 && <b>{activeFacets.length}</b>}</span>
           </button>
-          <div className="home-relation-filters" role="group" aria-label={t('home.discovery.relationships')}>
+          <div ref={chipsRef} className="home-relation-filters" role="group" aria-label={t('home.discovery.relationships')}>
             <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-pressed={!activeGroup} onClick={() => chooseConcept(null)}><span>{t('home.discovery.filters.all')}</span></button>
             {groups.filter((group) => group.label && group.allItems.length > 0).map((group) => (
               <button key={group.id} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-pressed={activeGroup?.id === group.id} onClick={() => chooseConcept(group.id)}><span>{group.label}</span></button>
