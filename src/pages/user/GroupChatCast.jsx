@@ -136,7 +136,7 @@ export default function GroupChatCast() {
           )}
         </div>
         {selected && (
-          <div className="absolute top-1 right-1 w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold px-1 truncate max-w-[80%]">
+          <div className="absolute top-1 right-1 sw-6 sh-6 rounded-full bg-indigo-600 flex items-center justify-center text-white fs-[10px] font-bold px-1 truncate max-w-[80%]">
             {concept.roles[assignedSlot]?.name?.slice(0, 3) || assignedSlot + 1}
           </div>
         )}
@@ -194,7 +194,7 @@ export default function GroupChatCast() {
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-gray-950 z-20">
+    <div className="fs-scaled absolute inset-0 flex flex-col bg-gray-950 z-20">
       <Helmet>
         <title>{concept?.title || t('groupChatCast.title')}</title>
         <meta name="description" content={t('groupChatCast.metaDescription')} />
@@ -214,7 +214,7 @@ export default function GroupChatCast() {
           {concept?.emoji && <span className="text-lg">{concept.emoji}</span>}
           <h1 className="text-white font-semibold text-base truncate">{concept?.title || t('groupChatCast.title')}</h1>
           {concept?.safety === 'NSFW' && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 flex-shrink-0">19</span>
+            <span className="fs-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 flex-shrink-0">19</span>
           )}
         </div>
       </header>
@@ -227,10 +227,10 @@ export default function GroupChatCast() {
         <>
           {/* 배역 슬롯 (고정) */}
           <div className="flex-shrink-0 px-4 pt-3 pb-2 border-b border-gray-800/60">
-            {concept.summary && <p className="text-gray-400 text-[12px] mb-3 leading-relaxed">{concept.summary}</p>}
+            {concept.summary && <p className="text-gray-400 fs-[12px] mb-3 leading-relaxed">{concept.summary}</p>}
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-gray-300">{t('groupChatCast.roles')}</span>
-              <span className="text-[11px] text-gray-500">{assignedCount}/{concept.roles.length}</span>
+              <span className="fs-[11px] text-gray-500">{assignedCount}/{concept.roles.length}</span>
             </div>
             <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pt-2 pb-1">
               {concept.roles.map((role, i) => {
@@ -241,12 +241,12 @@ export default function GroupChatCast() {
                   <button
                     key={role.key}
                     onClick={() => setActiveSlot(i)}
-                    className={`relative flex-shrink-0 w-24 rounded-xl border p-2 text-center transition-colors ${
+                    className={`relative flex-shrink-0 sw-24 rounded-xl border p-2 text-center transition-colors ${
                       isActive ? 'border-indigo-500 bg-indigo-500/10' : 'border-gray-800 bg-gray-900'
                     }`}
                     style={NO_OUTLINE}
                   >
-                    <div className="w-14 h-14 mx-auto rounded-full bg-gray-800 overflow-hidden mb-1 flex items-center justify-center">
+                    <div className="sw-14 sh-14 mx-auto rounded-full bg-gray-800 overflow-hidden mb-1 flex items-center justify-center">
                       {c ? (
                         <img src={charThumb(c)} alt="" className="w-full h-full object-cover avatar-crop" />
                       ) : (
@@ -255,8 +255,8 @@ export default function GroupChatCast() {
                         </svg>
                       )}
                     </div>
-                    <p className="text-[11px] font-medium text-gray-200 truncate">{role.name}</p>
-                    <p className="text-[10px] text-gray-500 truncate">{c ? c.name : t('groupChatCast.empty')}</p>
+                    <p className="fs-[11px] font-medium text-gray-200 truncate">{role.name}</p>
+                    <p className="fs-[10px] text-gray-500 truncate">{c ? c.name : t('groupChatCast.empty')}</p>
                     {c && (
                       <span
                         onClick={(e) => { e.stopPropagation(); clearSlot(i) }}
@@ -273,22 +273,22 @@ export default function GroupChatCast() {
             </div>
             {/* 활성 배역 설명 */}
             {concept.roles[activeSlot]?.description && (
-              <p className="text-[11px] text-indigo-300/90 mt-2 leading-relaxed">
+              <p className="fs-[11px] text-indigo-300/90 mt-2 leading-relaxed">
                 <span className="font-semibold">{concept.roles[activeSlot].name}</span> · {concept.roles[activeSlot].description}
               </p>
             )}
-            <p className="text-[11px] text-gray-500 mt-1">{t('groupChatCast.pickForRole')}</p>
+            <p className="fs-[11px] text-gray-500 mt-1">{t('groupChatCast.pickForRole')}</p>
           </div>
 
           {/* 캐릭터 그리드 */}
           <div className="flex-1 overflow-y-auto px-4 py-3">
             {followedCharacters.length > 0 && (
               <>
-                <p className="text-[11px] font-semibold text-gray-400 mb-2">{t('groupChatCast.followedSection')}</p>
+                <p className="fs-[11px] font-semibold text-gray-400 mb-2">{t('groupChatCast.followedSection')}</p>
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   {followedCharacters.map(renderCharacter)}
                 </div>
-                <p className="text-[11px] font-semibold text-gray-400 mb-2">{t('groupChatCast.allSection')}</p>
+                <p className="fs-[11px] font-semibold text-gray-400 mb-2">{t('groupChatCast.allSection')}</p>
               </>
             )}
             <div className="grid grid-cols-3 gap-2">
@@ -310,8 +310,8 @@ export default function GroupChatCast() {
               ) : (
                 <>
                   {t('groupChatCast.start')}
-                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold bg-black/25 px-1.5 py-0.5 rounded">
-                    -{GROUP_CREATE_COST}<MaskIcon className="text-[12px]" />
+                  <span className="inline-flex items-center gap-0.5 fs-[11px] font-bold bg-black/25 px-1.5 py-0.5 rounded">
+                    -{GROUP_CREATE_COST}<MaskIcon className="fs-[12px]" />
                   </span>
                 </>
               )}

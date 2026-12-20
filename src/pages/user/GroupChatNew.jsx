@@ -91,7 +91,7 @@ export default function GroupChatNew() {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="fs-scaled flex flex-col h-full">
       <Helmet>
         <title>{t('groupChat.newTitle')}</title>
         <meta name="description" content={t('groupChat.metaDescription')} />
@@ -167,11 +167,11 @@ export default function GroupChatNew() {
                   </div>
                   <div className="absolute top-1 right-1">
                     {selected ? (
-                      <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold">
+                      <div className="sw-6 sh-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold">
                         {selectedIds.indexOf(c.id) + 1}
                       </div>
                     ) : !disabled ? (
-                      <div className="w-6 h-6 rounded-full bg-black/60 border border-white/30" />
+                      <div className="sw-6 sh-6 rounded-full bg-black/60 border border-white/30" />
                     ) : null}
                   </div>
                   <div className="px-2 py-1.5 bg-gray-900 text-xs text-white truncate">{c.name}</div>

@@ -27,24 +27,25 @@ function Chevron({ size = 16, className = '' }) {
   )
 }
 
-// 16:9 커버 + 하단 그라데이션 위 제목·설명·배역 칩. 커버가 없으면 기존 이모지 + 그라데이션 fallback.
+// 16:9 커버(글자가 커서 내용이 넘치면 그만큼 늘어남) + 하단 그라데이션 위 제목·설명·배역 칩. 커버가 없으면 기존 이모지 + 그라데이션 fallback.
 function ConceptCover({ concept, featured, footer }) {
   const cover = getImageUrl(concept.coverImage)
   const roles = Array.isArray(concept.roles) ? concept.roles : []
   return (
-    <div className="relative aspect-video overflow-hidden rounded-[14px] bg-gradient-to-br from-indigo-900/70 via-gray-900 to-fuchsia-900/50">
+    <div className="relative grid grid-cols-1 overflow-hidden rounded-[14px] bg-gradient-to-br from-indigo-900/70 via-gray-900 to-fuchsia-900/50">
+      <div className="col-start-1 row-start-1 aspect-video" aria-hidden="true" />
       {cover ? (
         <img src={resizedImageUrl(cover, IMG_W.HERO)} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <span className="absolute inset-x-0 top-[18%] text-center text-6xl drop-shadow-lg" aria-hidden="true">{concept.emoji || '🎬'}</span>
       )}
       {concept.safety === 'NSFW' && (
-        <span className="absolute right-2 top-2 rounded bg-rose-500/80 px-1.5 py-0.5 text-[10px] font-bold text-white">19</span>
+        <span className="absolute right-2 top-2 rounded bg-rose-500/80 px-1.5 py-0.5 fs-[10px] font-bold text-white">19</span>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex min-h-[60%] flex-col justify-end bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pt-10">
+      <div className="relative col-start-1 row-start-1 flex min-h-[60%] self-end flex-col justify-end bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 pt-10">
         <p className={`break-keep font-bold leading-snug text-white ${featured ? 'text-lg' : 'text-base'}`}>{concept.title}</p>
         {concept.summary && (
-          <p className={`mt-1 break-keep text-[13px] leading-[1.45] text-gray-200 ${featured ? 'line-clamp-2' : 'line-clamp-1'}`}>{concept.summary}</p>
+          <p className={`mt-1 break-keep fs-[13px] leading-[1.45] text-gray-200 ${featured ? 'line-clamp-2' : 'line-clamp-1'}`}>{concept.summary}</p>
         )}
         {roles.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -96,14 +97,14 @@ export default function GroupChatList() {
     >
       <span className="min-w-0">
         <span className="block text-base font-semibold text-[#F5F5F7]">{t('groupChatList.freeCombo')}</span>
-        <span className="mt-0.5 block text-[13px] text-[#BDB9CA]">{t('groupChatList.freeComboDesc')}</span>
+        <span className="mt-0.5 block fs-[13px] text-[#BDB9CA]">{t('groupChatList.freeComboDesc')}</span>
       </span>
       <Chevron className="shrink-0 text-gray-400" />
     </button>
   )
 
   return (
-    <div className="px-4 pt-2 pb-4">
+    <div className="fs-scaled px-4 pt-2 pb-4">
       <Helmet>
         <title>{t('groupChatList.title')}</title>
         <meta name="description" content={t('groupChatList.metaDescription')} />
@@ -111,7 +112,7 @@ export default function GroupChatList() {
 
       {/* 헤더 48 — 제목 + 내 대화방 */}
       <div className="flex min-h-12 items-center justify-between gap-2">
-        <h1 className="whitespace-nowrap text-[22px] font-bold text-[#F5F5F7]">{t('groupChatList.heading')}</h1>
+        <h1 className="whitespace-nowrap fs-[22px] font-bold text-[#F5F5F7]">{t('groupChatList.heading')}</h1>
         {token && (
           <button
             type="button"
@@ -148,7 +149,7 @@ export default function GroupChatList() {
       ) : (
         <>
           {/* 도입 */}
-          <h2 className="mt-3 break-keep text-[22px] font-bold leading-[1.4] text-[#F5F5F7]">{t('groupChatList.sceneHeading')}</h2>
+          <h2 className="mt-3 break-keep fs-[22px] font-bold leading-[1.4] text-[#F5F5F7]">{t('groupChatList.sceneHeading')}</h2>
           <p className="mt-1 break-keep text-sm leading-[1.5] text-[#BDB9CA]">{t('groupChatList.conceptsHint')}</p>
 
           {status === 'loading' ? (
@@ -184,7 +185,7 @@ export default function GroupChatList() {
                 <button type="button" onClick={() => openCast(featured)} className={`block w-full rounded-[14px] text-left ${FOCUS}`} style={NO_TAP} aria-label={featured.title}>
                   <ConceptCover concept={featured} featured />
                 </button>
-                {castHint(featured) && <p className="mt-2 text-[13px] text-[#BDB9CA]">{castHint(featured)}</p>}
+                {castHint(featured) && <p className="mt-2 fs-[13px] text-[#BDB9CA]">{castHint(featured)}</p>}
                 <button
                   type="button"
                   onClick={() => openCast(featured)}
