@@ -30,7 +30,8 @@
   line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  background: rgba(24, 32, 58, 0.74);
+  background: rgba(24, 32, 58, 0.45);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
   border: 1px solid rgba(165, 180, 252, 0.2);
 }
 /* 상황 설명: 가로를 꽉 채운 박스 + 왼쪽 강조선 */
