@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import { goToLogin } from '../../lib/auth'
+import { trackShorts, useShortsViewTracking } from '../../lib/shortsTracking'
 import useStore from '../../store/useStore'
 import MaskIcon from '../../components/MaskIcon'
 import LayoutPortal from '../../components/LayoutPortal'
@@ -66,7 +67,7 @@ function ShortCard({ item, index, active, near, cost, unlocking, error, onUnlock
         {error && <p role="alert" className="mt-2 text-sm text-rose-300">{t('shorts.unlockError')}</p>}
 
         {item.unlocked ? (
-          <button type="button" onClick={() => navigate(`/characters/${item.characterId}`)} className={`mt-3 min-h-12 w-full rounded-xl bg-[#8055DF] text-base font-bold text-white ${FOCUS}`} style={NO_TAP}>{t('shorts.chat')}</button>
+          <button type="button" onClick={() => { trackShorts('chat_click', item); navigate(`/characters/${item.characterId}`) }} className={`mt-3 min-h-12 w-full rounded-xl bg-[#8055DF] text-base font-bold text-white ${FOCUS}`} style={NO_TAP}>{t('shorts.chat')}</button>
         ) : (
           <button type="button" disabled={unlocking} onClick={() => onUnlock(item)} aria-label={t('shorts.unlockAria', { cost })}
             className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#8055DF] text-base font-bold text-white disabled:opacity-60 ${FOCUS}`} style={NO_TAP}>
@@ -113,6 +114,10 @@ function ShortsFeed({ onRestart }) {
     return () => { cancelled = true }
   }, [seed, request])
 
+  useShortsViewTracking(items[active], active)
+  const reachedEnd = status === 'ready' && next === null && items.length > 0 && active >= items.length
+  useEffect(() => { if (reachedEnd) trackShorts('end') }, [reachedEnd])
+
   // 끝에서 3장 전에 다음 페이지를 읽는다
   useEffect(() => {
     if (status === 'ready' && next !== null && active >= items.length - 3) setRequest({ offset: next, attempt: 0 })
@@ -148,16 +153,21 @@ function ShortsFeed({ onRestart }) {
   const unlock = async (item) => {
     if (!token) return goToLogin(navigate)
     if (busyRef.current) return
-    if (masks < cost) return setShortOf(item)
+    const showShort = () => {
+      trackShorts('mask_short', item)
+      setShortOf(item)
+    }
+    if (masks < cost) return showShort()
     busyRef.current = true
     setUnlockingId(item.id)
     setErrorId(null)
     try {
       const res = await api.post(`/characters/${item.characterId}/images/${item.id}/unlock-video`, { source: 'shorts' })
       if (res.masks !== undefined) setMasks(res.masks)
+      if (!res.alreadyUnlocked) trackShorts('unlock', item, { value: cost })
       patch((i) => i.id === item.id, { unlocked: true, videoUrl: res.videoFilePath })
     } catch (err) {
-      if (err.status === 402) setShortOf(item)
+      if (err.status === 402) showShort()
       else setErrorId(item.id)
     } finally {
       busyRef.current = false
@@ -169,6 +179,7 @@ function ShortsFeed({ onRestart }) {
     if (!token) return goToLogin(navigate)
     try {
       const { following } = await api.post(`/follows/${item.characterId}`)
+      if (following) trackShorts('follow', item)
       patch((i) => i.characterId === item.characterId, { following })
     } catch (err) {
       console.warn('follow failed', err)
@@ -181,6 +192,7 @@ function ShortsFeed({ onRestart }) {
     patch((i) => i.id === item.id, { liked })
     try {
       await api.post(`/shorts/${item.id}/like`, { liked })
+      if (liked) trackShorts('like', item)
     } catch (err) {
       console.warn('like failed', err)
       patch((i) => i.id === item.id, { liked: !liked })
