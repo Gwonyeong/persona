@@ -181,31 +181,31 @@ export default function Home() {
       <HomeDiscovery key={debouncedSearch} characters={dataKey === requestKey ? characters : []} search={debouncedSearch} loading={loading || dataKey !== requestKey} error={error} onRetry={() => setRetry((value) => value + 1)} reducedData={reducedData} safetyMode={safetyMode} />
       {Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' && <XmasHomePromo blocked={showLangModal || showSearch || !!search} />}
       {/* 사업자 정보 푸터 */}
-      <footer className="mt-8 pt-6 pb-4 border-t border-gray-800 text-[11px] text-gray-500 leading-relaxed">
+      <footer className="mt-8 pt-6 pb-4 border-t border-gray-800 text-[length:max(11px,calc(11px*var(--ui-scale)))] text-gray-500 leading-relaxed">
         <p className="font-semibold text-gray-400 mb-2">{t('home.bizInfoTitle')}</p>
         <dl className="space-y-1">
           <div className="flex gap-2">
-            <dt className="w-20 flex-shrink-0 text-gray-600">{t('home.bizLabelName')}</dt>
+            <dt className="w-[calc(80px*var(--ui-scale))] flex-shrink-0 text-gray-600">{t('home.bizLabelName')}</dt>
             <dd>{t('home.bizValueName')}</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-20 flex-shrink-0 text-gray-600">{t('home.bizLabelRep')}</dt>
+            <dt className="w-[calc(80px*var(--ui-scale))] flex-shrink-0 text-gray-600">{t('home.bizLabelRep')}</dt>
             <dd>{t('home.bizValueRep')}</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-20 flex-shrink-0 text-gray-600">{t('home.bizLabelRegNo')}</dt>
+            <dt className="w-[calc(80px*var(--ui-scale))] flex-shrink-0 text-gray-600">{t('home.bizLabelRegNo')}</dt>
             <dd>467-15-02791</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-20 flex-shrink-0 text-gray-600">{t('home.bizLabelAddress')}</dt>
+            <dt className="w-[calc(80px*var(--ui-scale))] flex-shrink-0 text-gray-600">{t('home.bizLabelAddress')}</dt>
             <dd>{t('home.bizValueAddress')}</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-20 flex-shrink-0 text-gray-600">{t('home.bizLabelPhone')}</dt>
+            <dt className="w-[calc(80px*var(--ui-scale))] flex-shrink-0 text-gray-600">{t('home.bizLabelPhone')}</dt>
             <dd>070-8094-0654</dd>
           </div>
           <div className="flex gap-2">
-            <dt className="w-20 flex-shrink-0 text-gray-600">{t('home.bizLabelMailOrderNo')}</dt>
+            <dt className="w-[calc(80px*var(--ui-scale))] flex-shrink-0 text-gray-600">{t('home.bizLabelMailOrderNo')}</dt>
             <dd>{t('home.bizValueMailOrderNo')}</dd>
           </div>
         </dl>

@@ -531,7 +531,7 @@
   "chatSettings": {
     "fontSize": {
       "heading": "文字サイズ",
-      "description": "アカウントに保存され、すべてのチャットに適用されます。",
+      "description": "アカウントに保存され、ホームとすべてのチャットに適用されます。",
       "previewNarration": "窓の外から、晩夏の夜風が吹き込んでくる。",
       "previewLine": "今日はどんな一日だった？",
       "sample": "あ",

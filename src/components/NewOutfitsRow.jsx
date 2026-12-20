@@ -36,11 +36,11 @@ export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = fals
     <div className="mb-3">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5">
-          <h2 className="text-sm font-semibold text-gray-200">
+          <h2 className="text-[length:calc(14px*var(--ui-scale))] font-semibold text-gray-200">
             {t('home.newOutfits')}
           </h2>
           <span
-            className="px-1.5 py-[1px] bg-red-500 text-white text-[9px] font-bold rounded-md leading-none"
+            className="px-1.5 py-[1px] bg-red-500 text-white text-[length:max(9px,calc(9px*var(--ui-scale)))] font-bold rounded-md leading-none"
             style={{ letterSpacing: '0.03em' }}
           >
             NEW
@@ -49,7 +49,7 @@ export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = fals
       </div>
 
       {outfits.length === 0 ? (
-        <p className="text-xs text-gray-500 py-3 text-center">
+        <p className="text-[length:calc(12px*var(--ui-scale))] text-gray-500 py-3 text-center">
           {t('home.noOutfits')}
         </p>
       ) : (
@@ -60,10 +60,10 @@ export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = fals
               <button
                 key={o.styleId}
                 onClick={() => navigate('/mask-shop?tab=styles')}
-                className="flex flex-col items-center gap-1.5 flex-shrink-0 w-20"
+                className="flex flex-col items-center gap-1.5 flex-shrink-0 w-[calc(80px*var(--ui-scale))]"
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
               >
-                <div className="relative w-16 h-16 rounded-full p-[2px] bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400">
+                <div className="relative w-[calc(64px*var(--ui-scale))] h-[calc(64px*var(--ui-scale))] rounded-full p-[2px] bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400">
                   <div className="w-full h-full rounded-full bg-gray-950 p-[2px]">
                     <div className="relative w-full h-full rounded-full overflow-hidden bg-gray-800">
                       {/* 미인증 유저 성인전용 의상: 썸네일 완전 숨김 + SAFETY */}
@@ -77,7 +77,7 @@ export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = fals
                       )}
                       {needVerify && (
                         <div className="absolute inset-0 flex items-center justify-center bg-gray-800 pointer-events-none">
-                          <span className="text-[9px] font-bold tracking-wide text-white/90 uppercase">safety</span>
+                          <span className="text-[length:max(9px,calc(9px*var(--ui-scale)))] font-bold tracking-wide text-white/90 uppercase">safety</span>
                         </div>
                       )}
                     </div>
@@ -91,17 +91,17 @@ export default function NewOutfitsRow({ hideWhenEmpty = false, safetyMode = fals
                           src={resizedImageUrl(o.characterProfileImage, IMG_W.AVATAR_TINY)}
                           alt=""
                           draggable={false}
-                          className="w-3.5 h-3.5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-gray-700"
+                          className="w-[calc(14px*var(--ui-scale))] h-[calc(14px*var(--ui-scale))] rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-gray-700"
                         />
                       ) : (
-                        <div className="w-3.5 h-3.5 rounded-full bg-gray-800 flex-shrink-0" />
+                        <div className="w-[calc(14px*var(--ui-scale))] h-[calc(14px*var(--ui-scale))] rounded-full bg-gray-800 flex-shrink-0" />
                       )}
-                      <span className="text-[11px] text-gray-200 truncate">
+                      <span className="text-[length:max(11px,calc(11px*var(--ui-scale)))] text-gray-200 truncate">
                         {o.characterName}
                       </span>
                     </div>
                   )}
-                  <span className="text-[10px] text-gray-500 w-full text-center truncate leading-tight">
+                  <span className="text-[length:max(10px,calc(10px*var(--ui-scale)))] text-gray-500 w-full text-center truncate leading-tight">
                     {o.name}
                   </span>
                 </div>

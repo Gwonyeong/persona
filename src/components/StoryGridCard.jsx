@@ -20,7 +20,7 @@ export function AdultLockedThumb() {
       <div className="w-14 h-14 rounded-full border-[3px] border-red-500 flex items-center justify-center">
         <span className="text-red-500 text-xl font-black tracking-tight">19</span>
       </div>
-      <span className="text-[10px] text-gray-400 font-semibold">{t('storyline.adultOnlyCard')}</span>
+      <span className="text-[length:max(10px,calc(10px*var(--ui-scale)))] text-gray-400 font-semibold">{t('storyline.adultOnlyCard')}</span>
     </div>
   )
 }
@@ -71,26 +71,26 @@ export default function StoryGridCard({ story: s }) {
       {(progress || parts > 1 || s.status === 'TEST' || s.adultOnly || unplayed) && (
         <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center gap-1">
           {progress === 'COMPLETED' && (
-            <span className="px-1.5 py-0.5 bg-emerald-600/90 text-white text-[9px] rounded-full font-semibold">{t('scenario.completed')}</span>
+            <span className="px-1.5 py-0.5 bg-emerald-600/90 text-white text-[length:max(9px,calc(9px*var(--ui-scale)))] rounded-full font-semibold">{t('scenario.completed')}</span>
           )}
           {progress === 'IN_PROGRESS' && (
-            <span className="px-1.5 py-0.5 bg-indigo-600/90 text-white text-[9px] rounded-full font-semibold">{t('scenario.inProgress')}</span>
+            <span className="px-1.5 py-0.5 bg-indigo-600/90 text-white text-[length:max(9px,calc(9px*var(--ui-scale)))] rounded-full font-semibold">{t('scenario.inProgress')}</span>
           )}
           {parts > 1 && (
-            <span className="px-1.5 py-0.5 bg-black/65 backdrop-blur-sm text-white text-[9px] rounded-full font-semibold ring-1 ring-white/15">
+            <span className="px-1.5 py-0.5 bg-black/65 backdrop-blur-sm text-white text-[length:max(9px,calc(9px*var(--ui-scale)))] rounded-full font-semibold ring-1 ring-white/15">
               {t('storyline.partsBadge', { count: parts })}
             </span>
           )}
           {/* 우측 묶음 — TEST 와 미플레이 점이 같은 자리를 다투지 않게 한 줄로 */}
           <div className="ml-auto flex items-center gap-1">
             {s.passExclusive && (
-              <span className="px-1.5 py-0.5 bg-sky-600/90 text-white text-[9px] rounded-full font-bold">{t('passLock.badge')}</span>
+              <span className="px-1.5 py-0.5 bg-sky-600/90 text-white text-[length:max(9px,calc(9px*var(--ui-scale)))] rounded-full font-bold">{t('passLock.badge')}</span>
             )}
             {s.adultOnly && !adultLocked && (
-              <span className="px-1.5 py-0.5 bg-red-600/90 text-white text-[9px] rounded-full font-bold">19</span>
+              <span className="px-1.5 py-0.5 bg-red-600/90 text-white text-[length:max(9px,calc(9px*var(--ui-scale)))] rounded-full font-bold">19</span>
             )}
             {s.status === 'TEST' && (
-              <span className="px-1.5 py-0.5 bg-amber-600/90 text-white text-[9px] rounded-full font-semibold">TEST</span>
+              <span className="px-1.5 py-0.5 bg-amber-600/90 text-white text-[length:max(9px,calc(9px*var(--ui-scale)))] rounded-full font-semibold">TEST</span>
             )}
             {unplayed && (
               <span
@@ -123,15 +123,15 @@ export default function StoryGridCard({ story: s }) {
                 src={resizedImageUrl(s.character.profileImage, IMG_W.AVATAR_TINY)}
                 alt=""
                 draggable={false}
-                className="w-3.5 h-3.5 rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-white/20"
+                className="w-[calc(14px*var(--ui-scale))] h-[calc(14px*var(--ui-scale))] rounded-full object-cover avatar-crop flex-shrink-0 ring-1 ring-white/20"
               />
             ) : (
-              <div className="w-3.5 h-3.5 rounded-full bg-gray-700 flex-shrink-0" />
+              <div className="w-[calc(14px*var(--ui-scale))] h-[calc(14px*var(--ui-scale))] rounded-full bg-gray-700 flex-shrink-0" />
             )}
-            <span className="text-[10px] text-gray-300 truncate">{s.character.name}</span>
+            <span className="text-[length:max(10px,calc(10px*var(--ui-scale)))] text-gray-300 truncate">{s.character.name}</span>
           </div>
         )}
-        <p className="text-[11px] font-semibold text-white leading-snug line-clamp-2">{s.title}</p>
+        <p className="text-[length:max(11px,calc(11px*var(--ui-scale)))] font-semibold text-white leading-snug line-clamp-2">{s.title}</p>
       </div>
     </button>
   )

@@ -73,7 +73,7 @@ function StoryPages({ showEmpty, safetyMode, followedOnly }) {
 
   return (
     <div className="mb-4">
-      <h2 className="mb-2 text-lg font-bold text-white">{t(followedOnly ? 'home.followedFilter.storiesTitle' : 'storyline.allTitle')}</h2>
+      <h2 className="mb-2 text-[length:calc(18px*var(--ui-scale))] font-bold text-white">{t(followedOnly ? 'home.followedFilter.storiesTitle' : 'storyline.allTitle')}</h2>
       {visible.length > 0 ? (
         <div className="home-character-grid">
           {visible.map((story) => <StoryGridCard key={storyKey(story)} story={story} />)}

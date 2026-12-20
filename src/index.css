@@ -9,6 +9,7 @@
   --ad-banner-inset: 0px;
   /* 채팅 글자 크기 기준값 — lib/chatFontSize.js 가 유저 설정으로 덮어쓴다 */
   --chat-fs: 15.5px;
+  --ui-scale: 1; /* 홈 글자·카드 배율 — 글자 크기 설정을 따른다 */
 }
 
 /* 채팅 글자 크기. 말풍선(bubble/note)은 보통 설정에서 기존 크기(14/12px) 그대로다. */
