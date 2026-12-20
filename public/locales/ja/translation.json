@@ -258,6 +258,8 @@
   },
   "chat": {
     "prologueSkip": "スキップ",
+    "prologueSoundOn": "音声をオンにする",
+    "prologueSoundOff": "音声をオフにする",
     "online": "オンライン",
     "aiGeneratedImage": "AI生成画像",
     "generatingImage": "写真を準備しています...",

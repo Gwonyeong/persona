@@ -259,6 +259,8 @@
   },
   "chat": {
     "prologueSkip": "Skip",
+    "prologueSoundOn": "Turn voice on",
+    "prologueSoundOff": "Turn voice off",
     "online": "Online",
     "aiGeneratedImage": "AI Generated Image",
     "generatingImage": "Preparing a photo...",
