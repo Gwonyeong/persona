@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Capacitor } from '@capacitor/core'
 import useStore from './store/useStore'
@@ -42,6 +42,8 @@ import UserLayout from './pages/user/UserLayout'
 import Home from './pages/user/Home'
 import YearRecap from './pages/user/YearRecap'
 import CharacterDetail from './pages/user/CharacterDetail'
+import MisoLanding from './pages/user/MisoLanding'
+import { getAdLandingPath } from './lib/adLanding'
 import Storyline from './pages/user/Storyline'
 import Scenario from './pages/user/Scenario'
 import Storylines from './pages/user/Storylines'
@@ -91,6 +93,15 @@ import GachaBox from './pages/user/GachaBox'
 import MessageNotification from './components/MessageNotification'
 import WelcomeMaskSheet from './components/WelcomeMaskSheet'
 import ImpersonationBanner from './components/ImpersonationBanner'
+
+// 광고로 들어온 비로그인 방문자는 상세 대신 전용 랜딩으로 보낸다
+function CharacterEntry() {
+  const { id } = useParams()
+  const { search } = useLocation()
+  const token = useStore((s) => s.token)
+  const landing = getAdLandingPath({ characterId: id, search, token })
+  return landing ? <Navigate to={landing} replace /> : <CharacterDetail />
+}
 
 function App() {
   const { token, setToken, setUser, clearAuth } = useStore()
@@ -294,6 +305,9 @@ function App() {
       {/* 로그인 페이지 (풀스크린, 탭바 없음) */}
       <Route path="/login" element={<Login />} />
 
+      {/* 광고 유입 전용 랜딩 (풀스크린, 탭바 없음) */}
+      <Route path="/hello/miso" element={<MisoLanding />} />
+
       {/* 스토리 플레이어 (풀스크린, 탭바 없음) */}
       <Route path="/storylines" element={<Storylines />} />
       <Route path="/storylines/:id" element={<Storyline />} />
@@ -315,7 +329,7 @@ function App() {
         <Route path="/my" element={<MyPage />} />
         <Route path="/collection/:characterId" element={<CharacterCollection />} />
         <Route path="/adult-verify" element={<AdultVerify />} />
-        <Route path="/characters/:id" element={<CharacterDetail />} />
+        <Route path="/characters/:id" element={<CharacterEntry />} />
         <Route path="/characters/:id/feed" element={<CharacterFeed />} />
         <Route path="/scenarios/:id" element={<Scenario />} />
         <Route path="/chats/:id" element={<Chat />} />
