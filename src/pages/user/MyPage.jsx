@@ -496,14 +496,25 @@ export default function MyPage() {
   )
 }
 
-// 보관함 탭 — 애셋 보유 캐릭터 그리드. 선택 시 /collection/:id 로 이동.
+// 보관함 탭 — 애셋 보유 캐릭터 그리드. 팔로우한 캐릭터를 먼저 보여준다.
+// 각 구역 안의 순서는 서버가 준 순서(보유 애셋 많은 순)를 그대로 쓴다.
 function CollectionGrid({ navigate, t }) {
   const [chars, setChars] = useState(null)
+  const [followedIds, setFollowedIds] = useState(() => new Set())
 
   useEffect(() => {
     let alive = true
-    api.get('/collection')
-      .then((res) => { if (alive) setChars(res.characters || []) })
+    // 둘 다 받은 뒤 한 번에 그린다 — 따로 그리면 순서가 바뀌며 화면이 튄다.
+    // 팔로우 조회가 실패해도 보관함은 기존 순서로 보여준다.
+    Promise.all([
+      api.get('/collection'),
+      api.get('/follows').catch(() => ({ characterIds: [] })),
+    ])
+      .then(([collectionRes, followsRes]) => {
+        if (!alive) return
+        setFollowedIds(new Set(followsRes.characterIds || []))
+        setChars(collectionRes.characters || [])
+      })
       .catch(() => { if (alive) setChars([]) })
     return () => { alive = false }
   }, [])
@@ -520,9 +531,33 @@ function CollectionGrid({ navigate, t }) {
     )
   }
 
+  const followed = chars.filter(({ character }) => followedIds.has(character.id))
+  const others = chars.filter(({ character }) => !followedIds.has(character.id))
+
+  // 팔로우한 캐릭터가 없으면 구역을 나누지 않는다.
+  if (followed.length === 0) return <CollectionCards items={others} navigate={navigate} />
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section>
+        <h2 className="text-sm font-semibold text-gray-200 mb-3">{t('collection.sectionFollowing')}</h2>
+        <CollectionCards items={followed} navigate={navigate} />
+      </section>
+      {others.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-gray-200 mb-3">{t('collection.sectionOthers')}</h2>
+          <CollectionCards items={others} navigate={navigate} />
+        </section>
+      )}
+    </div>
+  )
+}
+
+// 캐릭터 카드 그리드. 선택 시 /collection/:id 로 이동.
+function CollectionCards({ items, navigate }) {
   return (
     <div className="grid grid-cols-3 gap-3">
-      {chars.map(({ character }) => (
+      {items.map(({ character }) => (
         <button
           key={character.id}
           onClick={() => navigate(`/collection/${character.id}`)}
