@@ -2455,7 +2455,8 @@ export default function Chat() {
                   className="rounded-2xl rounded-tl-none overflow-hidden bg-gray-800/80 cursor-pointer"
                   onClick={() => setLightboxUrl(profileUrl)}
                 >
-                  <img src={profileUrl} alt="" className="w-48 h-48 object-cover avatar-crop" />
+                  {/* 원본 비율 그대로 — 로딩 전에만 9:16 자리를 잡아 화면 밀림을 막는다 */}
+                  <img src={profileUrl} alt="" className="block w-48 h-auto" style={{ aspectRatio: 'auto 9 / 16' }} />
                 </div>
               </div>
             </div>
