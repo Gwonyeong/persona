@@ -1,9 +1,29 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { SpriteSoundToggle } from './SpriteMedia'
+import { useSpriteVideoSound } from '../lib/spriteSound'
+
+// 슬라이드 한 칸의 영상. 재생/정지는 뷰어가 제어하고, 여기선 소리 정책만 적용한다.
+// 사운드 팩 영상(-e25a)은 현재 보고 있는 칸에서만 소리가 난다.
+function SlideVideo({ src, className, active, videoRefs, index }) {
+  const ref = useRef(null)
+  useSpriteVideoSound(ref, src, active)
+  return (
+    <video
+      ref={(el) => { ref.current = el; videoRefs.current[index] = el }}
+      src={src}
+      className={className}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+    />
+  )
+}
 
 /**
  * 슬라이드형 미디어 뷰어 (전체화면 오버레이)
  * - 이미지/비디오 혼합 지원 (item.type='VIDEO'면 video, 그 외 img)
- * - 비디오: muted + autoplay + loop + playsInline (현재 인덱스만 재생)
+ * - 비디오: autoplay + loop + playsInline (현재 인덱스만 재생). 기본 무음, 사운드 팩 영상만 소리 + 🔊 토글
  * - 이미지 탭으로 컨트롤(헤더/푸터/액션 버튼) 표시·숨김 토글
  * @param {object} props
  * @param {Array<{filePath: string, type?: 'IMAGE'|'VIDEO'}>} props.images - 미디어 배열
@@ -152,34 +172,37 @@ export default function ImageSlideViewer({ images, initialIndex = 0, title, desc
         {images.length > 1 && (
           <span className="text-sm text-white/60">{current + 1} / {images.length}</span>
         )}
-        {/* 이미지 fit 모드 토글 (off=가로 맞춤, on=꽉 채움) */}
-        <button
-          onClick={(e) => { e.stopPropagation(); setFillMode((v) => !v) }}
-          className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-            fillMode ? 'bg-white text-black' : 'bg-white/15 text-white hover:bg-white/25'
-          }`}
-          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-          aria-label="이미지 비율 전환"
-          aria-pressed={fillMode}
-        >
-          {fillMode ? (
-            // ON 상태: 꽉 채움 — 안쪽으로 향하는 모서리 화살표
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="4 14 10 14 10 20" />
-              <polyline points="20 10 14 10 14 4" />
-              <line x1="14" y1="10" x2="21" y2="3" />
-              <line x1="3" y1="21" x2="10" y2="14" />
-            </svg>
-          ) : (
-            // OFF 상태: 가로 맞춤 — 바깥으로 향하는 모서리 화살표
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 3 21 3 21 9" />
-              <polyline points="9 21 3 21 3 15" />
-              <line x1="21" y1="3" x2="14" y2="10" />
-              <line x1="3" y1="21" x2="10" y2="14" />
-            </svg>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          {img.type === 'VIDEO' && <SpriteSoundToggle src={img.filePath} size={36} />}
+          {/* 이미지 fit 모드 토글 (off=가로 맞춤, on=꽉 채움) */}
+          <button
+            onClick={(e) => { e.stopPropagation(); setFillMode((v) => !v) }}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+              fillMode ? 'bg-white text-black' : 'bg-white/15 text-white hover:bg-white/25'
+            }`}
+            style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            aria-label="이미지 비율 전환"
+            aria-pressed={fillMode}
+          >
+            {fillMode ? (
+              // ON 상태: 꽉 채움 — 안쪽으로 향하는 모서리 화살표
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="4 14 10 14 10 20" />
+                <polyline points="20 10 14 10 14 4" />
+                <line x1="14" y1="10" x2="21" y2="3" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            ) : (
+              // OFF 상태: 가로 맞춤 — 바깥으로 향하는 모서리 화살표
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* 이미지 영역 — 클릭 시 컨트롤 표시·숨김 토글 (스와이프와 구분)
@@ -214,14 +237,12 @@ export default function ImageSlideViewer({ images, initialIndex = 0, title, desc
                 style={{ width: containerWidth || '100%' }}
               >
                 {isVideo ? (
-                  <video
-                    ref={(el) => { videoRefs.current[i] = el }}
+                  <SlideVideo
                     src={image.filePath}
                     className={mediaClassName}
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
+                    active={i === current}
+                    videoRefs={videoRefs}
+                    index={i}
                   />
                 ) : (
                   <img

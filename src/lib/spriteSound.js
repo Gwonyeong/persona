@@ -93,7 +93,9 @@ export function useSpriteVideoSound(videoRef, src, allowSound) {
       el.muted = !wantSound
       if (wantSound && el.paused) {
         // 소리 재생이 거부되면 무음으로라도 계속 돌리고, 토글 표시도 off 로 맞춘다.
-        el.play().catch(() => {
+        el.play().catch((err) => {
+          // 슬라이드를 빨리 넘겨 pause 로 취소된 것 — 거부가 아니므로 소리 설정을 끄지 않는다.
+          if (err?.name === 'AbortError') return
           el.muted = true
           el.play().catch(() => {})
           setSpriteSoundEnabled(false)
