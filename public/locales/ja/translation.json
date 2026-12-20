@@ -527,6 +527,19 @@
     }
   },
   "chatSettings": {
+    "fontSize": {
+      "heading": "文字サイズ",
+      "description": "すべてのチャットに適用されます。",
+      "previewNarration": "窓の外から、晩夏の夜風が吹き込んでくる。",
+      "previewLine": "今日はどんな一日だった？",
+      "sample": "あ",
+      "options": {
+        "S": "小",
+        "M": "標準",
+        "L": "大",
+        "XL": "特大"
+      }
+    },
     "title": "チャット設定",
     "chatMode": {
       "heading": "チャットモード",

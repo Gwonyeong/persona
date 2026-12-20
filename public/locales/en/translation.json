@@ -528,6 +528,19 @@
     }
   },
   "chatSettings": {
+    "fontSize": {
+      "heading": "Text size",
+      "description": "Applies to all of your chats.",
+      "previewNarration": "A late-summer evening breeze drifts in through the window.",
+      "previewLine": "How was your day?",
+      "sample": "A",
+      "options": {
+        "S": "Small",
+        "M": "Normal",
+        "L": "Large",
+        "XL": "Largest"
+      }
+    },
     "title": "Chat Settings",
     "chatMode": {
       "heading": "Chat Mode",

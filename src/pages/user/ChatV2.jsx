@@ -511,7 +511,7 @@ const MessageBubble = memo(function MessageBubble({
     return (
       <div className="flex justify-center my-4">
         <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-700/50 rounded-xl px-4 py-2 max-w-[85%]">
-          <p className="text-xs text-gray-400 text-center italic leading-relaxed">{displayContent || ''}</p>
+          <p className="chat-fs-note text-gray-400 text-center italic leading-relaxed">{displayContent || ''}</p>
         </div>
       </div>
     )
@@ -616,7 +616,7 @@ const MessageBubble = memo(function MessageBubble({
           </div>
         )}
         <div className="flex items-end gap-1.5">
-          <div className={`text-sm leading-relaxed px-3.5 py-2.5 whitespace-pre-wrap ${msg.role === 'USER' ? 'bg-indigo-600 text-white rounded-2xl rounded-tr-none' : 'bg-gray-800/80 text-gray-100 rounded-2xl rounded-tl-none'}`}>
+          <div className={`chat-fs-bubble leading-relaxed px-3.5 py-2.5 whitespace-pre-wrap ${msg.role === 'USER' ? 'bg-indigo-600 text-white rounded-2xl rounded-tr-none' : 'bg-gray-800/80 text-gray-100 rounded-2xl rounded-tl-none'}`}>
             {segments && segments.map((seg, i) => (
               <span key={i}>
                 {i > 0 && '\n\n'}

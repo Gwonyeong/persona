@@ -155,8 +155,8 @@ function useJamoTypewriter(fullText, shouldAnimate) {
 }
 
 // FULL 모드 전용 — 버블 없이 텍스트 라인만 노출 (비주얼 노벨 풍).
-// 캐릭터 본문: 흰색, 캐릭터 이름: amber 강조, 행동 묘사(《》, ()): 회색 italic.
-// 유저 본문: 우측 정렬, 옅은 인디고. NARRATION: 가운데 회색 italic. GIFT/GENERATED_IMAGE는 기존 박스 유지.
+// 캐릭터 본문: 흰색, 캐릭터 이름: amber 강조, 행동 묘사(《》, ()): 밝은 회색.
+// 유저 본문: 우측 정렬, 옅은 인디고. NARRATION: 왼쪽 세로줄 + 밝은 회색. 글자 크기는 채팅 설정을 따른다(.chat-fs-*). GIFT/GENERATED_IMAGE는 기존 박스 유지.
 const MessageLine = memo(function MessageLine({
   msg,
   msgIdx,
@@ -185,11 +185,11 @@ const MessageLine = memo(function MessageLine({
 
   const isNormalMode = chatMode === 'NORMAL'
 
-  // NARRATION: 가운데 회색 italic.
+  // NARRATION(상황 설명): 왼쪽 세로줄로 대사·행동과 구분.
   if (msg.role === 'NARRATION') {
     if (isNormalMode) return null
     return (
-      <p className="my-2 text-[13px] text-gray-400/90 italic text-center leading-relaxed">
+      <p className="!my-4 pl-3 py-0.5 border-l-2 border-white/45 chat-fs-action chat-on-image text-gray-300 text-left leading-relaxed whitespace-pre-wrap">
         {msg.content || ''}
       </p>
     )
@@ -234,9 +234,9 @@ const MessageLine = memo(function MessageLine({
   const actionWrap = (val) => (isCharacter ? `《${val}》` : `(${val})`)
 
   return (
-    <div className={`${isConsecutive ? 'mt-1' : 'mt-2.5'} ${isCharacter ? 'text-left' : 'text-right'}`}>
+    <div className={`${isConsecutive ? '!mt-1.5' : '!mt-4'} ${isCharacter ? 'text-left' : 'text-right'}`}>
       {isCharacter && !isConsecutive && (
-        <p className="text-[11px] text-amber-200/90 font-semibold mb-0.5">{characterName}</p>
+        <p className="chat-fs-name chat-on-image text-amber-300 font-semibold mb-0.5">{characterName}</p>
       )}
       {msg.feedImage && (
         <div className={`mb-1.5 ${isCharacter ? '' : 'inline-block'} rounded-xl overflow-hidden max-w-[60%]`}>
@@ -246,8 +246,8 @@ const MessageLine = memo(function MessageLine({
       <div className={`flex items-end gap-1.5 ${isCharacter ? 'justify-start' : 'justify-end'}`}>
         {/* 캐릭터 행동 묘사(《》)는 가운데 정렬된 독립 줄 — p 를 가로 전체로 펴야 화면 중앙에 온다 */}
         <p
-          className={`text-[14px] leading-relaxed whitespace-pre-wrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] ${
-            isCharacter ? 'text-gray-50' : 'text-indigo-200/95'
+          className={`chat-fs-body chat-on-image font-medium leading-relaxed whitespace-pre-wrap ${
+            isCharacter ? 'text-white' : 'text-indigo-200'
           } ${isCharacter && filteredSegs.some((seg) => seg.type === 'action') ? 'flex-1 min-w-0' : ''}`}
         >
           {filteredSegs.map((seg, i) => {
@@ -258,7 +258,7 @@ const MessageLine = memo(function MessageLine({
                 {/* 블록 줄은 그 자체로 줄바꿈되므로 구분 개행은 유저 () 행동에만 */}
                 {nearAction && !centerAction && !(isCharacter && filteredSegs[i - 1].type === 'action') ? '\n' : ''}
                 {seg.type === 'action' ? (
-                  <span className={`italic text-gray-400/80 text-[13px] ${centerAction ? 'block text-center my-0.5' : ''}`}>{actionWrap(seg.value)}</span>
+                  <span className={`chat-fs-action font-normal text-gray-300 ${centerAction ? 'block text-center my-0.5' : ''}`}>{actionWrap(seg.value)}</span>
                 ) : (
                   // 캐릭터 본문은 블록 행동 줄 앞뒤 공백·개행을 걷어 빈 줄이 안 생기게
                   isCharacter ? seg.value.trim() : seg.value
@@ -348,7 +348,7 @@ const MessageBubble = memo(function MessageBubble({
     return (
       <div className="flex justify-center my-4">
         <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-700/50 rounded-xl px-4 py-2 max-w-[85%]">
-          <p className="text-xs text-gray-400 text-center italic leading-relaxed">{msg.content || ''}</p>
+          <p className="chat-fs-note text-gray-400 text-center italic leading-relaxed">{msg.content || ''}</p>
         </div>
       </div>
     )
@@ -440,7 +440,7 @@ const MessageBubble = memo(function MessageBubble({
           </div>
         )}
         <div className="flex items-end gap-1.5">
-          <div className={`text-sm leading-relaxed px-3.5 py-2.5 whitespace-pre-wrap ${msg.role === 'USER' ? 'bg-indigo-600 text-white rounded-2xl rounded-tr-none' : 'bg-gray-800/80 text-gray-100 rounded-2xl rounded-tl-none'}`}>
+          <div className={`chat-fs-bubble leading-relaxed px-3.5 py-2.5 whitespace-pre-wrap ${msg.role === 'USER' ? 'bg-indigo-600 text-white rounded-2xl rounded-tr-none' : 'bg-gray-800/80 text-gray-100 rounded-2xl rounded-tl-none'}`}>
             {segments && segments.map((seg, i) => (
               <span key={i}>
                 {i > 0 && '\n\n'}

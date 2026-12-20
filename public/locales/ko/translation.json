@@ -527,6 +527,19 @@
     }
   },
   "chatSettings": {
+    "fontSize": {
+      "heading": "글자 크기",
+      "description": "모든 채팅방에 똑같이 적용됩니다.",
+      "previewNarration": "창밖으로 늦여름 저녁 바람이 불어온다.",
+      "previewLine": "오늘 하루 어땠어?",
+      "sample": "가",
+      "options": {
+        "S": "작게",
+        "M": "보통",
+        "L": "크게",
+        "XL": "아주 크게"
+      }
+    },
     "title": "채팅 설정",
     "chatMode": {
       "heading": "채팅 모드",

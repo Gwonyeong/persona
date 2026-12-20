@@ -90,7 +90,7 @@ const GroupMessageBubble = memo(function GroupMessageBubble({ msg, character, is
 
   if (msg.role === 'NARRATION') {
     return (
-      <div className="my-3 mx-4 px-3 py-2 bg-gray-900/70 rounded-lg text-center text-xs text-gray-300 italic leading-relaxed">
+      <div className="my-3 mx-4 px-3 py-2 bg-gray-900/70 rounded-lg text-center chat-fs-note text-gray-300 italic leading-relaxed">
         {msg.content}
       </div>
     )
@@ -98,7 +98,7 @@ const GroupMessageBubble = memo(function GroupMessageBubble({ msg, character, is
   if (msg.role === 'USER') {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[75%] px-3 py-2 rounded-2xl rounded-tr-md bg-indigo-600 text-white text-sm leading-relaxed whitespace-pre-wrap">
+        <div className="max-w-[75%] px-3 py-2 rounded-2xl rounded-tr-md bg-indigo-600 text-white chat-fs-bubble leading-relaxed whitespace-pre-wrap">
           {segs.map((s, i) => (
             <span key={i}>
               {i > 0 && '\n\n'}
@@ -130,7 +130,7 @@ const GroupMessageBubble = memo(function GroupMessageBubble({ msg, character, is
           {!isConsecutivePrev && (
             <div className="text-xs text-gray-400 mb-0.5">{character?.name || '...'}</div>
           )}
-          <div className="px-3 py-2 rounded-2xl rounded-tl-md bg-gray-800 text-white text-sm leading-relaxed whitespace-pre-wrap">
+          <div className="px-3 py-2 rounded-2xl rounded-tl-md bg-gray-800 text-white chat-fs-bubble leading-relaxed whitespace-pre-wrap">
             {segs.map((s, i) => (
               <span key={i}>
                 {i > 0 && '\n\n'}
@@ -1053,7 +1053,7 @@ export default function GroupChat() {
 
           if (b.role === 'NARRATION') {
             return (
-              <div key={`s-${b.turnIdx}-${b.bubbleIdx}`} className="my-3 mx-4 px-3 py-2 bg-gray-900/70 rounded-lg text-center text-xs text-gray-300 italic leading-relaxed">
+              <div key={`s-${b.turnIdx}-${b.bubbleIdx}`} className="my-3 mx-4 px-3 py-2 bg-gray-900/70 rounded-lg text-center chat-fs-note text-gray-300 italic leading-relaxed">
                 {b.content}
                 {!b.complete && <span className="ml-1 animate-pulse text-gray-500">▍</span>}
               </div>
@@ -1076,7 +1076,7 @@ export default function GroupChat() {
                 {!isConsecutivePrev && (
                   <div className="text-xs text-gray-400 mb-0.5">{character?.name || '...'}</div>
                 )}
-                <div className="px-3 py-2 rounded-2xl rounded-tl-md bg-gray-800 text-white text-sm leading-relaxed whitespace-pre-wrap">
+                <div className="px-3 py-2 rounded-2xl rounded-tl-md bg-gray-800 text-white chat-fs-bubble leading-relaxed whitespace-pre-wrap">
                   {segs.map((s, i) => (
                     <span key={i}>
                       {i > 0 && '\n\n'}
