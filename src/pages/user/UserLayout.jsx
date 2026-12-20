@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import useStore from '../../store/useStore'
@@ -61,6 +61,12 @@ export default function UserLayout() {
   const { token, subscription, user } = useStore()
   const location = useLocation()
   const navigate = useNavigate()
+  // <main> 은 페이지가 바뀌어도 그대로 남아 이전 페이지의 스크롤 위치를 물려준다 → 경로가 바뀔 때만 맨 위로.
+  // 같은 페이지 안의 탭(?tab=)·필터 변경은 pathname 이 같아 위치를 유지한다.
+  const mainRef = useRef(null)
+  useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
+  }, [location.pathname])
   const [hasUnread, setHasUnread] = useState(false)
   const [homePromoCount, setHomePromoCount] = useState(0)
   const beginHomePromo = useCallback(async () => {
@@ -148,7 +154,7 @@ export default function UserLayout() {
 
   return (
     <div className="user-layout relative flex flex-col h-dvh max-h-dvh bg-gray-950 text-gray-100" style={{ height: '100dvh', overflow: 'hidden', overscrollBehavior: 'none', paddingTop: 'env(safe-area-inset-top)' }}>
-      <main className={`flex-1 ${isChatPage ? 'overflow-hidden' : 'overflow-auto'}`}>
+      <main ref={mainRef} className={`flex-1 ${isChatPage ? 'overflow-hidden' : 'overflow-auto'}`}>
         <Outlet context={{ beginHomePromo }} />
 
         {/* 푸터 */}
