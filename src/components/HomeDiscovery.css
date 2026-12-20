@@ -34,12 +34,15 @@
 /* '스토리' 오른쪽 위 숫자 배지 — 상단 알림 배지와 같은 #DC354B pill */
 .home-tab-badge { position: absolute; top: 2px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: #dc354b; color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; pointer-events: none; }
 .home-content-tabs button[aria-selected="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #a78bfa; }
-.home-filter-row { display: flex; align-items: center; margin: 6px -16px 8px; }
-.home-filter-button { display: flex; align-items: center; flex-shrink: 0; min-height: 44px; padding: 0 10px 0 16px; color: #d6d5de; }
-.home-filter-button > span { display: flex; align-items: center; gap: 6px; height: 33px; padding: 0 13px 0 10px; border-radius: 999px; font-size: 14px; background: #191e2a; border: 1px solid #303441; }
-.home-filter-button > span.is-active { background: #8055df; border-color: #9569f0; color: white; }
-.home-filter-button svg { width: 18px; height: 18px; }
-.home-filter-button b { font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1; }
+/* 필터 버튼 — 우측 하단 고정. 하단 메뉴·광고 배너 높이와 무관하게 스크롤 영역 바닥에 붙도록 sticky 를 쓴다.
+   목록이 짧아도 바닥에 있도록 패널이 최소 한 화면을 채운다. */
+.home-characters-panel { padding-top: 12px; }
+.home-characters-panel:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100dvh - 150px); }
+.home-characters-panel > * { min-width: 0; }
+.home-filter-float { position: sticky; bottom: 16px; z-index: 30; display: flex; justify-content: flex-end; margin-top: auto; padding-top: 12px; pointer-events: none; }
+.home-filter-float button { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 18px 0 15px; border-radius: 999px; border: 1px solid #4b4d5c; background: #1f2433; color: #f5f5f7; font-size: 15px; font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .5); pointer-events: auto; }
+.home-filter-float button.is-active { background: #8055df; border-color: #9569f0; }
+.home-filter-float b { font-variant-numeric: tabular-nums; }
 .home-filter-overlay { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); background: rgb(0 0 0 / .6); }
 .home-filter-modal { display: flex; flex-direction: column; width: 100%; max-width: 400px; max-height: 100%; overflow: hidden; border-radius: 16px; border: 1px solid #303441; background: #111827; color: #f5f5f7; }
 .home-filter-modal button:focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 2px; }
@@ -55,7 +58,7 @@
 .home-filter-foot button { min-height: 48px; padding: 0 18px; border-radius: 12px; background: #1f2937; color: #e5e3ee; font-size: 15px; font-weight: 600; }
 .home-filter-foot button.is-primary { flex: 1; background: #8055df; color: white; }
 .home-filter-foot button:disabled { opacity: .45; }
-.home-filter-applied { display: flex; flex: 1; min-width: 0; overflow-x: auto; gap: 8px; padding: 0 16px 0 0; overscroll-behavior-x: contain; }
+.home-filter-applied { display: flex; flex-shrink: 0; overflow-x: auto; gap: 8px; margin: -6px -16px 4px; padding: 0 16px; overscroll-behavior-x: contain; }
 .home-filter-applied button { display: flex; align-items: center; flex-shrink: 0; min-height: 44px; font-size: 13px; color: #ddd1ff; white-space: nowrap; }
 .home-filter-applied button > span { display: flex; align-items: center; gap: 4px; height: 33px; padding: 0 9px 0 13px; border-radius: 999px; background: #1c1730; border: 1px solid #5b3fa3; }
 .home-filter-applied svg { width: 14px; height: 14px; }

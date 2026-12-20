@@ -107,6 +107,12 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
     saveHomeFilter(tags)
   }
 
+  // 필터 버튼은 스크롤 중간에도 눌리므로, 적용하면 결과 맨 위부터 보여준다
+  const applyFilter = (tags) => {
+    updateFilter(tags)
+    sectionRef.current?.scrollIntoView({ block: 'start' })
+  }
+
   const selectTab = (next) => {
     setTab(next)
     sectionRef.current?.scrollIntoView({ block: 'start' })
@@ -167,23 +173,17 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
         <HomeFollowFilter followedOnly={followedOnly} onChange={selectFollowed} panelId={`home-panel-${tab}`} />
       )}
 
-      <div role="tabpanel" id="home-panel-characters" aria-labelledby="home-tab-characters" hidden={tab !== 'characters'}>
-        <div className="home-filter-row">
-          <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className="home-filter-button" aria-haspopup="dialog" disabled={!facets.length}
-            aria-label={activeFacets.length ? t('filter.openActive', { count: activeFacets.length }) : t('filter.title')} onClick={() => setFilterOpen(true)}>
-            <span className={activeFacets.length ? 'is-active' : ''}><HomeIcon name="filter" />{t('filter.title')}{activeFacets.length > 0 && <b>{activeFacets.length}</b>}</span>
-          </button>
-          {narrowed && (
-            <div className="home-filter-applied" role="group" aria-label={t('filter.applied')}>
-              {activeFacets.map((tag) => (
-                <button key={tag} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-label={t('filter.remove', { label: labels.get(tag) })} onClick={() => updateFilter(activeFacets.filter((value) => value !== tag))}>
-                  <span>{labels.get(tag)}<HomeIcon name="close" /></span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {filterOpen && <HomeFilterModal facets={facets} characters={characters} selected={activeFacets} onApply={updateFilter} onClose={() => setFilterOpen(false)} />}
+      <div role="tabpanel" id="home-panel-characters" className="home-characters-panel" aria-labelledby="home-tab-characters" hidden={tab !== 'characters'}>
+        {narrowed && (
+          <div className="home-filter-applied" role="group" aria-label={t('filter.applied')}>
+            {activeFacets.map((tag) => (
+              <button key={tag} type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} aria-label={t('filter.remove', { label: labels.get(tag) })} onClick={() => updateFilter(activeFacets.filter((value) => value !== tag))}>
+                <span>{labels.get(tag)}<HomeIcon name="close" /></span>
+              </button>
+            ))}
+          </div>
+        )}
+        {filterOpen && <HomeFilterModal facets={facets} characters={characters} selected={activeFacets} onApply={applyFilter} onClose={() => setFilterOpen(false)} />}
 
         {search && !loading && !error && <p className="home-search-summary" role="status">{t('home.discovery.searchResults', { query: search, count: results.length })}</p>}
 
@@ -215,6 +215,15 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
           </div>
         )}
         {!search && !narrowed && !loading && !error && <div className="home-secondary-content"><NewOutfitsRow hideWhenEmpty safetyMode={safetyMode} /></div>}
+
+        {facets.length > 0 && (
+          <div className="home-filter-float">
+            <button type="button" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }} className={narrowed ? 'is-active' : ''} aria-haspopup="dialog"
+              aria-label={narrowed ? t('filter.openActive', { count: activeFacets.length }) : t('filter.title')} onClick={() => setFilterOpen(true)}>
+              <HomeIcon name="filter" />{t('filter.title')}{narrowed && <b>{activeFacets.length}</b>}
+            </button>
+          </div>
+        )}
       </div>
 
       <div role="tabpanel" id="home-panel-stories" aria-labelledby="home-tab-stories" hidden={tab !== 'stories'} className="home-stories-panel">{tab === 'stories' && <HomeStoryGrid showEmpty safetyMode={safetyMode} followedOnly={followedOnly} />}</div>
