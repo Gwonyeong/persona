@@ -191,17 +191,13 @@
         "stories": "ストーリー",
         "outfits": "衣装"
       },
-      "relationships": "関係から探す",
+      "relationships": "コンセプトから探す",
       "filters": {
-        "all": "すべて",
-        "neighbor": "ご近所",
-        "work": "職場",
-        "stranger": "偶然の出会い"
+        "all": "すべて"
       },
       "shelves": {
         "neighbors": "もっと知りたいご近所さん",
         "work": "仕事帰りの、別の物語",
-        "strangers": "偶然から始まる出会い",
         "other": "ほかのペソナに出会う"
       },
       "heroTitle": "ドアの向こうで\n始まる物語",
@@ -824,7 +820,12 @@
     "followOnly": "フォローのみ",
     "title": "フィルター",
     "exposure": "表示",
-    "all": "全て"
+    "all": "全て",
+    "reset": "リセット",
+    "results": "絞り込み結果",
+    "noMatch": "条件に合うキャラクターがいません",
+    "openActive": "フィルター、{{count}}件適用中",
+    "showCount": "{{count}}人を表示"
   },
   "notification": {
     "newMessage": "新しいメッセージが届きました"

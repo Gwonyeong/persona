@@ -24,6 +24,12 @@ function TagSelector({ tags, onChange, categories: categoriesProp }) {
           if (t.startsWith(prefix + ':')) next.delete(t)
         }
       }
+      // '기타'는 단독 — 다른 컨셉과 함께 고를 수 없다
+      if (prefix === 'concept') {
+        for (const t of next) {
+          if (t.startsWith('concept:') && (value === 'concept:other' || t === 'concept:other')) next.delete(t)
+        }
+      }
       next.add(value)
     }
     onChange([...next])
@@ -33,7 +39,7 @@ function TagSelector({ tags, onChange, categories: categoriesProp }) {
 
   return (
     <div className="space-y-3">
-      {categories.map((cat) => (
+      {categories.filter((cat) => !cat.legacy).map((cat) => (
         <div key={cat.key}>
           <p className="text-xs text-gray-500 mb-1.5">{cat.label}</p>
           <div className="flex flex-wrap gap-1.5">
@@ -65,7 +71,7 @@ function TagsManager({ characters, onSaved }) {
   const [drafts, setDrafts] = useState({}) // id -> tags[]
   const [saving, setSaving] = useState({}) // id -> bool
   const [search, setSearch] = useState('')
-  const [needsRelationOnly, setNeedsRelationOnly] = useState(false)
+  const [needsConceptOnly, setNeedsConceptOnly] = useState(false)
 
   useEffect(() => {
     api.get('/characters/tags').then(({ categories }) => setCategories(categories)).catch(() => {})
@@ -74,7 +80,7 @@ function TagsManager({ characters, onSaved }) {
   const draftOf = (c) => drafts[c.id] ?? c.tags ?? []
   const norm = (arr) => JSON.stringify([...(arr || [])].sort())
   const isDirty = (c) => c.id in drafts && norm(drafts[c.id]) !== norm(c.tags)
-  const hasRelation = (c) => draftOf(c).some((t) => t.startsWith('relation:'))
+  const hasConcept = (c) => draftOf(c).some((t) => t.startsWith('concept:'))
   const setTags = (id, tags) => setDrafts((d) => ({ ...d, [id]: tags }))
 
   const save = async (c) => {
@@ -93,25 +99,25 @@ function TagsManager({ characters, onSaved }) {
 
   const list = characters
     .filter((c) => (search ? c.name.toLowerCase().includes(search.toLowerCase()) : true))
-    .filter((c) => (needsRelationOnly ? !hasRelation(c) : true))
+    .filter((c) => (needsConceptOnly ? !hasConcept(c) : true))
 
-  const relationCount = characters.filter((c) => c.tags?.some((t) => t.startsWith('relation:'))).length
+  const conceptCount = characters.filter((c) => c.tags?.some((t) => t.startsWith('concept:'))).length
 
   return (
     <div>
       {/* 상단: 커버리지 + 검색 + 필터 */}
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <span className="text-sm text-gray-400">
-          관계 태그 지정 <span className="text-white font-medium">{relationCount}</span> / {characters.length}
+          컨셉 태그 지정 <span className="text-white font-medium">{conceptCount}</span> / {characters.length}
         </span>
         <button
-          onClick={() => setNeedsRelationOnly((v) => !v)}
+          onClick={() => setNeedsConceptOnly((v) => !v)}
           className={`px-3 py-1.5 text-sm rounded-md border transition-colors ${
-            needsRelationOnly ? 'bg-amber-600 border-amber-500 text-white' : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
+            needsConceptOnly ? 'bg-amber-600 border-amber-500 text-white' : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'
           }`}
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
-          관계 미지정만
+          컨셉 미지정만
         </button>
         <div className="relative ml-auto">
           <input
@@ -149,8 +155,8 @@ function TagsManager({ characters, onSaved }) {
                   )}
                 </div>
                 <span className="font-medium text-sm">{c.name}</span>
-                {!hasRelation(c) && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">관계 없음</span>
+                {!hasConcept(c) && (
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">컨셉 없음</span>
                 )}
                 <button
                   onClick={() => save(c)}

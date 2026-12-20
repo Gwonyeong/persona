@@ -1,6 +1,7 @@
 // Reuse the line icons already used by Home and StoryGridCard.
 const paths = {
   search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></>,
+  filter: <><path d="M4 7h9" /><path d="M19 7h1" /><circle cx="16" cy="7" r="3" /><path d="M4 17h1" /><path d="M11 17h9" /><circle cx="8" cy="17" r="3" /></>,
   chevron: <polyline points="9 18 15 12 9 6" />,
   back: <polyline points="15 18 9 12 15 6" />,
   close: <><path d="m18 6-12 12" /><path d="m6 6 12 12" /></>,

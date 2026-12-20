@@ -683,7 +683,7 @@ export default function CharacterDetail() {
           {/* 태그 */}
           {character.tags?.length > 0 && (
             <div className="flex gap-1.5 flex-wrap">
-              {character.tags.filter((t) => !['nationality', 'age', 'imageType', 'personality'].includes(t.split(':')[0])).map((tag) => {
+              {character.tags.filter((t) => !['nationality', 'age', 'imageType', 'personality', 'relation'].includes(t.split(':')[0]) && t !== 'concept:other').map((tag) => {
                 const info = getTagInfo(tag, tagCategories)
                 return (
                   <span key={tag} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/15 text-xs text-indigo-300">

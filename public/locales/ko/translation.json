@@ -191,17 +191,13 @@
         "stories": "스토리",
         "outfits": "의상"
       },
-      "relationships": "관계별 탐색",
+      "relationships": "컨셉별 탐색",
       "filters": {
-        "all": "전체",
-        "neighbor": "이웃",
-        "work": "직장",
-        "stranger": "우연한 만남"
+        "all": "전체"
       },
       "shelves": {
         "neighbors": "가까워지고 싶은 이웃",
         "work": "퇴근 후, 다른 이야기",
-        "strangers": "우연히 마주친 인연",
         "other": "다른 매력적인 페소나들"
       },
       "heroTitle": "문 너머에서\n시작되는 이야기",
@@ -824,7 +820,12 @@
     "followOnly": "팔로우만",
     "title": "필터",
     "exposure": "노출",
-    "all": "전체"
+    "all": "전체",
+    "reset": "초기화",
+    "results": "필터 결과",
+    "noMatch": "조건에 맞는 캐릭터가 없어요",
+    "openActive": "필터, {{count}}개 적용됨",
+    "showCount": "{{count}}명 보기"
   },
   "notification": {
     "newMessage": "새로운 메시지가 도착했어요"
