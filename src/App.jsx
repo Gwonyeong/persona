@@ -42,7 +42,7 @@ import UserLayout from './pages/user/UserLayout'
 import Home from './pages/user/Home'
 import YearRecap from './pages/user/YearRecap'
 import CharacterDetail from './pages/user/CharacterDetail'
-import MisoLanding from './pages/user/MisoLanding'
+import AdLanding from './pages/user/AdLanding'
 import { getAdLandingPath } from './lib/adLanding'
 import Storyline from './pages/user/Storyline'
 import Scenario from './pages/user/Scenario'
@@ -311,7 +311,7 @@ function App() {
       <Route path="/login" element={<Login />} />
 
       {/* 광고 유입 전용 랜딩 (풀스크린, 탭바 없음) */}
-      <Route path="/hello/miso" element={<MisoLanding />} />
+      <Route path="/hello/:slug" element={<AdLanding />} />
 
       {/* 스토리 플레이어 (풀스크린, 탭바 없음) */}
       <Route path="/storylines" element={<Storylines />} />
