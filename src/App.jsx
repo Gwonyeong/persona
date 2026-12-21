@@ -128,11 +128,16 @@ function App() {
     window.gtag('set', { traffic_type: isApp ? 'app' : 'web' })
   }, [])
 
+  // user_id 는 /auth/me 가 끝난 뒤에야 생기므로 token 이 아니라 user 를 따라간다.
+  // 유저 속성(GA 관리자에 사용자 범위 맞춤 측정기준으로 등록됨)으로 결제자·구독·성인인증 여부를 나눠 본다.
+  const gaTier = useStore((s) => (s.user ? s.user.subscriptionTier || 'FREE' : null))
+  const gaPayer = useStore((s) => (s.user ? (s.user.isPayer ? 'yes' : 'no') : null))
+  const gaAdult = useStore((s) => (s.user ? (s.user.adultVerified ? 'yes' : 'no') : null))
   useEffect(() => {
     if (!window.gtag) return
-    const user = useStore.getState().user
-    window.gtag('set', { user_id: user?.id || undefined })
-  }, [token])
+    window.gtag('set', { user_id: userId ? String(userId) : null })
+    window.gtag('set', 'user_properties', { subscription_tier: gaTier, is_payer: gaPayer, adult_verified: gaAdult })
+  }, [userId, gaTier, gaPayer, gaAdult])
 
   // GA4 SPA 페이지뷰는 스트림의 향상된 측정(브라우저 기록 이벤트)이 처리한다.
   // 여기서 page_view를 직접 쏘면 같은 조회가 두 번 잡히므로 보내지 않는다.
