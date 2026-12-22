@@ -6,7 +6,7 @@ import { api } from '../lib/api'
 import { goToLogin } from '../lib/auth'
 import useStore from '../store/useStore'
 import { buildHomeGroups, filterByFacets, homeCharacterMedia, loadHomeFilter, saveHomeFilter, withOtherConcept, HOME_FACETS, NEIGHBOR_CONCEPT } from '../lib/homeDiscovery'
-import { recommendByTaste } from '../lib/tasteRecommend'
+import { recommendByTaste, recommendUnmet, tasteFromHistory } from '../lib/tasteRecommend'
 import { resizedImageUrl } from '../lib/imageUrl'
 import HomeIcon from './HomeIcon'
 import HomeStoryGrid from './HomeStoryGrid'
@@ -121,9 +121,21 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
   // 저장된 값 중 지금 고를 수 있는 것만 적용 (세이프티 모드 전환 등으로 사라진 태그 무시)
   const activeFacets = useMemo(() => filter.filter((tag) => facets.some((facet) => facet.options.some((option) => option.value === tag))), [filter, facets])
   const narrowed = activeFacets.length > 0
-  // 가입할 때 고른 취향에 맞는 캐릭터 — 취향을 고르지 않은 유저는 빈 목록이라 선반이 나오지 않는다
+  // 취향 선반 — 대화해 본 캐릭터가 있으면 '아직 못 만난' 취향 캐릭터(가입 때 고른 취향 → 없으면 대화 이력의 컨셉),
+  // 아직 아무도 안 만났으면 가입 때 고른 취향 그대로. 둘 다 없으면 빈 목록이라 선반이 나오지 않는다.
   const favoriteTags = useStore((s) => s.user?.onboardingState?.favoriteTags)
-  const tasteMatches = useMemo(() => recommendByTaste(characters, favoriteTags), [characters, favoriteTags])
+  const [metIds, setMetIds] = useState([])
+  useEffect(() => {
+    if (!userId) { setMetIds([]); return }
+    let alive = true
+    api.get('/characters/met').then(({ characterIds }) => { if (alive) setMetIds(characterIds || []) }).catch(() => {})
+    return () => { alive = false }
+  }, [userId])
+  const taste = useMemo(() => {
+    if (!metIds.length) return { unmet: false, characters: recommendByTaste(characters, favoriteTags) }
+    const picked = (favoriteTags || []).filter((tag) => tag.startsWith('concept:'))
+    return { unmet: true, characters: recommendUnmet(characters, picked.length ? picked : tasteFromHistory(characters, metIds), metIds) }
+  }, [characters, favoriteTags, metIds])
   const results = useMemo(() => filterByFacets(characters, activeFacets), [characters, activeFacets])
   const featured = groups.find((group) => group.id === NEIGHBOR_CONCEPT)?.items[0]
   const updateFilter = (tags) => {
@@ -253,7 +265,7 @@ export default function HomeDiscovery({ characters: allCharacters, search, loadi
             {!narrowed && !search && <>
               <HomeBannerSlider />
               <StoriesShelf followed={shelfFollowed} stories={shelfStories} onSeeMore={() => { selectFollowed(shelfFollowed); selectTab('stories') }} />
-              <CharacterShelf title={t('taste.shelf')} characters={tasteMatches} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
+              <CharacterShelf title={t(taste.unmet ? 'taste.shelfUnmet' : 'taste.shelf')} characters={taste.characters} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
               <CharacterShelf title={t('home.recentJoined')} characters={characters.filter((character) => character.publishedAt).slice(0, 4)} labels={labels} reducedData={reducedData} safetyMode={safetyMode} />
             </>}
             {!narrowed && !search && featured && (

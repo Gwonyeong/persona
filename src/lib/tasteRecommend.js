@@ -40,3 +40,51 @@ export function conceptCovers(characters, conceptOptions) {
     })
     .filter((option) => option.cover)
 }
+
+// ── 대화 이력 기반: 아직 못 만난 취향 캐릭터 ──
+// 2026-12-22 실측: 공개 90일+ 캐릭터 86명 중 52명이 7일간 새 대화 3건 미만. 신작은 '최근 합류' 선반이 따로 있으니
+// 여기서는 만난 캐릭터들의 컨셉으로 취향을 잡고, 아직 안 만난 캐릭터 중 덜 알려진 쪽을 앞에 세운다.
+// 하루 단위 시드로 섞어 매일 다른 얼굴이 올라오게 한다.
+
+// 만난 캐릭터에 많이 붙은 컨셉 순 (최대 limit 개). 한 명뿐인 컨셉도 취향으로 친다.
+export function tasteFromHistory(characters, metIds, limit = MAX_FAVORITE_CONCEPTS) {
+  const met = new Set(metIds)
+  const counts = new Map()
+  for (const character of characters) {
+    if (!met.has(character.id)) continue
+    for (const tag of character.tags || []) {
+      if (tag.startsWith('concept:') && tag !== 'concept:other') counts.set(tag, (counts.get(tag) || 0) + 1)
+    }
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([tag]) => tag)
+}
+
+function dailyHash(text, day) {
+  let h = 0x811c9dc5
+  const input = `${day}:${text}`
+  for (let i = 0; i < input.length; i++) h = Math.imul(h ^ input.charCodeAt(i), 0x01000193)
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296
+}
+
+// tags: 취향 컨셉(가입 때 고른 것 또는 tasteFromHistory). metIds: 이미 만난 캐릭터 — 결과에서 뺀다.
+// 순서 = 겹치는 취향 컨셉 수 + 덜 알려진 정도(인기 순위 밖·하위일수록) + 오늘의 섞기.
+// 공개 30일 이내 신작은 '최근 합류'에 이미 나오므로 뺀다.
+export function recommendUnmet(characters, tags, metIds, { limit = 12, now = Date.now() } = {}) {
+  const concepts = (tags || []).filter((tag) => tag.startsWith('concept:'))
+  if (!concepts.length) return []
+  const met = new Set(metIds)
+  const day = Math.floor((now + 9 * 3600 * 1000) / DAY) // KST 날짜
+  const maxRank = Math.max(1, ...characters.map((character) => character.popRank || 0))
+  return characters
+    .filter((character) => !met.has(character.id))
+    .filter((character) => !character.publishedAt || now - new Date(character.publishedAt).getTime() > 30 * DAY)
+    .map((character) => {
+      const overlap = concepts.filter((tag) => character.tags?.includes(tag)).length
+      const obscure = character.popRank ? character.popRank / maxRank : 1 // 0(인기) ~ 1(순위 밖)
+      return { character, overlap, score: overlap + obscure * 0.8 + dailyHash(String(character.id), day) * 0.8 }
+    })
+    .filter(({ overlap }) => overlap > 0)
+    .sort((a, b) => b.score - a.score || a.character.id - b.character.id)
+    .slice(0, limit)
+    .map(({ character }) => character)
+}
