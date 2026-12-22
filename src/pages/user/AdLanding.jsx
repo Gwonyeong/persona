@@ -8,14 +8,15 @@ import { AD_LANDINGS } from './adLandingScripts'
 
 // 광고 유입 전용 캐릭터 랜딩 (/hello/:slug). 원고·영상은 adLandingScripts.js.
 // 정해진 원고·음성만 쓰고 LLM·서버를 부르지 않는다.
-// 브라우저는 첫 탭 전에는 소리를 막는다 → 표지 버튼 탭에서 소리를 켜고, 같은 audio 요소를 끝까지 쓴다(iOS).
-// 장면 영상은 무음·반복 재생. 표지부터 흐림 없이 캐릭터 영상을 보여준다 (12-21: 검은 표지에서 66% 이탈).
+// 표지 없이 들어오자마자 장면이 시작된다 (12-22: "문 열기" 표지에서 63% 이탈).
+// 브라우저는 첫 탭 전에는 소리를 막는다 → 처음엔 글자로만 진행하고, "목소리 듣기"를 누르는 탭 안에서
+// 오디오를 깨운 뒤 같은 audio 요소를 끝까지 쓴다(iOS). 장면 영상은 무음·반복 재생.
 
 const CHAR_MS = 32
 const VOICE_HOLD_MS = 600
 const VOICE_START_TIMEOUT_MS = 4000 // 이 안에 소리가 안 나오면 글자만으로 진행
 const readMs = (text) => 900 + text.length * 45
-// 소리 파일이 없는 랜딩도 첫 탭에서 오디오를 깨워 둔다 (0.1초 무음 wav)
+// "목소리 듣기" 탭에서 오디오를 깨우는 0.1초 무음 wav
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
 
 // 받침이 있으면 '과', 없으면 '와' (송다연과 / 정미소와)
@@ -35,19 +36,21 @@ export default function AdLanding() {
 }
 
 function Landing({ slug, landing }) {
-  const { characterId, name, cover, intro, choices, clips } = landing
+  const { characterId, name, header, scenes, clips } = landing
   const navigate = useNavigate()
   const location = useLocation()
   const token = useStore((s) => s.token)
+  const lastScene = scenes.length - 1
   // 로그인 화면에서 되돌아오면 처음부터 다시 보지 않게 마지막 화면을 history 에 남긴다
-  const doneChoice = choices[location.state?.landingChoice] ? location.state.landingChoice : null
+  const doneChoice = scenes[lastScene].choices[location.state?.landingChoice] ? location.state.landingChoice : null
 
-  const [phase, setPhase] = useState(doneChoice === null ? 'cover' : 'end') // cover → play → choice → reply → end
+  const [phase, setPhase] = useState(doneChoice === null ? 'play' : 'end') // play → choice → reply → (다음 장면 play …) → end
+  const [scene, setScene] = useState(doneChoice === null ? 0 : lastScene)
   const [choice, setChoice] = useState(doneChoice)
-  const [idx, setIdx] = useState(doneChoice === null ? 0 : choices[doneChoice].steps.length - 1)
+  const [idx, setIdx] = useState(doneChoice === null ? 0 : scenes[lastScene].choices[doneChoice].steps.length - 1)
   const [shown, setShown] = useState(0)
   const [voiceState, setVoiceState] = useState('none') // none | playing | ended
-  const [muted, setMuted] = useState(false)
+  const [soundOn, setSoundOn] = useState(false)
   const audioRef = useRef(null)
   const videoRefs = useRef({})
 
@@ -56,15 +59,18 @@ function Landing({ slug, landing }) {
     [slug, characterId],
   )
 
-  const steps = choice === null ? intro : choices[choice].steps
+  const current = scenes[scene]
+  const steps = choice === null ? current.steps : current.choices[choice].steps
   const running = phase === 'play' || phase === 'reply'
-  const step = phase === 'cover' ? null : steps[idx]
-  const chars = useMemo(() => (step ? [...step.text] : []), [step])
+  const step = steps[idx]
+  const chars = useMemo(() => [...step.text], [step])
   const typing = running && shown < chars.length
   const visibleText = running ? chars.slice(0, shown).join('') : chars.join('')
-  const activeClip = step?.clip || cover.clip
+  const activeClip = step.clip
 
   const getAudio = () => audioRef.current || (audioRef.current = new Audio())
+  // 자동재생이 막힌 인앱 브라우저도 탭 안에서는 재생된다
+  const kickVideo = () => videoRefs.current[activeClip]?.play?.()?.catch(() => {})
 
   useEffect(() => {
     track('landing_view')
@@ -83,14 +89,22 @@ function Landing({ slug, landing }) {
   const advance = useCallback(() => {
     if (idx + 1 < steps.length) { setIdx(idx + 1); setShown(0); return }
     if (phase === 'play') { setPhase('choice'); return }
+    if (scene < lastScene) {
+      setScene(scene + 1)
+      setChoice(null)
+      setIdx(0)
+      setShown(0)
+      setPhase('play')
+      return
+    }
     setPhase('end')
     track('landing_complete', { choice_index: choice })
     navigate(location.pathname + location.search, { replace: true, state: { landingChoice: choice } })
-  }, [idx, steps.length, phase, choice, navigate, location.pathname, location.search, track])
+  }, [idx, steps.length, phase, scene, lastScene, choice, navigate, location.pathname, location.search, track])
 
-  // 대사 음성. 재생이 막히거나 실패하면 글자만으로 이어 간다.
+  // 대사 음성. 소리를 켜지 않았거나 재생이 막히면 글자만으로 이어 간다.
   useEffect(() => {
-    if (!running || !step?.voice || muted) { setVoiceState('none'); return }
+    if (!running || !step.voice || !soundOn) { setVoiceState('none'); return }
     const audio = getAudio()
     let alive = true
     const settle = (next) => { if (alive) setVoiceState(next) }
@@ -113,10 +127,10 @@ function Landing({ slug, landing }) {
       audio.removeEventListener('error', onError)
       audio.pause()
     }
-  }, [running, step, muted, slug])
+  }, [running, step, soundOn, slug])
 
   useEffect(() => {
-    if (!running || !step) return
+    if (!running) return
     if (!typing && voiceState === 'playing') return // 음성이 끝날 때까지 기다린다
     const timer = typing
       ? setTimeout(() => setShown((n) => n + 1), CHAR_MS)
@@ -124,31 +138,35 @@ function Landing({ slug, landing }) {
     return () => clearTimeout(timer)
   }, [running, step, shown, typing, voiceState, advance])
 
-  const begin = () => {
-    // 이 탭 안에서 재생해야 이후 대사도 자동으로 소리가 난다
+  const toggleSound = () => {
+    if (soundOn) { setSoundOn(false); return }
+    // 이 탭 안에서 한 번 재생해 둬야 이후 대사도 자동으로 소리가 난다
     const audio = getAudio()
-    audio.src = landing.sfx ? `/landing/${slug}/${landing.sfx}.mp3` : SILENT
+    audio.src = SILENT
     audio.play().catch(() => {})
-    // 자동재생이 막혔던 브라우저도 탭 안에서는 재생된다
-    videoRefs.current[activeClip]?.play?.()?.catch(() => {})
-    track('landing_open_door')
-    setPhase('play')
+    kickVideo()
+    track('landing_sound_on', { scene, step: idx })
+    setSoundOn(true)
   }
 
   const tapScene = () => {
+    kickVideo()
     if (!running) return
     if (typing) setShown(chars.length)
     else advance()
   }
 
+  // 지금 장면의 선택지로 바로 간다
   const skip = () => {
-    track('landing_skip', { step: idx })
-    setIdx(intro.length - 1)
+    track('landing_skip', { scene, step: idx })
+    setIdx(current.steps.length - 1)
+    setShown(0)
     setPhase('choice')
   }
 
   const pick = (i) => {
-    track('landing_choice', { choice_index: i })
+    kickVideo()
+    track('landing_choice', { round: scene + 1, choice_index: i })
     setChoice(i)
     setIdx(0)
     setShown(0)
@@ -157,6 +175,7 @@ function Landing({ slug, landing }) {
 
   const replay = () => {
     navigate(location.pathname + location.search, { replace: true, state: null })
+    setScene(0)
     setChoice(null)
     setIdx(0)
     setShown(0)
@@ -172,6 +191,15 @@ function Landing({ slug, landing }) {
     else navigate(`/characters/${characterId}`)
   }
 
+  const soundIcon = (on) => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+      {on
+        ? <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></>
+        : <><line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" /></>}
+    </svg>
+  )
+
   return (
     // 100dvh: 인앱 브라우저의 주소창·하단 바가 나타나도 버튼이 화면 안에 남는다 (미지원 브라우저는 h-full)
     <div className="land-root absolute inset-x-0 top-0 h-full overflow-hidden bg-black text-white select-none" style={KEEP} onClick={tapScene}>
@@ -181,9 +209,11 @@ function Landing({ slug, landing }) {
       </Helmet>
       <style>{`
         @keyframes land-in { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+        @keyframes land-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251,191,36,.55) } 60% { box-shadow: 0 0 0 12px rgba(251,191,36,0) } }
         @supports (height: 100dvh) { .land-root { height: 100dvh } }
         .land-in { animation: land-in .45s ease-out both }
-        @media (prefers-reduced-motion: reduce) { .land-in { animation: none } }
+        .land-pulse { animation: land-pulse 1.8s ease-out infinite }
+        @media (prefers-reduced-motion: reduce) { .land-in, .land-pulse { animation: none } }
       `}</style>
 
       <div className="absolute inset-0">
@@ -197,7 +227,7 @@ function Landing({ slug, landing }) {
             loop
             playsInline
             autoPlay={key === activeClip}
-            preload={key === cover.clip ? 'auto' : 'metadata'}
+            preload={key === activeClip ? 'auto' : 'metadata'}
             disablePictureInPicture
             aria-label={key === activeClip ? landing.alt : undefined}
             aria-hidden={key !== activeClip}
@@ -208,123 +238,120 @@ function Landing({ slug, landing }) {
       </div>
       <div
         className="absolute inset-0 pointer-events-none"
-        style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,.35) 0%, transparent 18%, transparent 46%, rgba(0,0,0,.72) 70%, rgba(0,0,0,.94) 100%)' }}
+        style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,.55) 0%, transparent 22%, transparent 46%, rgba(0,0,0,.72) 70%, rgba(0,0,0,.94) 100%)' }}
       />
 
-      {phase === 'cover' ? (
-        <div
-          className="absolute inset-0 flex flex-col justify-end px-6"
-          style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 40px)' }}
-        >
-          <p className="land-in text-sm text-gray-300" style={{ animationDelay: '.2s', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{cover.kicker}</p>
-          <h1 className="land-in mt-2 text-[28px] font-bold leading-snug" style={{ animationDelay: '.6s', textShadow: '0 1px 6px rgba(0,0,0,.9)' }}>{cover.heading}</h1>
-          <p className="land-in mt-3 text-base text-gray-200 leading-relaxed" style={{ animationDelay: '1.1s', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>
-            {cover.body.map((line, i) => <span key={i} className="block">{line}</span>)}
-          </p>
+      {/* 위: 시간·상황 한 줄 + 목소리 듣기 */}
+      <div
+        className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-5"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 14px)' }}
+      >
+        <div className="land-in min-w-0" style={{ textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>
+          <p className="text-xs text-gray-300">{header.kicker}</p>
+          <p className="mt-0.5 text-lg font-bold leading-snug">{header.heading}</p>
+        </div>
+        {!soundOn && phase !== 'end' && (
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); begin() }}
-            className="land-in mt-8 w-full rounded-2xl bg-indigo-600 py-4 text-base font-bold text-white"
-            style={{ ...NO_OUTLINE, animationDelay: '1.4s' }}
+            onClick={(e) => { e.stopPropagation(); toggleSound() }}
+            className="land-in land-pulse flex h-11 shrink-0 items-center gap-2 rounded-full bg-amber-400 px-4 text-sm font-bold text-black"
+            style={{ ...NO_OUTLINE, animationDelay: '.3s, .8s' }}
           >
-            {cover.button}
+            {soundIcon(true)}
+            {name} 목소리 듣기
           </button>
-          <p className="land-in mt-3 text-center text-xs text-gray-300" style={{ animationDelay: '1.4s' }}>목소리가 나와요. 소리를 켜 주세요.</p>
-        </div>
-      ) : (
-        <div
-          className="absolute inset-x-0 bottom-0 px-5"
-          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}
-        >
-          <div key={`${choice}-${idx}`} className="land-in" aria-live="polite">
-            {step.voice ? (
-              <>
-                <p className="mb-1.5 text-sm font-semibold text-amber-300" style={{ textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{name}</p>
-                <p className="text-xl font-semibold leading-relaxed" style={{ textShadow: '0 1px 6px rgba(0,0,0,.9)' }}>
-                  {visibleText}
-                </p>
-              </>
-            ) : (
-              <p
-                className="rounded-md px-4 py-3 text-[15px] leading-relaxed"
-                style={{ background: 'rgba(24,32,58,.55)', borderLeft: '3px solid rgba(165,180,252,.75)', color: '#dbe1f7' }}
-              >
+        )}
+      </div>
+
+      <div
+        className="absolute inset-x-0 bottom-0 px-5"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}
+      >
+        <div key={`${scene}-${choice}-${idx}`} className="land-in" aria-live="polite">
+          {step.voice ? (
+            <>
+              <p className="mb-1.5 text-sm font-semibold text-amber-300" style={{ textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{name}</p>
+              <p className="text-xl font-semibold leading-relaxed" style={{ textShadow: '0 1px 6px rgba(0,0,0,.9)' }}>
                 {visibleText}
               </p>
-            )}
-          </div>
-
-          {phase === 'choice' && (
-            <div className="land-in mt-5 flex flex-col gap-2.5">
-              {choices.map((c, i) => (
-                <button
-                  key={c.label}
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); pick(i) }}
-                  className="w-full rounded-2xl border border-white/35 bg-black/60 px-4 py-3.5 text-left text-base font-semibold text-white"
-                  style={NO_OUTLINE}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
+            </>
+          ) : (
+            <p
+              className="rounded-md px-4 py-3 text-[15px] leading-relaxed"
+              style={{ background: 'rgba(24,32,58,.55)', borderLeft: '3px solid rgba(165,180,252,.75)', color: '#dbe1f7' }}
+            >
+              {visibleText}
+            </p>
           )}
+        </div>
 
-          {phase === 'end' && (
-            <div className="land-in mt-5">
+        {phase === 'choice' && (
+          <div className="land-in mt-5 flex flex-col gap-2.5">
+            {current.choices.map((c, i) => (
               <button
+                key={c.label}
                 type="button"
-                onClick={(e) => { e.stopPropagation(); start() }}
-                className="w-full rounded-2xl bg-indigo-600 py-4 text-base font-bold text-white"
+                onClick={(e) => { e.stopPropagation(); pick(i) }}
+                className="w-full rounded-2xl border border-white/35 bg-black/60 px-4 py-3.5 text-left text-base font-semibold text-white"
                 style={NO_OUTLINE}
               >
-                {name}{withParticle(name)} 이어서 대화하기
+                {c.label}
               </button>
-              <div className="mt-3 flex items-center justify-between text-xs text-gray-300">
-                <span>AI 캐릭터와 나누는 대화, Pesona</span>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); replay() }}
-                  className="py-2 pl-3 text-xs text-gray-300 underline underline-offset-2"
-                  style={NO_OUTLINE}
-                >
-                  처음부터 다시 보기
-                </button>
-              </div>
-            </div>
-          )}
+            ))}
+          </div>
+        )}
 
-          {running && (
-            <div className="mt-5 flex items-center justify-between">
+        {phase === 'end' && (
+          <div className="land-in mt-5">
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); start() }}
+              className="w-full rounded-2xl bg-indigo-600 py-4 text-base font-bold text-white"
+              style={NO_OUTLINE}
+            >
+              {name}{withParticle(name)} 이어서 대화하기
+            </button>
+            <div className="mt-3 flex items-center justify-between text-xs text-gray-300">
+              <span>AI 캐릭터와 나누는 대화, Pesona</span>
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); setMuted((m) => !m) }}
-                aria-pressed={!muted}
+                onClick={(e) => { e.stopPropagation(); replay() }}
+                className="py-2 pl-3 text-xs text-gray-300 underline underline-offset-2"
+                style={NO_OUTLINE}
+              >
+                처음부터 다시 보기
+              </button>
+            </div>
+          </div>
+        )}
+
+        {running && (
+          <div className="mt-5 flex items-center justify-between">
+            {soundOn ? (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); toggleSound() }}
+                aria-pressed="true"
                 className="flex h-11 items-center gap-2 rounded-full border border-white/20 bg-black/50 px-4 text-[13px] font-medium text-white/90"
                 style={NO_OUTLINE}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
-                  {muted
-                    ? <><line x1="22" y1="9" x2="16" y2="15" /><line x1="16" y1="9" x2="22" y2="15" /></>
-                    : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" /></>}
-                </svg>
-                {muted ? '소리 켜기' : '소리 끄기'}
+                {soundIcon(true)}
+                소리 끄기
               </button>
-              {phase === 'play' && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); skip() }}
-                  className="h-11 rounded-full border border-white/20 bg-black/50 px-4 text-[13px] font-medium text-white/90"
-                  style={NO_OUTLINE}
-                >
-                  건너뛰기
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+            ) : <span />}
+            {phase === 'play' && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); skip() }}
+                className="h-11 rounded-full border border-white/20 bg-black/50 px-4 text-[13px] font-medium text-white/90"
+                style={NO_OUTLINE}
+              >
+                건너뛰기
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
