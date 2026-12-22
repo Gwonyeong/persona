@@ -21,7 +21,7 @@
   .home-header-actions { gap: 2px; }
   .home-header-actions .home-icon-button { width: 40px; min-height: 40px; }
 }
-.home-language-modal { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); background: rgb(0 0 0 / .6); }
+.home-language-modal { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 24px var(--overlay-bottom); background: rgb(0 0 0 / .6); }
 .home-language-panel { width: 100%; max-width: 320px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 20px; border: 1px solid #1f2937; border-radius: 16px; background: #111827; }
 .home-language-panel button:focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 2px; }
 .home-search-form { display: flex; width: 100%; align-items: center; gap: 8px; }
@@ -46,7 +46,7 @@
 .home-filter-float button { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 18px 0 15px; border-radius: 999px; border: 1px solid #4b4d5c; background: #1f2433; color: #f5f5f7; font-size: calc(15px * var(--ui-scale)); font-weight: 600; box-shadow: 0 6px 20px rgb(0 0 0 / .5); pointer-events: auto; }
 .home-filter-float button.is-active { background: #8055df; border-color: #9569f0; }
 .home-filter-float b { font-variant-numeric: tabular-nums; }
-.home-filter-overlay { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); background: rgb(0 0 0 / .6); }
+.home-filter-overlay { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 20px var(--overlay-bottom); background: rgb(0 0 0 / .6); }
 .home-filter-modal { display: flex; flex-direction: column; width: 100%; max-width: 400px; max-height: 100%; overflow: hidden; border-radius: 16px; border: 1px solid #303441; background: #111827; color: #f5f5f7; }
 .home-filter-modal button:focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 2px; }
 .home-filter-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 0 20px; }

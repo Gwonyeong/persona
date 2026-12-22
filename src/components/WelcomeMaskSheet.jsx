@@ -61,14 +61,14 @@ export default function WelcomeMaskSheet() {
   if (stage !== 'welcome') {
     return (
       <div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/70"
-        style={{ padding: 'max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom))' }}>
+        style={{ padding: 'max(24px, env(safe-area-inset-top)) 20px var(--overlay-bottom)' }}>
         <TastePicker onSave={saveTaste} onSkip={close} onClose={close} />
       </div>
     )
   }
 
   return (
-    <div className="absolute inset-0 z-[60] flex items-center justify-center px-6">
+    <div className="absolute inset-0 z-[60] flex items-center justify-center px-6" style={{ paddingBottom: 'var(--overlay-bottom)' }}>
       <div className="absolute inset-0 bg-black/70" onClick={openTaste} />
 
       <div className="relative bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm">

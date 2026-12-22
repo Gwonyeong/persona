@@ -7,6 +7,9 @@
    하단 배너가 떠 있는 화면(가챠 등)의 하단 여백·오버레이 bottom 계산에 쓴다. */
 :root {
   --ad-banner-inset: 0px;
+  /* 화면 전체를 덮는 오버레이(모달·시트)의 하단 여백 — 배너가 있으면 배너 위로, 없으면 safe-area.
+     창의 맨 아래 버튼(저장·보기 등)이 배너에 가려지지 않게 한다. */
+  --overlay-bottom: max(24px, calc(var(--ad-banner-inset, 0px) + 12px), env(safe-area-inset-bottom));
   /* 채팅 글자 크기 기준값 — lib/chatFontSize.js 가 유저 설정으로 덮어쓴다 */
   --chat-fs: 15.5px;
   --ui-scale: 1; /* 홈 글자·카드 배율 — 글자 크기 설정을 따른다 */
