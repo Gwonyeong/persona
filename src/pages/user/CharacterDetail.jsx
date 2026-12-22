@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
@@ -244,6 +244,15 @@ export default function CharacterDetail() {
     setChatModal({ open: true, step: 'mode' })
   }
   const closeChatModal = () => setChatModal({ open: false, step: 'mode' })
+
+  // ?chat=1 (쇼츠의 '대화하기' 등) — 상세를 연 즉시 채팅 시작 창을 띄운다. 새로고침·뒤로가기로 다시 뜨지 않게 파라미터는 지운다.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const wantsChat = searchParams.get('chat') === '1'
+  useEffect(() => {
+    if (!wantsChat || !character) return
+    setSearchParams((params) => { params.delete('chat'); return params }, { replace: true })
+    openChatModal()
+  }, [wantsChat, character]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 대화방을 새로 만드는 경로(신규 시작·초기화)는 표정 출력 방식 선택 단계를 거친다.
   const openSpriteStep = (action) => {

@@ -68,7 +68,7 @@ function ShortCard({ item, index, active, near, cost, unlocking, error, onUnlock
         {error && <p role="alert" className="mt-2 text-sm text-rose-300">{t('shorts.unlockError')}</p>}
 
         {item.unlocked ? (
-          <button type="button" onClick={() => { onChat(item); navigate(`/characters/${item.characterId}`) }} className={`mt-3 min-h-12 w-full rounded-xl bg-[#8055DF] text-base font-bold text-white ${FOCUS}`} style={NO_TAP}>{t('shorts.chat')}</button>
+          <button type="button" onClick={() => onChat(item)} className={`mt-3 min-h-12 w-full rounded-xl bg-[#8055DF] text-base font-bold text-white ${FOCUS}`} style={NO_TAP}>{t('shorts.chat')}</button>
         ) : (
           <button type="button" disabled={unlocking} onClick={() => onUnlock(item)} aria-label={t('shorts.unlockAria', { cost })}
             className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#8055DF] text-base font-bold text-white disabled:opacity-60 ${FOCUS}`} style={NO_TAP}>
@@ -203,6 +203,18 @@ function ShortsFeed({ onRestart, liked = false, startId = null }) {
     }
   }
 
+  // 대화하기 — 이미 대화방이 있으면 바로 그 방으로, 없으면 캐릭터 상세에서 채팅 시작 창을 열어 둔 채로.
+  // 쇼츠에서 처음 본 캐릭터가 상세 화면에서 멈추던 단계(2026-12-22 실측: 첫 만남 해금 61건 중 대화 시작 5건)를 줄인다.
+  const chatOpeningRef = useRef(false)
+  const openChat = async (item) => {
+    if (!token) return goToLogin(navigate)
+    if (chatOpeningRef.current) return
+    chatOpeningRef.current = true
+    const existing = await api.get(`/conversations/check/${item.characterId}`).catch(() => null)
+    track('chat_click', item, { existing: existing?.exists ? 1 : 0 })
+    navigate(existing?.exists ? `/chats/${existing.conversationId}` : `/characters/${item.characterId}?chat=1`)
+  }
+
   // 모아보기에서 좋아요를 꺼도 목록에서 바로 빼지 않는다 (보던 컷이 사라지면 화면이 튄다)
   const like = async (item) => {
     if (!token) return goToLogin(navigate)
@@ -226,7 +238,7 @@ function ShortsFeed({ onRestart, liked = false, startId = null }) {
         {items.map((item, index) => (
           <ShortCard key={item.id} item={item} index={index} active={index === active} near={Math.abs(index - active) <= 2}
             cost={cost} unlocking={unlockingId === item.id} error={errorId === item.id} onUnlock={unlock} onFollow={follow} onLike={like}
-            onChat={(cut) => track('chat_click', cut)} />
+            onChat={openChat} />
         ))}
         {status === 'loading' && <div className={panel} role="status"><p className="text-sm text-gray-400">{t('shorts.loading')}</p></div>}
         {status === 'error' && (
