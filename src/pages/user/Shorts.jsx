@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
@@ -14,10 +14,11 @@ import { SpriteVideo, SpriteSoundToggle } from '../../components/SpriteMedia'
 // 쇼츠 — 표정 컷을 한 장씩 위로 넘겨 본다. 이미지는 무료, 영상은 마스크로 해금(기존 해금 API 그대로).
 // 성인 컷 노출 여부·순서·흐림 처리는 전부 서버(GET /shorts)가 정한다.
 const PAGE = 10
+const LIKED_PAGE = 60 // 좋아요 모아보기는 보관함에서 고른 컷부터 시작해야 해서 한 번에 넉넉히
 const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 const FOCUS = 'focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#A78BFA]'
 
-function ShortCard({ item, index, active, near, cost, unlocking, error, onUnlock, onFollow, onLike }) {
+function ShortCard({ item, index, active, near, cost, unlocking, error, onUnlock, onFollow, onLike, onChat }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   return (
@@ -67,7 +68,7 @@ function ShortCard({ item, index, active, near, cost, unlocking, error, onUnlock
         {error && <p role="alert" className="mt-2 text-sm text-rose-300">{t('shorts.unlockError')}</p>}
 
         {item.unlocked ? (
-          <button type="button" onClick={() => { trackShorts('chat_click', item); navigate(`/characters/${item.characterId}`) }} className={`mt-3 min-h-12 w-full rounded-xl bg-[#8055DF] text-base font-bold text-white ${FOCUS}`} style={NO_TAP}>{t('shorts.chat')}</button>
+          <button type="button" onClick={() => { onChat(item); navigate(`/characters/${item.characterId}`) }} className={`mt-3 min-h-12 w-full rounded-xl bg-[#8055DF] text-base font-bold text-white ${FOCUS}`} style={NO_TAP}>{t('shorts.chat')}</button>
         ) : (
           <button type="button" disabled={unlocking} onClick={() => onUnlock(item)} aria-label={t('shorts.unlockAria', { cost })}
             className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#8055DF] text-base font-bold text-white disabled:opacity-60 ${FOCUS}`} style={NO_TAP}>
@@ -79,8 +80,11 @@ function ShortCard({ item, index, active, near, cost, unlocking, error, onUnlock
   )
 }
 
-function ShortsFeed({ onRestart }) {
+// liked = 보관함의 "좋아요한 쇼츠" 모아보기 (GET /shorts/liked). startId 컷부터 보여준다.
+function ShortsFeed({ onRestart, liked = false, startId = null }) {
   const { t } = useTranslation()
+  const source = liked ? 'liked' : 'feed'
+  const track = useCallback((name, item, params) => trackShorts(name, item, { source, ...params }), [source])
   const navigate = useNavigate()
   const { token, masks, setMasks } = useStore()
   const [seed] = useState(() => Date.now()) // 피드를 연 시각 — 같은 값이면 서버 순서가 고정된다
@@ -99,7 +103,7 @@ function ShortsFeed({ onRestart }) {
   useEffect(() => {
     let cancelled = false
     setStatus('loading')
-    api.get(`/shorts?seed=${seed}&offset=${request.offset}&limit=${PAGE}`)
+    api.get(liked ? `/shorts/liked?offset=${request.offset}&limit=${LIKED_PAGE}` : `/shorts?seed=${seed}&offset=${request.offset}&limit=${PAGE}`)
       .then(({ shorts, nextOffset, cost: price }) => {
         if (cancelled) return
         setItems((prev) => {
@@ -112,11 +116,24 @@ function ShortsFeed({ onRestart }) {
       })
       .catch(() => { if (!cancelled) setStatus('error') })
     return () => { cancelled = true }
-  }, [seed, request])
+  }, [seed, request, liked])
 
-  useShortsViewTracking(items[active], active)
+  // 보관함에서 고른 컷으로 첫 로딩 뒤 한 번 이동
+  const jumpedRef = useRef(!startId)
+  useEffect(() => {
+    if (jumpedRef.current || status !== 'ready') return
+    jumpedRef.current = true
+    const index = items.findIndex((i) => i.id === startId)
+    const el = scrollerRef.current
+    if (index > 0 && el) {
+      el.scrollTop = index * el.clientHeight
+      setActive(index)
+    }
+  }, [status, items, startId])
+
+  useShortsViewTracking(items[active], active, source)
   const reachedEnd = status === 'ready' && next === null && items.length > 0 && active >= items.length
-  useEffect(() => { if (reachedEnd) trackShorts('end') }, [reachedEnd])
+  useEffect(() => { if (reachedEnd) track('end') }, [reachedEnd, track])
 
   // 끝에서 3장 전에 다음 페이지를 읽는다
   useEffect(() => {
@@ -154,7 +171,7 @@ function ShortsFeed({ onRestart }) {
     if (!token) return goToLogin(navigate)
     if (busyRef.current) return
     const showShort = () => {
-      trackShorts('mask_short', item)
+      track('mask_short', item)
       setShortOf(item)
     }
     if (masks < cost) return showShort()
@@ -164,7 +181,7 @@ function ShortsFeed({ onRestart }) {
     try {
       const res = await api.post(`/characters/${item.characterId}/images/${item.id}/unlock-video`, { source: 'shorts' })
       if (res.masks !== undefined) setMasks(res.masks)
-      if (!res.alreadyUnlocked) trackShorts('unlock', item, { value: cost })
+      if (!res.alreadyUnlocked) track('unlock', item, { value: cost })
       patch((i) => i.id === item.id, { unlocked: true, videoUrl: res.videoFilePath })
     } catch (err) {
       if (err.status === 402) showShort()
@@ -179,23 +196,24 @@ function ShortsFeed({ onRestart }) {
     if (!token) return goToLogin(navigate)
     try {
       const { following } = await api.post(`/follows/${item.characterId}`)
-      if (following) trackShorts('follow', item)
+      if (following) track('follow', item)
       patch((i) => i.characterId === item.characterId, { following })
     } catch (err) {
       console.warn('follow failed', err)
     }
   }
 
+  // 모아보기에서 좋아요를 꺼도 목록에서 바로 빼지 않는다 (보던 컷이 사라지면 화면이 튄다)
   const like = async (item) => {
     if (!token) return goToLogin(navigate)
-    const liked = !item.liked
-    patch((i) => i.id === item.id, { liked })
+    const on = !item.liked
+    patch((i) => i.id === item.id, { liked: on })
     try {
-      await api.post(`/shorts/${item.id}/like`, { liked })
-      if (liked) trackShorts('like', item)
+      await api.post(`/shorts/${item.id}/like`, { liked: on })
+      if (on) track('like', item)
     } catch (err) {
       console.warn('like failed', err)
-      patch((i) => i.id === item.id, { liked: !liked })
+      patch((i) => i.id === item.id, { liked: !on })
     }
   }
 
@@ -207,7 +225,8 @@ function ShortsFeed({ onRestart }) {
         className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain" style={{ outline: 'none', scrollbarWidth: 'none' }}>
         {items.map((item, index) => (
           <ShortCard key={item.id} item={item} index={index} active={index === active} near={Math.abs(index - active) <= 2}
-            cost={cost} unlocking={unlockingId === item.id} error={errorId === item.id} onUnlock={unlock} onFollow={follow} onLike={like} />
+            cost={cost} unlocking={unlockingId === item.id} error={errorId === item.id} onUnlock={unlock} onFollow={follow} onLike={like}
+            onChat={(cut) => track('chat_click', cut)} />
         ))}
         {status === 'loading' && <div className={panel} role="status"><p className="text-sm text-gray-400">{t('shorts.loading')}</p></div>}
         {status === 'error' && (
@@ -218,10 +237,15 @@ function ShortsFeed({ onRestart }) {
         )}
         {status === 'ready' && next === null && (
           <div className={panel}>
-            <p className="text-base font-bold text-white">{t(items.length ? 'shorts.end' : 'shorts.empty')}</p>
-            {items.length > 0 && <>
-              <p className="text-sm text-gray-400">{t('shorts.endHint')}</p>
-              <button type="button" className={panelButton} style={NO_TAP} onClick={onRestart}>{t('shorts.restart')}</button>
+            {liked ? <>
+              <p className="text-base font-bold text-white">{t(items.length ? 'shorts.likedEnd' : 'shorts.likedEmpty')}</p>
+              <button type="button" className={panelButton} style={NO_TAP} onClick={() => navigate('/shorts', { replace: true })}>{t('shorts.moreShorts')}</button>
+            </> : <>
+              <p className="text-base font-bold text-white">{t(items.length ? 'shorts.end' : 'shorts.empty')}</p>
+              {items.length > 0 && <>
+                <p className="text-sm text-gray-400">{t('shorts.endHint')}</p>
+                <button type="button" className={panelButton} style={NO_TAP} onClick={onRestart}>{t('shorts.restart')}</button>
+              </>}
             </>}
           </div>
         )}
@@ -240,9 +264,11 @@ function ShortsFeed({ onRestart }) {
   )
 }
 
-export default function Shorts() {
+export default function Shorts({ liked = false }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const startId = parseInt(searchParams.get('start')) || null
   const { token, user } = useStore()
   const [round, setRound] = useState(0)
   // 계정·성인인증·Safety·언어가 바뀌면 이전 컷이 남지 않게 통째로 다시 연다.
@@ -250,15 +276,23 @@ export default function Shorts() {
   const feedKey = JSON.stringify([round, token, user?.id, !!user?.adultVerified, user?.safetyMode, i18n.language])
   return (
     <div className="relative h-full bg-black">
-      <Helmet><title>{t('shorts.title')}</title></Helmet>
+      <Helmet><title>{t(liked ? 'shorts.likedTitle' : 'shorts.title')}</title></Helmet>
+      {liked && (
+        <h1 className="pointer-events-none absolute left-4 top-3 z-20 flex h-11 items-center rounded-full bg-black/50 px-4 text-sm font-bold text-white">{t('shorts.likedHeading')}</h1>
+      )}
       {/* 하단 메뉴가 없는 화면 — 들어온 곳으로 돌아간다. 주소로 바로 열었으면 홈으로 */}
       <button type="button" aria-label={t('common.close')} onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/', { replace: true }))}
         className={`absolute right-4 top-3 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white ${FOCUS}`} style={NO_TAP}>
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
-      {token && !user
+      {liked && !token ? (
+        <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
+          <p className="text-sm text-gray-300">{t('myPage.loginRequired')}</p>
+          <button type="button" onClick={() => goToLogin(navigate)} className={`min-h-11 rounded-xl bg-[#8055DF] px-6 text-sm font-bold text-white ${FOCUS}`} style={NO_TAP}>{t('common.login')}</button>
+        </div>
+      ) : token && !user
         ? <div className="flex h-full items-center justify-center text-sm text-gray-400" role="status">{t('shorts.loading')}</div>
-        : <ShortsFeed key={feedKey} onRestart={() => setRound((value) => value + 1)} />}
+        : <ShortsFeed key={feedKey} liked={liked} startId={startId} onRestart={() => setRound((value) => value + 1)} />}
     </div>
   )
 }

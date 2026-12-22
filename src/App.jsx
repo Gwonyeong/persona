@@ -330,6 +330,7 @@ function App() {
         <Route path="/feed" element={<Navigate to="/?tab=concepts" replace />} />
         <Route path="/group-chats" element={<Navigate to="/?tab=concepts" replace />} />
         <Route path="/shorts" element={<Shorts />} />
+        <Route path="/shorts/liked" element={<Shorts liked />} />
         <Route path="/group-chats/cast/:conceptId" element={<GroupChatCast />} />
         <Route path="/chats" element={<ChatList />} />
         <Route path="/my" element={<MyPage />} />

@@ -91,7 +91,7 @@ export default function UserLayout() {
   // 가챠 페이지는 박스가 화면을 풀-블리드로 채우는 디자인 — 탭바·푸터·하단 spacer 모두 숨김.
   const isGachaPage = location.pathname.startsWith('/gacha')
   // 쇼츠는 한 장이 <main> 을 꽉 채운다. 성인 컷이 나오는 화면이라 AdMob 배너도 띄우지 않는다.
-  const isShortsPage = location.pathname === '/shorts'
+  const isShortsPage = location.pathname === '/shorts' || location.pathname === '/shorts/liked'
   const hideFooter = isFullscreenPage || isGachaPage || isShortsPage
   const hideNav = isFullscreenPage || isGachaPage || isShortsPage
   const gachaFreeRemaining = useStore((s) => s.gachaFreeRemaining)

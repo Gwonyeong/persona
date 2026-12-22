@@ -426,7 +426,11 @@
     "imagesMaskPass": "마스크 패스에서 얻은 이미지",
     "outfitPurchaseDesc": "이 의상의 모든 표정·영상이 함께 해금돼요.",
     "outfitPurchaseConfirm": "구매하기",
-    "needMoreMasks": "마스크가 부족해요"
+    "needMoreMasks": "마스크가 부족해요",
+    "likedShorts": "좋아요한 쇼츠",
+    "likedSeeAll": "전체 보기",
+    "likedLocked": "영상 잠김",
+    "likedPlayable": "영상 보기 가능"
   },
   "myPage": {
     "title": "마이페이지 - Pesona",
@@ -1829,6 +1833,11 @@
     "following": "팔로잉",
     "like": "좋아요",
     "prev": "이전 쇼츠",
-    "next": "다음 쇼츠"
+    "next": "다음 쇼츠",
+    "likedTitle": "좋아요한 쇼츠 - Pesona",
+    "likedHeading": "좋아요한 쇼츠",
+    "likedEnd": "좋아요한 쇼츠를 모두 봤어요",
+    "likedEmpty": "아직 좋아요한 쇼츠가 없어요",
+    "moreShorts": "쇼츠 더 보러 가기"
   }
 }

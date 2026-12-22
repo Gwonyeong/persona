@@ -542,6 +542,7 @@ export default function MyPage() {
 function CollectionGrid({ navigate, t }) {
   const [chars, setChars] = useState(null)
   const [followedIds, setFollowedIds] = useState(() => new Set())
+  const [liked, setLiked] = useState({ shorts: [], total: 0 })
 
   useEffect(() => {
     let alive = true
@@ -550,10 +551,13 @@ function CollectionGrid({ navigate, t }) {
     Promise.all([
       api.get('/collection'),
       api.get('/follows').catch(() => ({ characterIds: [] })),
+      // 좋아요한 쇼츠는 부가 칸 — 실패하면 칸만 숨긴다
+      api.get('/shorts/liked?limit=12').catch(() => ({ shorts: [], total: 0 })),
     ])
-      .then(([collectionRes, followsRes]) => {
+      .then(([collectionRes, followsRes, likedRes]) => {
         if (!alive) return
         setFollowedIds(new Set(followsRes.characterIds || []))
+        setLiked({ shorts: likedRes.shorts || [], total: likedRes.total || 0 })
         setChars(collectionRes.characters || [])
       })
       .catch(() => { if (alive) setChars([]) })
@@ -563,11 +567,15 @@ function CollectionGrid({ navigate, t }) {
   if (chars === null) {
     return <p className="text-center text-sm text-gray-500 py-16">{t('common.loading')}</p>
   }
+  const likedRow = liked.total > 0 ? <LikedShortsRow liked={liked} navigate={navigate} t={t} /> : null
   if (chars.length === 0) {
     return (
-      <div className="text-center py-16">
-        <p className="text-sm text-gray-400 mb-1">{t('collection.empty')}</p>
-        <p className="text-xs text-gray-600">{t('collection.emptyDesc')}</p>
+      <div className="flex flex-col gap-6">
+        {likedRow}
+        <div className="text-center py-16">
+          <p className="text-sm text-gray-400 mb-1">{t('collection.empty')}</p>
+          <p className="text-xs text-gray-600">{t('collection.emptyDesc')}</p>
+        </div>
       </div>
     )
   }
@@ -583,7 +591,14 @@ function CollectionGrid({ navigate, t }) {
   }
 
   // 팔로우도 대화 중도 없으면 구역을 나누지 않는다.
-  if (others.length === chars.length) return <CollectionCards items={others} navigate={navigate} />
+  if (others.length === chars.length) {
+    return (
+      <div className="flex flex-col gap-6">
+        {likedRow}
+        <CollectionCards items={others} navigate={navigate} />
+      </div>
+    )
+  }
 
   const sections = [
     { key: 'following', title: t('collection.sectionFollowing'), items: followed },
@@ -593,6 +608,7 @@ function CollectionGrid({ navigate, t }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {likedRow}
       {sections.map((section) => (
         <section key={section.key}>
           <h2 className="text-sm font-semibold text-gray-200 mb-3">{section.title}</h2>
@@ -600,6 +616,48 @@ function CollectionGrid({ navigate, t }) {
         </section>
       ))}
     </div>
+  )
+}
+
+// 좋아요한 쇼츠 — 가로로 넘기는 썸네일 줄. 누르면 그 컷부터 쇼츠 화면(/shorts/liked)에서 이어 본다.
+// 아직 해금하지 않은 컷도 남겨 두어, 마스크가 생겼을 때 돌아와 해금할 수 있게 한다.
+function LikedShortsRow({ liked, navigate, t }) {
+  const NO_TAP = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-gray-200">
+          {t('collection.likedShorts')} <span className="text-gray-500">{liked.total}</span>
+        </h2>
+        <button type="button" onClick={() => navigate('/shorts/liked')} className="min-h-11 px-1 text-xs text-gray-400" style={NO_TAP}>
+          {t('collection.likedSeeAll')}
+        </button>
+      </div>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" style={{ scrollbarWidth: 'none' }}>
+        {liked.shorts.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => navigate(`/shorts/liked?start=${item.id}`)}
+            aria-label={`${item.characterName} · ${t(item.unlocked ? 'collection.likedPlayable' : 'collection.likedLocked')}`}
+            className="relative aspect-[3/4] w-[28%] shrink-0 overflow-hidden rounded-lg bg-gray-800"
+            style={NO_TAP}
+          >
+            <img src={item.imageUrl} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+            <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
+              {item.unlocked ? (
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z" /></svg>
+              ) : (
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+              )}
+            </span>
+            <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] text-white">
+              {item.characterName}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 

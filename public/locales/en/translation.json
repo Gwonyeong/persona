@@ -427,7 +427,11 @@
     "imagesMaskPass": "Images from Mask Pass",
     "outfitPurchaseDesc": "All expressions and videos of this outfit unlock together.",
     "outfitPurchaseConfirm": "Buy",
-    "needMoreMasks": "Not enough masks"
+    "needMoreMasks": "Not enough masks",
+    "likedShorts": "Liked Shorts",
+    "likedSeeAll": "See all",
+    "likedLocked": "Video locked",
+    "likedPlayable": "Video unlocked"
   },
   "myPage": {
     "title": "My Page - Pesona",
@@ -1831,6 +1835,11 @@
     "following": "Following",
     "like": "Like",
     "prev": "Previous short",
-    "next": "Next short"
+    "next": "Next short",
+    "likedTitle": "Liked Shorts - Pesona",
+    "likedHeading": "Liked Shorts",
+    "likedEnd": "You've seen all your liked shorts",
+    "likedEmpty": "You haven't liked any shorts yet",
+    "moreShorts": "Browse more shorts"
   }
 }

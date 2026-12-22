@@ -426,7 +426,11 @@
     "imagesMaskPass": "マスクパスで獲得した画像",
     "outfitPurchaseDesc": "この衣装のすべての表情・動画が一緒に解放されます。",
     "outfitPurchaseConfirm": "購入する",
-    "needMoreMasks": "マスクが足りません"
+    "needMoreMasks": "マスクが足りません",
+    "likedShorts": "いいねしたショート",
+    "likedSeeAll": "すべて見る",
+    "likedLocked": "動画はロック中",
+    "likedPlayable": "動画を見られます"
   },
   "myPage": {
     "title": "マイページ - Pesona",
@@ -1829,6 +1833,11 @@
     "following": "フォロー中",
     "like": "いいね",
     "prev": "前のショート",
-    "next": "次のショート"
+    "next": "次のショート",
+    "likedTitle": "いいねしたショート - Pesona",
+    "likedHeading": "いいねしたショート",
+    "likedEnd": "いいねしたショートをすべて見ました",
+    "likedEmpty": "まだいいねしたショートはありません",
+    "moreShorts": "ショートをもっと見る"
   }
 }
