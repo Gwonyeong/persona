@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
+import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 
@@ -28,6 +29,7 @@ function StarRating({ value, onChange }) {
 export default function Survey() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const { token, masks, setMasks } = useStore()
   const [survey, setSurvey] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -54,6 +56,9 @@ export default function Survey() {
   const questions = survey.questions || []
   const currentQ = questions[step]
   const isLast = step === questions.length - 1
+
+  // 화면에는 번역 라벨(options), 저장·집계에는 ko 원본(optionValues)을 쓴다.
+  const choiceItems = (q) => (q.options || []).map((label, i) => ({ label, value: q.optionValues?.[i] ?? label }))
 
   const setAnswer = (qId, value) => setAnswers((prev) => ({ ...prev, [qId]: value }))
 
@@ -106,19 +111,19 @@ export default function Survey() {
   if (done) {
     return (
       <div className="flex flex-col items-center justify-center h-full bg-gray-950 px-6 text-center">
-        <Helmet><title>설문 완료</title></Helmet>
+        <Helmet><title>{t('survey.doneTitle')}</title></Helmet>
         <div className="text-5xl mb-6">🎉</div>
-        <h2 className="text-xl font-bold text-white mb-2">소중한 의견 감사해요!</h2>
-        <p className="text-gray-400 text-sm mb-2">더 좋은 서비스로 보답할게요.</p>
+        <h2 className="text-xl font-bold text-white mb-2">{t('survey.thanks')}</h2>
+        <p className="text-gray-400 text-sm mb-2">{t('survey.thanksSub')}</p>
         {maskReward > 0 && (
-          <p className="text-indigo-400 font-semibold mb-6">마스크 {maskReward}개가 지급되었어요.</p>
+          <p className="text-indigo-400 font-semibold mb-6">{t('survey.rewarded', { count: maskReward })}</p>
         )}
         <button
           onClick={() => navigate('/')}
           className="mt-4 px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-2xl transition-colors"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
-          홈으로
+          {t('survey.goHome')}
         </button>
       </div>
     )
@@ -158,7 +163,7 @@ export default function Survey() {
 
         {currentQ.type === 'SINGLE_CHOICE' && (
           <div className="flex flex-col gap-3">
-            {(currentQ.options || []).map((opt) => (
+            {choiceItems(currentQ).map(({ label, value: opt }) => (
               <button
                 key={opt}
                 type="button"
@@ -170,7 +175,7 @@ export default function Survey() {
                 }`}
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
               >
-                {opt}
+                {label}
               </button>
             ))}
             {currentQ.allowComment && (
@@ -179,7 +184,7 @@ export default function Survey() {
                 onChange={(e) => setChoiceComment(currentQ.id, e.target.value)}
                 maxLength={300}
                 rows={2}
-                placeholder="추가 의견이 있으면 남겨주세요 (선택)"
+                placeholder={t('survey.commentPlaceholder')}
                 className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 resize-none focus:border-indigo-500 focus:outline-none"
               />
             )}
@@ -188,7 +193,7 @@ export default function Survey() {
 
         {currentQ.type === 'MULTIPLE_CHOICE' && (
           <div className="flex flex-col gap-3">
-            {(currentQ.options || []).map((opt) => {
+            {choiceItems(currentQ).map(({ label, value: opt }) => {
               const selected = answers[currentQ.id]?.values?.includes(opt) || false
               return (
                 <button
@@ -209,7 +214,7 @@ export default function Survey() {
                       </svg>
                     )}
                   </span>
-                  {opt}
+                  {label}
                 </button>
               )
             })}
@@ -219,7 +224,7 @@ export default function Survey() {
                 onChange={(e) => setChoiceComment(currentQ.id, e.target.value)}
                 maxLength={300}
                 rows={2}
-                placeholder="추가 의견이 있으면 남겨주세요 (선택)"
+                placeholder={t('survey.commentPlaceholder')}
                 className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 resize-none focus:border-indigo-500 focus:outline-none"
               />
             )}
@@ -232,7 +237,7 @@ export default function Survey() {
             onChange={(e) => setAnswer(currentQ.id, e.target.value)}
             maxLength={500}
             rows={5}
-            placeholder="자유롭게 의견을 남겨주세요"
+            placeholder={t('survey.textPlaceholder')}
             className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 resize-none focus:border-indigo-500 focus:outline-none"
           />
         )}
@@ -245,7 +250,7 @@ export default function Survey() {
           className="w-full py-3.5 rounded-2xl font-semibold text-sm transition-colors bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
-          {submitting ? '제출 중...' : isLast ? '제출하기' : '다음'}
+          {submitting ? t('survey.submitting') : isLast ? t('survey.submit') : t('survey.next')}
         </button>
         {!currentQ.required && (
           <button
@@ -253,7 +258,7 @@ export default function Survey() {
             className="w-full mt-2 py-2 text-xs text-gray-500"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
-            건너뛰기
+            {t('survey.skip')}
           </button>
         )}
       </div>

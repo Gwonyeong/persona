@@ -1851,5 +1851,18 @@
     "browse": "ホームでもっと見る",
     "shelf": "あなたの好みのペソナ",
     "shelfUnmet": "まだ会っていない好みのペソナ"
+  },
+  "survey": {
+    "doneTitle": "アンケート完了",
+    "thanks": "ご意見ありがとうございます！",
+    "thanksSub": "より良いサービスでお応えします。",
+    "rewarded": "マスク{{count}}個を付与しました。",
+    "goHome": "ホームへ",
+    "commentPlaceholder": "ご意見があればご記入ください（任意）",
+    "textPlaceholder": "ご自由にご記入ください",
+    "submitting": "送信中...",
+    "submit": "送信する",
+    "next": "次へ",
+    "skip": "スキップ"
   }
 }

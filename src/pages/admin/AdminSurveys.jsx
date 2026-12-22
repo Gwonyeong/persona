@@ -149,6 +149,10 @@ function SurveyForm({ initial, onSave, onCancel }) {
   const [jsonMode, setJsonMode] = useState(false)
   const [jsonText, setJsonText] = useState('')
   const [jsonError, setJsonError] = useState('')
+  // 다국어: { en: { title, description, questions: { "<id>": { text, options } } }, ja: {...} }
+  // options 는 ko 선택지와 같은 개수·순서. 비워두면 ko 그대로 보인다.
+  const [trText, setTrText] = useState(initial?.translations ? JSON.stringify(initial.translations, null, 2) : '')
+  const [trError, setTrError] = useState('')
 
   const enterJsonMode = () => {
     setJsonText(JSON.stringify(questions, null, 2))
@@ -174,9 +178,22 @@ function SurveyForm({ initial, onSave, onCancel }) {
 
   const handleSave = async () => {
     if (!title.trim()) return
+    let translations = null
+    if (trText.trim()) {
+      try {
+        translations = JSON.parse(trText)
+        if (!translations || typeof translations !== 'object' || Array.isArray(translations)) throw new Error('객체여야 합니다')
+      } catch (e) {
+        setTrError(`번역 JSON 오류: ${e.message}`)
+        return
+      }
+    }
+    setTrError('')
     setSaving(true)
     try {
-      await onSave({ title, description, maskReward: Number(maskReward), questions })
+      await onSave({ title, description, maskReward: Number(maskReward), questions, translations })
+    } catch (e) {
+      setTrError(e?.message || '저장 실패')
     } finally {
       setSaving(false)
     }
@@ -251,6 +268,19 @@ function SurveyForm({ initial, onSave, onCancel }) {
             </button>
           </>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-sm text-gray-400 font-medium">번역 (en / ja, 선택)</p>
+        <textarea
+          value={trText}
+          onChange={(e) => { setTrText(e.target.value); setTrError('') }}
+          rows={6}
+          spellCheck={false}
+          placeholder={'{ "ja": { "title": "...", "description": "...", "questions": { "1": { "text": "...", "options": ["..."] } } } }'}
+          className="w-full bg-gray-900 text-green-300 text-xs font-mono rounded-xl px-4 py-3 border border-gray-700 focus:border-indigo-500 focus:outline-none resize-y"
+        />
+        {trError && <p className="text-xs text-red-400">{trError}</p>}
       </div>
 
       {!jsonMode && (

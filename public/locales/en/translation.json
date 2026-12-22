@@ -1853,5 +1853,18 @@
     "browse": "Browse more on Home",
     "shelf": "Picked for your taste",
     "shelfUnmet": "Your type, not met yet"
+  },
+  "survey": {
+    "doneTitle": "Survey complete",
+    "thanks": "Thank you for your feedback!",
+    "thanksSub": "We'll use it to make Pesona better.",
+    "rewarded": "{{count}} masks have been added.",
+    "goHome": "Go home",
+    "commentPlaceholder": "Anything else to add? (optional)",
+    "textPlaceholder": "Feel free to share your thoughts",
+    "submitting": "Submitting...",
+    "submit": "Submit",
+    "next": "Next",
+    "skip": "Skip"
   }
 }

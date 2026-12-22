@@ -1851,5 +1851,18 @@
     "browse": "홈에서 더 둘러보기",
     "shelf": "내 취향 페소나",
     "shelfUnmet": "아직 못 만난 내 취향 페소나"
+  },
+  "survey": {
+    "doneTitle": "설문 완료",
+    "thanks": "소중한 의견 감사해요!",
+    "thanksSub": "더 좋은 서비스로 보답할게요.",
+    "rewarded": "마스크 {{count}}개가 지급되었어요.",
+    "goHome": "홈으로",
+    "commentPlaceholder": "추가 의견이 있으면 남겨주세요 (선택)",
+    "textPlaceholder": "자유롭게 의견을 남겨주세요",
+    "submitting": "제출 중...",
+    "submit": "제출하기",
+    "next": "다음",
+    "skip": "건너뛰기"
   }
 }
