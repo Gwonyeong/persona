@@ -5,10 +5,19 @@ import useStore from '../store/useStore'
 import MaskIcon from './MaskIcon'
 
 const MAX_FACT_LEN = 100
+const MAX_BACKGROUND_LEN = 500
+// 캐릭터의 상황·직업·거주지. 처음부터 들어 있고 슬롯을 차지하지 않는다.
+const BACKGROUND_LABELS = {
+  'background.premise': 'memory.modal.backgroundPremise',
+  'background.occupation': 'memory.modal.backgroundOccupation',
+  'background.residence': 'memory.modal.backgroundResidence',
+}
+const isBackground = (item) => item?.kind === 'BACKGROUND'
+const slotsUsed = (items) => items.filter((item) => !isBackground(item)).length
 
 const factOf = (item) => (typeof item === 'string' ? item : item?.fact || '')
 const pinnedOf = (item) => !!(item && typeof item === 'object' && item.pinned)
-const clampLen = (v) => [...v].slice(0, MAX_FACT_LEN).join('')
+const clampLen = (v, max) => [...v].slice(0, max).join('')
 
 // 캐릭터의 장기기억(LTM) 슬롯을 보여주고 직접 편집하는 풀페이지 뷰.
 // 480px 컨테이너 안에서 absolute inset-0으로 전체를 덮음 (CLAUDE.md 정책).
@@ -77,7 +86,8 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
 
   const slot = state?.slot
   const ltm = state?.longTermMemory || []
-  const used = ltm.length
+  const used = slotsUsed(ltm)
+  const maxLen = isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
   const total = slot?.count ?? 10
   const capReached = slot?.capReached ?? false
   const isFull = used >= total
@@ -87,7 +97,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     const next = {
       ...state,
       longTermMemory: res.longTermMemory,
-      slot: { ...state?.slot, ...(res.slot || {}), used: res.longTermMemory.length },
+      slot: { ...state?.slot, ...(res.slot || {}), used: slotsUsed(res.longTermMemory) },
     }
     setState(next)
     onUpdate?.(next)
@@ -100,7 +110,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       fetchState()
       return setToast({ kind: 'error', text: t('memory.modal.staleError') })
     }
-    if (code === 'FACT_TOO_LONG') return setToast({ kind: 'error', text: t('memory.modal.tooLong', { max: MAX_FACT_LEN }) })
+    if (code === 'FACT_TOO_LONG') return setToast({ kind: 'error', text: t('memory.modal.tooLong', { max: maxLen }) })
     if (code === 'MINOR_CONTENT_BLOCKED') {
       return setToast({ kind: 'error', text: t(err?.data?.warned ? 'memory.modal.minorBlockedWarned' : 'memory.modal.minorBlocked') })
     }
@@ -225,7 +235,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       <textarea
         autoFocus
         value={editText}
-        onChange={(e) => setEditText(clampLen(e.target.value))}
+        onChange={(e) => setEditText(clampLen(e.target.value, maxLen))}
         placeholder={t('memory.modal.newPlaceholder')}
         rows={2}
         className="w-full bg-transparent text-sm text-gray-100 placeholder-gray-500 resize-none leading-snug"
@@ -242,8 +252,8 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
           <LockIcon filled={editPinned} />
           {t('memory.modal.pin')}
         </button>
-        <span className={`text-[10px] ${[...editText].length >= MAX_FACT_LEN ? 'text-amber-300' : 'text-gray-500'}`}>
-          {[...editText].length}/{MAX_FACT_LEN}
+        <span className={`text-[10px] ${[...editText].length >= maxLen ? 'text-amber-300' : 'text-gray-500'}`}>
+          {[...editText].length}/{maxLen}
         </span>
       </div>
       <div className="flex items-center gap-1.5 mt-2">
@@ -349,7 +359,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
               </button>
             )}
 
-            {used === 0 && editingIdx !== 'new' && (
+            {ltm.length === 0 && editingIdx !== 'new' && (
               <p className="text-center text-gray-500 text-xs my-3">{t('memory.modal.empty')}</p>
             )}
 
@@ -373,6 +383,9 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
                       className="min-w-0 flex-1 px-3 py-2 text-left"
                       style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                     >
+                      {isBackground(item) && BACKGROUND_LABELS[item.key] && (
+                        <span className="block mb-0.5 text-[10px] font-semibold text-indigo-300">{t(BACKGROUND_LABELS[item.key])}</span>
+                      )}
                       <span className="text-xs text-gray-100 leading-snug break-words whitespace-pre-wrap">{fact}</span>
                     </button>
                     <button
