@@ -257,37 +257,33 @@ export default function CharacterCollection() {
                       </button>
                     </div>
                   )}
-                  <div className="grid grid-cols-3 gap-2">
-                    {data.images.map((img, i) => (
-                      <button
-                        key={img.id}
-                        onClick={() => setViewer({ images: data.images.map((m) => ({ filePath: m.imageUrl, type: 'IMAGE' })), index: i })}
-                        className="relative rounded-lg overflow-hidden bg-gray-800 border border-gray-700"
-                        style={{ aspectRatio: '9 / 16', outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                      >
-                        <img src={img.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* 마스크 패스에서 얻은 이미지 — 별도 소제목 섹션 */}
-                  {data.maskPassImages?.length > 0 && (
-                    <div className="mt-6">
-                      <h2 className="text-xs font-semibold text-gray-500 mb-2">{t('collection.imagesMaskPass')}</h2>
-                      <div className="grid grid-cols-3 gap-2">
-                        {data.maskPassImages.map((img, i) => (
-                          <button
-                            key={img.id}
-                            onClick={() => setViewer({ images: data.maskPassImages.map((m) => ({ filePath: m.imageUrl, type: 'IMAGE' })), index: i })}
-                            className="relative rounded-lg overflow-hidden bg-gray-800 border border-gray-700"
-                            style={{ aspectRatio: '9 / 16', outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                          >
-                            <img src={img.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
-                          </button>
-                        ))}
+                  {/* 생성한 이미지 → 일반 이미지 → 마스크 패스 이미지. 일반 이미지만 있으면 소제목 없이 보여준다. */}
+                  {(() => {
+                    const generated = data.images.filter((m) => m.source === 'GENERATED')
+                    const others = data.images.filter((m) => m.source !== 'GENERATED')
+                    const maskPass = data.maskPassImages || []
+                    return [
+                      { key: 'generated', title: t('collection.imagesGenerated'), list: generated },
+                      { key: 'others', title: generated.length > 0 ? t('collection.imagesCollected') : null, list: others },
+                      { key: 'maskPass', title: t('collection.imagesMaskPass'), list: maskPass },
+                    ].filter((sec) => sec.list.length > 0).map((sec) => (
+                      <div key={sec.key} className="mb-6">
+                        {sec.title && <h2 className="text-xs font-semibold text-gray-500 mb-2">{sec.title}</h2>}
+                        <div className="grid grid-cols-3 gap-2">
+                          {sec.list.map((img, i) => (
+                            <button
+                              key={img.id}
+                              onClick={() => setViewer({ images: sec.list.map((m) => ({ filePath: m.imageUrl, type: 'IMAGE' })), index: i })}
+                              className="relative rounded-lg overflow-hidden bg-gray-800 border border-gray-700"
+                              style={{ aspectRatio: '9 / 16', outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                            >
+                              <img src={img.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    ))
+                  })()}
                 </>
               )
             )}

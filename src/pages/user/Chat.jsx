@@ -25,6 +25,37 @@ import PrologueOverlay, { extractPrologue } from '../../components/PrologueOverl
 
 // 채팅 사진 요청. 서버는 대화의 세이프티 설정과 무관하게 착의 일상 사진만 만든다.
 const IMAGE_GEN_ENABLED = true
+const SAVED_IMAGE_SHOW_MS = 3000
+const IMAGE_JOB_MAX_MS = 5 * 60 * 1000 // 이 시간이 지나도 결과가 없으면 안내를 내린다
+
+// 이미지 생성 주의 문구 동의 — 기기에 유저별로 저장해 한번 동의하면 계속 체크된 상태로 연다
+const imageGenAgreeKey = (userId) => `imageGenAgreed:${userId}`
+
+function readImageGenAgreed(userId) {
+  try {
+    return localStorage.getItem(imageGenAgreeKey(userId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+function readImageJob(conversationId) {
+  try {
+    const job = JSON.parse(localStorage.getItem(`imageGen:${conversationId}`))
+    return job?.id && Date.now() - job.startedAt < IMAGE_JOB_MAX_MS ? job : null
+  } catch {
+    return null
+  }
+}
+
+function writeImageJob(conversationId, job) {
+  try {
+    if (job) localStorage.setItem(`imageGen:${conversationId}`, JSON.stringify(job))
+    else localStorage.removeItem(`imageGen:${conversationId}`)
+  } catch {
+    // 저장소를 못 쓰면 이 화면에 있는 동안만 안내한다
+  }
+}
 
 function getImageUrl(filePath) {
   if (!filePath) return null
@@ -581,7 +612,9 @@ export default function Chat() {
   // 하단 스크롤을 한 번 건너뛴다 — 없으면 과거 대화를 불러오자마자 맨 아래로 튕긴다.
   const skipAutoScrollRef = useRef(false)
   // 채팅창에 렌더되는 메시지 role — 초기 로드/이전 청크 로드에서 동일하게 필터링.
-  const isRenderable = (m) => ['CHARACTER', 'USER', 'GENERATED_IMAGE', 'NARRATION', 'GIFT'].includes(m.role)
+  // 이미지 생성으로 만든 것(generatedImageId)은 갤러리에서만 본다. 선물·프롤로그 이미지는 채팅에 그대로 나온다.
+  const isRenderable = (m) =>
+    ['CHARACTER', 'USER', 'GENERATED_IMAGE', 'NARRATION', 'GIFT'].includes(m.role) && !m.generatedImageId
   const [input, setInput] = useState('')
   const textareaRef = useRef(null)
   const [sending, setSending] = useState(false)
@@ -606,10 +639,15 @@ export default function Chat() {
   const [backgroundImage, setBackgroundImage] = useState(null)
   // 캐릭터 표정 sprite 뒤 backdrop — AI가 scene에 따라 자동 선택. 채팅방 배경과 독립.
   const [spriteBackgroundImage, setSpriteBackgroundImage] = useState(null)
-  const [generatingImage, setGeneratingImage] = useState(false)
+  // 사진 생성은 채팅과 별개로 돈다 — 상단 안내만 띄우고 결과는 갤러리에 저장된다. 방을 나갔다 와도 이어서 확인한다.
+  const [requestingImage, setRequestingImage] = useState(false)
+  const [imageJob, setImageJob] = useState(null) // { id, conversationId, startedAt }
+  const [savedImage, setSavedImage] = useState(null) // 방금 완성된 이미지 { url, loaded } — 상단에 잠깐 보여준다
+  const generatingImage = requestingImage || !!imageJob
   const [showGalleryTooltip, setShowGalleryTooltip] = useState(false)
   const [galleryTooltipText, setGalleryTooltipText] = useState('')
   const [showImageGenModal, setShowImageGenModal] = useState(false)
+  const [imageGenAgreed, setImageGenAgreed] = useState(false)
   const [showSelfieModal, setShowSelfieModal] = useState(false)
   const [previewFeedImages, setPreviewFeedImages] = useState([])
   const [characterStatus, setCharacterStatus] = useState(null)
@@ -984,7 +1022,7 @@ export default function Chat() {
       const lastCharMsg = [...conv.messages].reverse().find((m) => m.role === 'CHARACTER')
       if (lastCharMsg?.emotion) setCurrentEmotion(lastCharMsg.emotion)
       // 추천답변: 대화의 마지막 발화가 캐릭터일 때(=유저 차례)만 그 메시지의 suggestedReplies 노출
-      const visibleTail = [...conv.messages].filter((m) => ['CHARACTER', 'USER', 'NARRATION', 'GENERATED_IMAGE', 'GIFT'].includes(m.role)).pop()
+      const visibleTail = conv.messages.filter(isRenderable).pop()
       setSuggestedReplies(visibleTail?.role === 'CHARACTER' ? (visibleTail.suggestedReplies || null) : null)
       // 초기 로드 시 즉시 맨 아래로
       requestAnimationFrame(() => {
@@ -1183,7 +1221,7 @@ export default function Chat() {
   // overrideText가 문자열이면 그 텍스트를 즉시 전송(추천답변 클릭 등). 아니면 입력창(input) 값 전송.
   // (onClick={send}로 이벤트가 넘어오는 경우도 문자열이 아니므로 input 경로로 처리됨)
   const send = async (overrideText) => {
-    if (sending || generatingImage) return
+    if (sending) return
     const text = (typeof overrideText === 'string' ? overrideText : input).trim()
     if (!text) return
     stopReplay()
@@ -1466,59 +1504,79 @@ export default function Chat() {
     }
   }
 
+  useEffect(() => {
+    setImageJob(readImageJob(id))
+    setSavedImage(null)
+  }, [id])
+
+  useEffect(() => {
+    if (!imageJob) return
+    const { id: imageId, conversationId, startedAt } = imageJob
+    let stopped = false
+    const finish = () => {
+      stopped = true
+      clearInterval(poll)
+      writeImageJob(conversationId, null)
+      setImageJob(null)
+    }
+    const check = async () => {
+      let status = null
+      let filePath = null
+      try {
+        const { generatedImage: img } = await api.get(`/conversations/${conversationId}/generated-images/${imageId}/status`)
+        status = img.status
+        filePath = img.filePath
+      } catch {
+        // 일시적인 조회 실패는 다음 주기에 다시 확인
+      }
+      if (stopped) return
+      if (status === 'COMPLETED') {
+        finish()
+        setSavedImage({ url: filePath, loaded: false })
+      } else if (status === 'FAILED') {
+        finish()
+        showError(t('chat.errorImageGen'))
+      } else if (Date.now() - startedAt > IMAGE_JOB_MAX_MS) {
+        finish()
+      }
+    }
+    const poll = setInterval(check, 3000)
+    check()
+    return () => {
+      stopped = true
+      clearInterval(poll)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imageJob])
+
+  useEffect(() => {
+    if (!savedImage) return
+    // 이미지가 실제로 보인 순간부터 3초. 못 불러오면 10초 뒤 내린다.
+    const timer = setTimeout(() => setSavedImage(null), savedImage.loaded ? SAVED_IMAGE_SHOW_MS : 10000)
+    return () => clearTimeout(timer)
+  }, [savedImage])
+
+  const toggleImageGenAgreed = () => {
+    const next = !imageGenAgreed
+    setImageGenAgreed(next)
+    try {
+      if (next) localStorage.setItem(imageGenAgreeKey(user?.id), '1')
+      else localStorage.removeItem(imageGenAgreeKey(user?.id))
+    } catch {
+      // 저장소를 못 쓰면 다음에 다시 체크한다
+    }
+  }
+
   const handleGenerateImage = async ({ selfie } = {}) => {
     if (generatingImage || sending || !token) return
     setShowImageGenModal(false)
-    setGeneratingImage(true)
+    setSavedImage(null)
+    setRequestingImage(true)
     try {
       const { generatedImage } = await api.post(`/conversations/${id}/generate-image`, { selfie: !!selfie })
-      const imageId = generatedImage.id
-
-      // PENDING 메시지를 먼저 표시
-      setMessages((prev) => [...prev, {
-        role: 'GENERATED_IMAGE',
-        content: null,
-        createdAt: new Date().toISOString(),
-        generatedImageId: imageId,
-        status: 'PENDING',
-      }])
-
-      // 폴링으로 완료 대기
-      const poll = setInterval(async () => {
-        try {
-          const { generatedImage: img } = await api.get(`/conversations/${id}/generated-images/${imageId}/status`)
-          if (img.status === 'COMPLETED') {
-            clearInterval(poll)
-            setMessages((prev) => prev.map((m) =>
-              m.generatedImageId === imageId
-                ? { ...m, content: img.filePath, status: 'COMPLETED' }
-                : m
-            ))
-            setGeneratingImage(false)
-            setGalleryTooltipText(t('chat.galleryTooltip'))
-            setShowGalleryTooltip(true)
-          } else if (img.status === 'RETRYING') {
-            setMessages((prev) => prev.map((m) =>
-              m.generatedImageId === imageId
-                ? { ...m, status: 'RETRYING' }
-                : m
-            ))
-          } else if (img.status === 'FAILED') {
-            clearInterval(poll)
-            setMessages((prev) => prev.filter((m) => m.generatedImageId !== imageId))
-            showError(t('chat.errorImageGen'))
-            setGeneratingImage(false)
-          }
-        } catch {
-          // 폴링 실패는 무시하고 재시도
-        }
-      }, 3000)
-
-      // 2분 타임아웃
-      setTimeout(() => {
-        clearInterval(poll)
-        setGeneratingImage(false)
-      }, 120000)
+      const job = { id: generatedImage.id, conversationId: id, startedAt: Date.now() }
+      writeImageJob(id, job)
+      setImageJob(job)
     } catch (error) {
       console.error('Image generation error:', error)
       if (error.message?.includes('Insufficient masks')) {
@@ -1526,7 +1584,8 @@ export default function Chat() {
       } else {
         showError(t('chat.errorImageGen'))
       }
-      setGeneratingImage(false)
+    } finally {
+      setRequestingImage(false)
     }
   }
 
@@ -1903,6 +1962,36 @@ export default function Chat() {
     </div>
   )
 
+  // 이미지 생성 버튼 — 모든 모드에서 음성 버튼 바로 오른쪽
+  const imageGenButton = IMAGE_GEN_ENABLED && (
+    <button
+      onClick={() => {
+        setImageGenAgreed(readImageGenAgreed(user?.id))
+        setShowImageGenModal(true)
+        api.get(`/characters/${conversation.characterId}`).then(({ character: c }) => {
+          const allImages = (c.feedPosts || []).flatMap((p) => (p.images || []).map((img) => img.filePath)).filter(Boolean)
+          const shuffled = allImages.sort(() => Math.random() - 0.5)
+          setPreviewFeedImages(shuffled.slice(0, 3))
+        }).catch(() => {})
+      }}
+      disabled={generatingImage || sending || !token}
+      className="w-7 h-7 rounded-full bg-gray-800/80 hover:bg-gray-700/80 disabled:opacity-40 flex items-center justify-center shadow transition-colors"
+      style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+      aria-label={t('chat.imageGenTitle', { name: character.name })}
+      data-onboarding-target="image-gen-btn"
+    >
+      {generatingImage ? (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" className="animate-spin">
+          <circle cx="12" cy="12" r="10" strokeDasharray="32" strokeDashoffset="12" />
+        </svg>
+      ) : (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.364-6.364l-2.121 2.121M8.757 15.243l-2.121 2.121m12.728 0l-2.121-2.121M8.757 8.757L6.636 6.636" />
+        </svg>
+      )}
+    </button>
+  )
+
   // FULL 모드 세로 배치 — 상단 overlay(상태 패널·액션 버튼) → 해금 바 → 채팅창 순으로 절대 겹치지 않게.
   // 기본은 채팅창 40% 지점 시작 + 해금 바는 그 바로 위. 상단 overlay 가 길게 내려오는 기기/상태에선
   // 해금 바가 overlay 아래로, 채팅창은 다시 그 아래로 밀린다. (채팅창 pt-10 = 40px 그라데이션 여백)
@@ -1913,7 +2002,7 @@ export default function Chat() {
     ? `max(40%, ${topOverlayBottom + FULL_GAP + UNLOCK_BAR_H + FULL_GAP - 40}px)`
     : `max(40%, ${Math.max(0, topOverlayBottom + FULL_GAP - 40)}px)`
 
-  // 추가 기능 토글 + 펼침 메뉴 — FULL 모드는 입력바 안, 그 외 모드는 입력창 위 별도 행
+  // 추가 기능 토글 + 펼침 메뉴 — FULL 외 모드에서 입력창 위 별도 행 (FULL 모드는 같은 버튼들이 상단에 있다)
   const actionMenu = (
     <div className="ml-auto relative h-8 flex items-center justify-end pointer-events-auto">
       <button
@@ -1934,34 +2023,9 @@ export default function Chat() {
       <div className={`absolute right-0 top-0 bg-gray-900/75 border border-gray-800/50 rounded-full pl-1.5 pr-0.5 py-0.5 flex items-center gap-1.5 origin-right transition-all duration-300 ease-out ${
         showInputButtons ? 'opacity-100 scale-x-100 pointer-events-auto' : 'opacity-0 scale-x-0 pointer-events-none'
       }`}>
-      {spriteMode !== 'FULL' && voiceButton}
-      {IMAGE_GEN_ENABLED && (
-      <button
-        onClick={() => {
-          setShowImageGenModal(true)
-          api.get(`/characters/${conversation.characterId}`).then(({ character: c }) => {
-            const allImages = (c.feedPosts || []).flatMap((p) => (p.images || []).map((img) => img.filePath)).filter(Boolean)
-            const shuffled = allImages.sort(() => Math.random() - 0.5)
-            setPreviewFeedImages(shuffled.slice(0, 3))
-          }).catch(() => {})
-        }}
-        disabled={generatingImage || sending || !token}
-        className="w-7 h-7 rounded-full bg-gray-800/80 hover:bg-gray-700/80 disabled:opacity-40 flex items-center justify-center shadow transition-colors"
-        style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-        data-onboarding-target="image-gen-btn"
-      >
-        {generatingImage ? (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" className="animate-spin">
-            <circle cx="12" cy="12" r="10" strokeDasharray="32" strokeDashoffset="12" />
-          </svg>
-        ) : (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.364-6.364l-2.121 2.121M8.757 15.243l-2.121 2.121m12.728 0l-2.121-2.121M8.757 8.757L6.636 6.636" />
-          </svg>
-        )}
-      </button>
-      )}
-      {spriteMode !== 'FULL' && modelButton}
+      {voiceButton}
+      {imageGenButton}
+      {modelButton}
       <button
         onClick={() => setShowInputButtons(false)}
         className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-700/50 transition-colors"
@@ -2150,6 +2214,31 @@ export default function Chat() {
         )}
         {/* 상단 overlay — 상태 panel(접기 가능) + 액션 버튼 행 (항상 표시) */}
         <div ref={topOverlayRef} className="absolute left-0 right-0 z-20 pointer-events-none" style={{ top: 'calc(env(safe-area-inset-top) + 44px)' }}>
+          {/* 사진 생성 안내 — 패널을 접어도 상단에 남는다 */}
+          {generatingImage ? (
+            <div role="status" className="mx-3 mt-2 px-4 py-2 rounded-2xl bg-gray-900/75 border border-gray-800/50 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg animate-slide-down">
+              <span className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin flex-shrink-0" />
+              {t('chat.imageGenerating')}
+            </div>
+          ) : savedImage && (
+            // 아래 패널·버튼을 밀어내지 않게 위에 겹쳐 띄운다
+            <button
+              onClick={() => { setSavedImage(null); navigate(`/collection/${conversation.characterId}`) }}
+              className="absolute top-2 left-3 right-3 z-30 p-3 rounded-2xl bg-gray-900/95 border border-gray-800/50 text-white flex items-center gap-4 text-left shadow-xl animate-slide-down pointer-events-auto"
+              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            >
+              <img
+                src={savedImage.url}
+                alt=""
+                onLoad={() => setSavedImage((prev) => prev && !prev.loaded ? { ...prev, loaded: true } : prev)}
+                className="w-32 aspect-[9/16] rounded-xl object-cover bg-black/30 flex-shrink-0"
+              />
+              <span className="min-w-0" style={{ wordBreak: 'keep-all' }}>
+                <span className="block text-sm font-bold">{t('chat.imageDone')}</span>
+                <span className="block mt-1 text-xs text-white/80">{t('chat.imageDoneGallery')}</span>
+              </span>
+            </button>
+          )}
           {showStatusPanel && (
             <div className="bg-gray-900/75 border border-gray-800/50 rounded-2xl mx-3 mt-2 px-4 pt-3 pb-3 animate-slide-down pointer-events-auto" onClick={(e) => e.stopPropagation()}>
               {(() => {
@@ -2336,7 +2425,7 @@ export default function Chat() {
               </button>
               {spriteMode === 'FULL' && (
                 <div className="relative">
-                  {voiceButton && <div className="absolute right-full top-0 mr-1.5">{voiceButton}</div>}
+                  <div className="absolute right-full top-0 mr-1.5 flex items-center gap-1.5">{voiceButton}{imageGenButton}</div>
                   {modelButton}
                 </div>
               )}
@@ -2661,7 +2750,7 @@ export default function Chat() {
           </div>
         )}
         {/* 추가 기능 미니 버튼 행 — 채팅 영역 바로 위에 독립 배치.
-            FULL 모드는 이 행을 없애고 토글을 입력바 안으로 옮겨, 행 높이만큼 채팅창이 아래로 내려온다. */}
+            FULL 모드는 버튼이 전부 상단에 있어 이 행이 없다. */}
         {spriteMode !== 'FULL' && (
           <div className="flex items-center gap-2 px-3 mb-1.5">
             {actionMenu}
@@ -2719,8 +2808,6 @@ export default function Chat() {
           )}
           <div className="flex gap-2 items-end">
             <textarea ref={textareaRef} value={input} maxLength={300} onChange={(e) => { setInput(e.target.value.slice(0, 300)); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 116) + 'px' }} placeholder={t('chat.inputPlaceholder')} rows={1} className="flex-1 h-10 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none resize-none" />
-            {/* FULL 모드에선 음성·모델 버튼이 상단에 있어 메뉴에 남는 게 없다 (이미지 생성을 다시 켤 때만 필요) */}
-            {spriteMode === 'FULL' && IMAGE_GEN_ENABLED && <div className="h-10 flex items-center flex-shrink-0">{actionMenu}</div>}
             <button
               onClick={handleInsertParens}
               type="button"
@@ -2730,7 +2817,7 @@ export default function Chat() {
             >
               <span className="text-[15px] font-mono leading-none">( )</span>
             </button>
-            <button onClick={send} disabled={!input.trim() || sending || generatingImage} className="relative w-10 h-10 flex-shrink-0 flex items-center justify-center bg-indigo-600 text-white rounded-xl hover:bg-indigo-500 disabled:opacity-30 transition-colors" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+            <button onClick={send} disabled={!input.trim() || sending} className="relative w-10 h-10 flex-shrink-0 flex items-center justify-center bg-indigo-600 text-white rounded-xl hover:bg-indigo-500 disabled:opacity-30 transition-colors" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
               {(() => {
                 const voiceActive = voiceMode && character?.voiceId
@@ -2834,11 +2921,8 @@ export default function Chat() {
         </div>
       )}
       {showImageGenModal && (
-        <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => { setShowImageGenModal(false); setPreviewFeedImages([]) }}>
-          <div className="w-full max-w-lg bg-gray-900 border-t border-gray-700 rounded-t-2xl p-5 animate-slide-up" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-center mb-3">
-              <div className="w-10 h-1 bg-gray-700 rounded-full" />
-            </div>
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/60 px-6" onClick={() => { setShowImageGenModal(false); setPreviewFeedImages([]) }}>
+          <div role="dialog" aria-modal="true" className="w-full max-w-sm bg-gray-900 border border-gray-700 rounded-2xl p-5 shadow-2xl animate-fade-in" style={{ wordBreak: 'keep-all' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-center mb-3">
               <div className="w-12 h-12 rounded-full bg-purple-600/20 flex items-center justify-center">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2851,14 +2935,8 @@ export default function Chat() {
             <p className="text-gray-400 text-sm text-center mb-3">
               {t('chat.imageGenDesc', { name: character.name })}
               <br />
-              <span className="text-purple-400 font-medium">{t('chat.imageGenCost', { count: 5 })}</span>
+              <span className="text-purple-400 font-medium">{t('chat.imageGenCost', { count: 8 })}</span>
             </p>
-            <div className="flex items-start gap-2 px-3 py-2.5 mb-4 rounded-lg bg-gray-800/70 border border-gray-700">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              <p className="text-[12px] text-gray-300 leading-snug">{t('chat.imageGenSafetyNotice')}</p>
-            </div>
             {previewFeedImages.length > 0 && (
               <div className="flex gap-2 justify-center mb-5">
                 {previewFeedImages.map((url, i) => (
@@ -2868,6 +2946,23 @@ export default function Chat() {
                 ))}
               </div>
             )}
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={imageGenAgreed}
+              onClick={toggleImageGenAgreed}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 mb-4 rounded-lg bg-gray-800/70 border border-gray-700 text-left"
+              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            >
+              <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition-colors ${imageGenAgreed ? 'bg-purple-600 border-purple-600' : 'border-gray-500'}`}>
+                {imageGenAgreed && (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+              </span>
+              <span className="text-[13px] text-gray-200 leading-snug">{t('chat.imageGenCaution')}</span>
+            </button>
             <div className="flex gap-2">
               <button
                 onClick={() => { setShowImageGenModal(false); setPreviewFeedImages([]) }}
@@ -2878,7 +2973,8 @@ export default function Chat() {
               </button>
               <button
                 onClick={handleGenerateImage}
-                className="flex-1 py-2.5 text-sm text-white bg-purple-600 rounded-xl font-semibold"
+                disabled={!imageGenAgreed}
+                className="flex-1 py-2.5 text-sm text-white bg-purple-600 rounded-xl font-semibold disabled:opacity-40"
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
               >
                 {t('chat.imageGenRequest')}
@@ -2905,14 +3001,8 @@ export default function Chat() {
             <p className="text-gray-400 text-sm text-center mb-3">
               {t('chat.selfieDesc')}
               <br />
-              <span className="text-pink-400 font-medium">{t('chat.imageGenCost', { count: 5 })}</span>
+              <span className="text-pink-400 font-medium">{t('chat.imageGenCost', { count: 8 })}</span>
             </p>
-            <div className="flex items-start gap-2 px-3 py-2.5 mb-4 rounded-lg bg-gray-800/70 border border-gray-700">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f472b6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              <p className="text-[12px] text-gray-300 leading-snug">{t('chat.imageGenSafetyNotice')}</p>
-            </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setShowSelfieModal(false)}

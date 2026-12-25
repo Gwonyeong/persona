@@ -14,6 +14,8 @@ const BACKGROUND_LABELS = {
   'background.occupation': 'memory.modal.backgroundOccupation',
   'background.residence': 'memory.modal.backgroundResidence',
 }
+// 한 줄에 하나씩 적는 칸. 대화로 바뀌지 않아 잠그기가 없다.
+const LIST_FIELDS = ['personality', 'intimacy']
 const isBackground = (item) => item?.kind === 'BACKGROUND'
 const slotsUsed = (items) => items.filter((item) => !isBackground(item)).length
 
@@ -106,11 +108,13 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   const address = state?.address // { value, context, pinned, custom }
   const relationship = state?.relationship // { value, pinned, custom }
   const personality = state?.personality // { value, custom } — 성격을 고칠 수 없는 캐릭터는 null
+  const intimacy = state?.intimacy // { value, custom } — 성인인증 + 세이프티 해제 방이 아니면 null
   const infoSlots = state?.infoSlots // { items: [{ id, name, active }], free, unlockCost, maxNameLen }
   const activeSlot = infoSlots?.items.find((s) => s.active)
   // 호칭·관계·성격은 기억 목록이 아니라 각자의 주소에 저장한다.
-  const profile = { address, relationship, personality }[editingIdx]
-  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : editingIdx === 'personality' ? MAX_PERSONALITY_LEN : profile || isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
+  const isList = LIST_FIELDS.includes(editingIdx)
+  const profile = { address, relationship, personality, intimacy }[editingIdx]
+  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : isList ? MAX_PERSONALITY_LEN : profile || isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
   const total = slot?.count ?? 10
   const capReached = slot?.capReached ?? false
   const isFull = used >= total
@@ -123,6 +127,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       address: res.address || state?.address,
       relationship: res.relationship || state?.relationship,
       personality: res.personality || state?.personality,
+      intimacy: res.intimacy || state?.intimacy,
       slot: { ...state?.slot, ...(res.slot || {}), used: slotsUsed(res.longTermMemory) },
     }
     setState(next)
@@ -167,7 +172,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     setEditPinned(pinnedOf(item))
   }
 
-  // key 는 'address'(호칭) · 'relationship'(당신과의 관계) · 'personality'(성격)
+  // key 는 'address'(호칭) · 'relationship'(당신과의 관계) · 'personality'(성격) · 'intimacy'(성적 취향)
   const openProfile = (key) => {
     const info = state[key]
     setEditingIdx(key)
@@ -309,14 +314,14 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         autoFocus
         value={editText}
         onChange={(e) => setEditText(clampLen(e.target.value, maxLen))}
-        placeholder={t(editingIdx === 'personality' ? 'memory.modal.personalityPlaceholder' : 'memory.modal.newPlaceholder')}
-        rows={editingIdx === 'personality' ? 8 : 2}
+        placeholder={t(isList ? 'memory.modal.personalityPlaceholder' : 'memory.modal.newPlaceholder')}
+        rows={isList ? 8 : 2}
         className="w-full bg-transparent text-sm text-gray-100 placeholder-gray-500 resize-none leading-snug"
         style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
       />
       <div className="flex items-center justify-between mt-1.5">
-        {/* 성격은 대화로 바뀌지 않아 잠글 필요가 없다. */}
-        {editingIdx !== 'personality' && (
+        {/* 성격·성적 취향은 대화로 바뀌지 않아 잠글 필요가 없다. */}
+        {!isList && (
         <button
           onClick={() => setEditPinned((v) => !v)}
           className={`flex items-center gap-1 text-[11px] px-2 py-1 rounded-md transition-colors ${
@@ -429,15 +434,16 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     id: key,
     label: `memory.modal.${key}Label`,
     text: info.value,
-    list: key === 'personality',
+    list: LIST_FIELDS.includes(key),
     note: info.context,
     pinned: info.pinned,
     onEdit: () => openProfile(key),
-    onPin: key === 'personality' ? null : () => saveProfile(key, info.value, !info.pinned, info.pinned ? 'memory.modal.unpinned' : 'memory.modal.pinned'),
+    onPin: LIST_FIELDS.includes(key) ? null : () => saveProfile(key, info.value, !info.pinned, info.pinned ? 'memory.modal.unpinned' : 'memory.modal.pinned'),
   })
   const addressBox = profileBox('address', address)
   const relationshipBox = profileBox('relationship', relationship)
   const personalityBox = profileBox('personality', personality)
+  const intimacyBox = profileBox('intimacy', intimacy)
 
   const slotLabel = (s) => s.name || (s.id === 'default' ? t('memory.modal.slotDefault') : t('memory.modal.slotUntitled', { n: infoSlots.items.indexOf(s) }))
   const chipClass = 'h-8 max-w-full px-3 rounded-full border text-xs font-medium transition-colors disabled:opacity-60'
@@ -552,7 +558,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
                 <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.infoTitle')}</h3>
                 <p className="mt-0.5 mb-2 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.infoHint')}</p>
                 {slotBar}
-                <div className="grid grid-cols-1 gap-1.5">{addressBox}{relationshipBox}{infoEntries.map(renderRow)}{personalityBox}</div>
+                <div className="grid grid-cols-1 gap-1.5">{addressBox}{relationshipBox}{infoEntries.map(renderRow)}{personalityBox}{intimacyBox}</div>
               </section>
             )}
 
