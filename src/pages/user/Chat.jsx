@@ -155,7 +155,7 @@ function useJamoTypewriter(fullText, shouldAnimate) {
   return fullText || ''
 }
 
-// FULL 모드 전용 — 이미지가 비치는 반투명 말풍선 (비주얼 노벨 풍, 아바타 없음).
+// FULL 모드 전용 — 이미지가 비치는 반투명 말풍선 (비주얼 노벨 풍, 프로필은 이름 왼쪽에만).
 // 캐릭터 본문: 검정 반투명, 캐릭터 이름: amber 강조, 행동 묘사(《》): 말풍선 밖 가운데 남색 박스.
 // 유저 본문: 우측 인디고 반투명, 행동 묘사(())는 말풍선 안. NARRATION: 남색 박스 + 왼쪽 강조선. 글자 크기는 채팅 설정을 따른다(.chat-fs-*). GIFT/GENERATED_IMAGE는 기존 박스 유지.
 const MessageLine = memo(function MessageLine({
@@ -246,7 +246,20 @@ const MessageLine = memo(function MessageLine({
   return (
     <div className={`${isConsecutive ? '!mt-2' : '!mt-4'} ${isCharacter ? 'text-left' : 'text-right'}`}>
       {isCharacter && !isConsecutive && (
-        <p className="chat-fs-name chat-on-image text-amber-300 font-semibold mb-0.5">{characterName}</p>
+        <div className="flex items-center gap-2 mb-1.5">
+          {profileUrl && (
+            <button
+              type="button"
+              onClick={() => onLightbox(profileUrl)}
+              className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-800 overflow-hidden"
+              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              aria-label={characterName}
+            >
+              <img src={profileUrl} alt="" className="w-full h-full object-cover avatar-crop" />
+            </button>
+          )}
+          <p className="min-w-0 truncate chat-fs-name chat-on-image text-amber-300 font-semibold">{characterName}</p>
+        </div>
       )}
       {msg.feedImage && (
         <div className={`mb-1.5 ${isCharacter ? '' : 'inline-block'} rounded-xl overflow-hidden max-w-[60%]`}>
@@ -690,6 +703,25 @@ export default function Chat() {
   const pushPromptShownRef = useRef(false)
   const adultVerifyPromptShownRef = useRef(false)
   const messagesEndRef = useRef(null)
+  // 추천 답변 박스는 입력 구역 안에 있어 그만큼 입력 구역이 높아진다. 높이를 재서 대화 구역 하단 여백에 더한다.
+  const [suggestPanelH, setSuggestPanelH] = useState(0)
+  const suggestPanelRef = useCallback((el) => {
+    if (!el) return
+    const measure = () => setSuggestPanelH(el.offsetHeight + 8) // 8 = 박스 아래 간격(mb-2)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      setSuggestPanelH(0)
+    }
+  }, [])
+  // 박스가 나타날 때 맨 아래를 보고 있었으면 마지막 말풍선이 박스에 가리지 않게 같이 올린다.
+  useLayoutEffect(() => {
+    const el = scrollContainerRef.current
+    if (!el || !suggestPanelH) return
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < suggestPanelH + 80) el.scrollTop = el.scrollHeight
+  }, [suggestPanelH])
   const initialLoadRef = useRef(true)
   const token = useStore((s) => s.token)
   const user = useStore((s) => s.user)
@@ -1948,6 +1980,16 @@ export default function Chat() {
     </div>
   )
 
+  // 추천 답변 — 입력창 바로 위, 문장마다 좌우로 꽉 찬 박스 하나씩. 직접 쓰기 시작하거나 자막을 끄면 숨긴다.
+  const suggestions = [
+    suggestedReplies?.question && { key: 'question', text: `💬 ${suggestedReplies.question}`, onClick: () => send(suggestedReplies.question) },
+    suggestedReplies?.normal && { key: 'normal', text: suggestedReplies.normal, onClick: () => send(suggestedReplies.normal) },
+    safetyMode
+      ? { key: 'locked', locked: true, onClick: () => setShowAdultVerifyPrompt(true) }
+      : suggestedReplies?.sexual && { key: 'sexual', sexual: true, text: suggestedReplies.sexual, onClick: () => send(suggestedReplies.sexual) },
+  ].filter(Boolean)
+  const showSuggestions = suggestedRepliesEnabled && suggestedReplies && suggestions.length > 0 && !sending && !input.trim() && !(spriteMode === 'FULL' && captionsHidden)
+
   const handleBack = () => {
     if (window.history.state?.idx > 0) {
       navigate(-1)
@@ -2433,7 +2475,7 @@ export default function Chat() {
         style={(() => {
           if (spriteMode === 'FULL') {
             // 하단 여백 = 입력바(~52px) + 여유. 미니 버튼 행은 FULL 모드에서 입력바 안으로 들어가 그만큼 채팅이 내려온다.
-            const fadeMask = 'linear-gradient(to bottom, black 0%, black calc(100% - env(safe-area-inset-bottom) - 77px), transparent calc(100% - env(safe-area-inset-bottom) - 52px))'
+            const fadeMask = `linear-gradient(to bottom, black 0%, black calc(100% - env(safe-area-inset-bottom) - ${suggestPanelH + 77}px), transparent calc(100% - env(safe-area-inset-bottom) - ${suggestPanelH + 52}px))`
             // 자막 끄기 — 대사·그라데이션을 통째로 투명하게. 터치는 아래 길게-누르기 레이어로 넘긴다.
             const captionsOff = captionsHidden && !captionPeek
             return {
@@ -2442,7 +2484,7 @@ export default function Chat() {
               pointerEvents: captionsHidden ? 'none' : undefined,
               transition: 'opacity 150ms ease',
               top: fullChatTop, // 상단 overlay·해금 바와 겹치지 않는 시작점 (위 fullChatTop 참고)
-              paddingBottom: 'calc(env(safe-area-inset-bottom) + 72px)',
+              paddingBottom: `calc(env(safe-area-inset-bottom) + ${suggestPanelH + 72}px)`,
               backgroundImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.55) 30%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.95) 100%)',
               maskImage: fadeMask,
               WebkitMaskImage: fadeMask,
@@ -2450,7 +2492,7 @@ export default function Chat() {
           }
           const base = {
             paddingTop: 'calc(env(safe-area-inset-top) + 48px)',
-            paddingBottom: 'calc(env(safe-area-inset-bottom) + 100px)',
+            paddingBottom: `calc(env(safe-area-inset-bottom) + ${suggestPanelH + 100}px)`,
           }
           // BACKGROUND 모드는 별도 레이어로 처리. 갤러리 배경(기본)만 여기서 그림.
           if (spriteMode !== 'BACKGROUND' && backgroundImage) {
@@ -2574,55 +2616,6 @@ export default function Chat() {
             <span className="text-[10px]">{t('chat.finalizing', { defaultValue: '응답 마무리 중...' })}</span>
           </div>
         )}
-        {suggestedRepliesEnabled && suggestedReplies && !sending && (
-          <div className="mt-3 flex flex-col items-center gap-2">
-            {suggestedReplies.question && (
-              <button
-                type="button"
-                onClick={() => send(suggestedReplies.question)}
-                className="max-w-[90%] truncate px-4 py-2 rounded-full text-xs bg-gray-800 border border-gray-700 text-gray-200 hover:border-indigo-500 hover:text-white transition-colors"
-                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              >
-                💬 {suggestedReplies.question}
-              </button>
-            )}
-            {suggestedReplies.normal && (
-              <button
-                type="button"
-                onClick={() => send(suggestedReplies.normal)}
-                className="max-w-[90%] truncate px-4 py-2 rounded-full text-xs bg-gray-800 border border-gray-700 text-gray-200 hover:border-indigo-500 hover:text-white transition-colors"
-                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              >
-                {suggestedReplies.normal}
-              </button>
-            )}
-            {safetyMode ? (
-              <button
-                type="button"
-                onClick={() => setShowAdultVerifyPrompt(true)}
-                title={t('chat.suggestedSexualLocked', { defaultValue: '성인 모드에서 잠금 해제' })}
-                className="relative px-4 py-2 rounded-full text-xs bg-rose-900/30 border border-rose-700/40 overflow-hidden"
-                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              >
-                <span className="blur-[3px] select-none text-rose-200/80">{t('chat.blurredHint')}</span>
-                <span className="absolute inset-0 flex items-center justify-center text-rose-200">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-                </span>
-              </button>
-            ) : (
-              suggestedReplies.sexual && (
-                <button
-                  type="button"
-                  onClick={() => send(suggestedReplies.sexual)}
-                  className="max-w-[90%] truncate px-4 py-2 rounded-full text-xs bg-rose-900/40 border border-rose-700/50 text-rose-200 hover:border-rose-400 hover:text-rose-100 transition-colors"
-                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                >
-                  {suggestedReplies.sexual}
-                </button>
-              )
-            )}
-          </div>
-        )}
         <div ref={messagesEndRef} />
       </div>
       </div>
@@ -2691,6 +2684,33 @@ export default function Chat() {
           </div>
         )}
         <div className="px-3 py-1.5 border-t border-gray-800/30 bg-gray-900/30 pointer-events-auto" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 6px)' }}>
+          {showSuggestions && (
+            <div ref={suggestPanelRef} data-suggest-panel="" className="mb-2 w-full flex flex-col gap-1.5">
+              {suggestions.map(({ key, text, onClick, sexual, locked }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={onClick}
+                  title={locked ? t('chat.suggestedSexualLocked', { defaultValue: '성인 모드에서 잠금 해제' }) : undefined}
+                  className={`relative block w-full rounded-xl border overflow-hidden px-4 py-2.5 text-left text-[13px] leading-snug transition-colors ${
+                    sexual || locked ? 'bg-rose-950/90 border-rose-700/60 text-rose-200 active:bg-rose-900' : 'bg-gray-800/90 border-gray-700 text-gray-100 active:bg-gray-700'
+                  }`}
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
+                >
+                  {locked ? (
+                    <>
+                      <span className="blur-[3px] select-none opacity-80">{t('chat.blurredHint')}</span>
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                      </span>
+                    </>
+                  ) : (
+                    <span className="line-clamp-2">{text}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
           {attachedFeed && (
             <div className="mb-2 flex items-center gap-2 bg-gray-800 rounded-xl px-3 py-2">
               <img
