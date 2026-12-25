@@ -17,6 +17,8 @@ const slotsUsed = (items) => items.filter((item) => !isBackground(item)).length
 
 const factOf = (item) => (typeof item === 'string' ? item : item?.fact || '')
 const pinnedOf = (item) => !!(item && typeof item === 'object' && item.pinned)
+// 화면 표시용. "회식·DM"이 가운뎃점에서 갈라지지 않게 보이지 않는 연결 문자를 넣는다. 저장 값은 바꾸지 않는다.
+const keepDots = (s) => s.replace(/·/g, '\u2060·\u2060')
 const clampLen = (v, max) => [...v].slice(0, max).join('')
 
 // 캐릭터의 장기기억(LTM) 슬롯을 보여주고 직접 편집하는 풀페이지 뷰.
@@ -24,7 +26,9 @@ const clampLen = (v, max) => [...v].slice(0, max).join('')
 // 유저는 기억을 직접 추가/수정/삭제/고정할 수 있다. 고정(🔒) 기억은 AI가 지우지 못한다.
 // 채팅 페이지 '책' 버튼에서 호출. 열릴 때 최신 상태 fetch.
 export default function MemoryModal({ open, conversationId, characterName, onClose, onUpdate }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // 한글은 단어 중간에서 줄이 바뀌지 않게 한다. 일본어는 띄어쓰기가 없어 기본 줄바꿈을 쓴다.
+  const wrapClass = i18n.language?.startsWith('ja') ? 'break-words' : 'break-keep break-words'
   const user = useStore((s) => s.user)
   const setUser = useStore((s) => s.setUser)
 
@@ -86,6 +90,13 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
 
   const slot = state?.slot
   const ltm = state?.longTermMemory || []
+  // 수정·삭제 API가 전체 배열 위치를 쓰므로 원래 index를 함께 들고 나눈다.
+  const entries = ltm.map((item, i) => ({ item, i }))
+  const infoOrder = Object.keys(BACKGROUND_LABELS)
+  const infoEntries = entries
+    .filter(({ item }) => isBackground(item))
+    .sort((a, b) => infoOrder.indexOf(a.item.key) - infoOrder.indexOf(b.item.key))
+  const memoryEntries = entries.filter(({ item }) => !isBackground(item))
   const used = slotsUsed(ltm)
   const maxLen = isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
   const total = slot?.count ?? 10
@@ -287,8 +298,49 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     </div>
   )
 
+  // 기억 한 칸. 캐릭터 정보와 일반 기억이 같은 박스와 잠그기 버튼을 쓰고, 캐릭터 정보에는 항목 이름이 붙는다.
+  const renderRow = ({ item, i }) => {
+    const pinned = pinnedOf(item)
+    const label = isBackground(item) && BACKGROUND_LABELS[item.key]
+    const labelEl = label && <span className="block mb-0.5 text-[11px] font-semibold text-indigo-300">{t(label)}</span>
+    if (editingIdx === i) return <div key={i}>{labelEl}{editor}</div>
+    return (
+      <div
+        key={i}
+        className={`flex items-stretch rounded-md border transition-colors overflow-hidden ${
+          pinned
+            ? 'bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15'
+            : 'bg-gray-800/70 border-gray-700/60 hover:bg-gray-800'
+        }`}
+      >
+        <button
+          onClick={() => openEdit(i)}
+          className="min-w-0 flex-1 px-3 py-2 text-left"
+          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+        >
+          {labelEl}
+          <span className="text-xs text-gray-100 leading-snug whitespace-pre-wrap">{keepDots(factOf(item))}</span>
+        </button>
+        <button
+          onClick={() => handleTogglePin(i)}
+          disabled={saving}
+          className={`w-[68px] flex-shrink-0 border-l flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50 ${
+            pinned
+              ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
+              : 'border-gray-700/60 bg-gray-900/35 text-gray-400 hover:text-amber-300'
+          }`}
+          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+          aria-label={t(pinned ? 'memory.modal.unpinAction' : 'memory.modal.pinAction')}
+        >
+          <LockIcon filled={pinned} />
+          <span className="text-[9px] font-medium">{t(pinned ? 'memory.modal.pinnedBadge' : 'memory.modal.pinAction')}</span>
+        </button>
+      </div>
+    )
+  }
+
   return (
-    <div className="absolute inset-0 z-50 flex flex-col bg-gray-950">
+    <div className={`absolute inset-0 z-50 flex flex-col bg-gray-950 ${wrapClass}`}>
       {/* 헤더 */}
       <div
         className="flex items-center gap-2 px-4 pb-3 border-b border-gray-800/60"
@@ -306,9 +358,6 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         </button>
         <div className="flex-1 min-w-0">
           <h2 className="text-white text-base font-semibold leading-tight">{t('memory.modal.title', { name: characterName || '' })}</h2>
-          <p className={`text-xs mt-0.5 ${isFull ? 'text-amber-300' : 'text-gray-400'}`}>
-            {t('memory.modal.subtitle', { used, total })}
-          </p>
         </div>
       </div>
 
@@ -321,6 +370,21 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
           <div className="text-center text-gray-500 text-sm py-8">…</div>
         ) : (
           <>
+            {/* 캐릭터 정보 — 상황·직업·사는 곳. 슬롯을 쓰지 않아 기억 목록과 나눠 보여준다. */}
+            {infoEntries.length > 0 && (
+              <section className="mb-6">
+                <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.infoTitle')}</h3>
+                <p className="mt-0.5 mb-2 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.infoHint')}</p>
+                <div className="grid grid-cols-1 gap-1.5">{infoEntries.map(renderRow)}</div>
+              </section>
+            )}
+
+            <div className="flex items-baseline justify-between mb-2">
+              <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.listTitle')}</h3>
+              <span className={`text-[11px] ${isFull ? 'text-amber-300' : 'text-gray-400'}`}>
+                {t('memory.modal.subtitle', { used, total })}
+              </span>
+            </div>
             <div className="mb-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2.5">
               <div className="flex items-start gap-2">
                 <span className="mt-0.5 flex-shrink-0 text-amber-300"><LockIcon filled /></span>
@@ -359,52 +423,13 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
               </button>
             )}
 
-            {ltm.length === 0 && editingIdx !== 'new' && (
+            {memoryEntries.length === 0 && editingIdx !== 'new' && (
               <p className="text-center text-gray-500 text-xs my-3">{t('memory.modal.empty')}</p>
             )}
 
             {/* 기억 목록 */}
             <div className="grid grid-cols-1 gap-1.5">
-              {ltm.map((item, i) => {
-                const fact = factOf(item)
-                const pinned = pinnedOf(item)
-                if (editingIdx === i) return <div key={i}>{editor}</div>
-                return (
-                  <div
-                    key={i}
-                    className={`flex items-stretch rounded-md border transition-colors overflow-hidden ${
-                      pinned
-                        ? 'bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15'
-                        : 'bg-gray-800/70 border-gray-700/60 hover:bg-gray-800'
-                    }`}
-                  >
-                    <button
-                      onClick={() => openEdit(i)}
-                      className="min-w-0 flex-1 px-3 py-2 text-left"
-                      style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                    >
-                      {isBackground(item) && BACKGROUND_LABELS[item.key] && (
-                        <span className="block mb-0.5 text-[10px] font-semibold text-indigo-300">{t(BACKGROUND_LABELS[item.key])}</span>
-                      )}
-                      <span className="text-xs text-gray-100 leading-snug break-words whitespace-pre-wrap">{fact}</span>
-                    </button>
-                    <button
-                      onClick={() => handleTogglePin(i)}
-                      disabled={saving}
-                      className={`w-[68px] flex-shrink-0 border-l flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50 ${
-                        pinned
-                          ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
-                          : 'border-gray-700/60 bg-gray-900/35 text-gray-400 hover:text-amber-300'
-                      }`}
-                      style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                      aria-label={t(pinned ? 'memory.modal.unpinAction' : 'memory.modal.pinAction')}
-                    >
-                      <LockIcon filled={pinned} />
-                      <span className="text-[9px] font-medium">{t(pinned ? 'memory.modal.pinnedBadge' : 'memory.modal.pinAction')}</span>
-                    </button>
-                  </div>
-                )
-              })}
+              {memoryEntries.map(renderRow)}
 
               {/* 남은 빈 슬롯 placeholder */}
               {Array.from({ length: Math.max(0, total - used) }, (_, k) => (
