@@ -1284,10 +1284,10 @@ export default function Chat() {
               const hasUser = base.some((m) => m === confirmedUserMsg || (m.role === 'USER' && m.content === text && m.createdAt === confirmedUserMsg.createdAt))
               const withUser = hasUser ? base : [...base, confirmedUserMsg]
               // delta로 적재된 라운드 버블에 메타데이터 병합 (_streamIdx 매칭)
-              const merged = withUser.map((m) => {
+              // 최종 답변에 없는 버블(서버가 걸러낸 상태값 등)은 화면에서도 지운다.
+              const merged = withUser.filter((m) => !(m._round === roundId && typeof m._streamIdx === 'number' && !rawCharMsgs[m._streamIdx])).map((m) => {
                 if (m._round === roundId && typeof m._streamIdx === 'number') {
                   const final = rawCharMsgs[m._streamIdx]
-                  if (!final) return { ...m, _streaming: false }
                   const isLast = m._streamIdx === lastCharIdxInCharMsgs
                   return {
                     ...m,

@@ -6,6 +6,7 @@ import MaskIcon from './MaskIcon'
 
 const MAX_FACT_LEN = 100
 const MAX_BACKGROUND_LEN = 500
+const MAX_ADDRESS_LEN = 20
 // 캐릭터의 상황·직업·거주지. 처음부터 들어 있고 슬롯을 차지하지 않는다.
 const BACKGROUND_LABELS = {
   'background.premise': 'memory.modal.backgroundPremise',
@@ -37,7 +38,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   const [unlocking, setUnlocking] = useState(false)
   const [toast, setToast] = useState(null) // { kind: 'success' | 'error', text }
 
-  // 편집 상태: editingIdx = 배열 인덱스(number) | 'new' | null
+  // 편집 상태: editingIdx = 배열 인덱스(number) | 'new' | 'address' | null
   const [editingIdx, setEditingIdx] = useState(null)
   const [editText, setEditText] = useState('')
   const [editPinned, setEditPinned] = useState(true)
@@ -98,7 +99,8 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     .sort((a, b) => infoOrder.indexOf(a.item.key) - infoOrder.indexOf(b.item.key))
   const memoryEntries = entries.filter(({ item }) => !isBackground(item))
   const used = slotsUsed(ltm)
-  const maxLen = isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
+  const address = state?.address // { value, context, preset, pinned, custom }
+  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
   const total = slot?.count ?? 10
   const capReached = slot?.capReached ?? false
   const isFull = used >= total
@@ -108,6 +110,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     const next = {
       ...state,
       longTermMemory: res.longTermMemory,
+      address: res.address || state?.address,
       slot: { ...state?.slot, ...(res.slot || {}), used: slotsUsed(res.longTermMemory) },
     }
     setState(next)
@@ -121,6 +124,8 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       fetchState()
       return setToast({ kind: 'error', text: t('memory.modal.staleError') })
     }
+    if (code === 'ADDRESS_INVALID') return setToast({ kind: 'error', text: t('memory.modal.addressInvalid') })
+    if (code === 'ADDRESS_PRESET') return setToast({ kind: 'error', text: t('memory.modal.addressPreset') })
     if (code === 'FACT_TOO_LONG') return setToast({ kind: 'error', text: t('memory.modal.tooLong', { max: maxLen }) })
     if (code === 'MINOR_CONTENT_BLOCKED') {
       return setToast({ kind: 'error', text: t(err?.data?.warned ? 'memory.modal.minorBlockedWarned' : 'memory.modal.minorBlocked') })
@@ -150,9 +155,33 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     setEditPinned(pinnedOf(item))
   }
 
+  const openAddress = () => {
+    if (address.preset) return setToast({ kind: 'error', text: t('memory.modal.addressPreset') })
+    setEditingIdx('address')
+    setEditText(address.value)
+    setEditOrig(address.value)
+    setEditPinned(address.pinned)
+  }
+
+  // 호칭 저장. value 가 비면 캐릭터의 처음 호칭으로 되돌린다.
+  const saveAddress = async (value, pinned, message) => {
+    if (saving) return
+    setSaving(true)
+    try {
+      applyResult(await api.put(`/memory/conversations/${conversationId}/address`, { address: value, pinned }))
+      setToast({ kind: 'success', text: t(message) })
+      closeEdit()
+    } catch (err) {
+      toastFromErr(err)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleSave = async () => {
     const text = editText.trim()
     if (!text || saving) return
+    if (editingIdx === 'address') return saveAddress(text, editPinned, 'memory.modal.addressSaved')
     setSaving(true)
     try {
       if (editingIdx === 'new') {
@@ -276,14 +305,14 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         >
           {t('memory.modal.save')}
         </button>
-        {editingIdx !== 'new' && (
+        {editingIdx !== 'new' && (editingIdx !== 'address' || address?.custom) && (
           <button
-            onClick={() => handleDelete(editingIdx)}
+            onClick={() => (editingIdx === 'address' ? saveAddress('', false, 'memory.modal.addressReset') : handleDelete(editingIdx))}
             disabled={saving}
             className="h-8 px-3 rounded-md bg-red-500/15 text-red-300 text-xs font-medium disabled:opacity-40"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
-            {t('memory.modal.delete')}
+            {t(editingIdx === 'address' ? 'memory.modal.addressResetAction' : 'memory.modal.delete')}
           </button>
         )}
         <button
@@ -298,15 +327,13 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     </div>
   )
 
-  // 기억 한 칸. 캐릭터 정보와 일반 기억이 같은 박스와 잠그기 버튼을 쓰고, 캐릭터 정보에는 항목 이름이 붙는다.
-  const renderRow = ({ item, i }) => {
-    const pinned = pinnedOf(item)
-    const label = isBackground(item) && BACKGROUND_LABELS[item.key]
+  // 박스 한 칸. 호칭·캐릭터 정보·일반 기억이 같은 모양과 잠그기 버튼을 쓴다. onPin 이 없으면 잠그기 버튼을 숨긴다.
+  const renderBox = ({ id, label, text, note, pinned, onEdit, onPin }) => {
     const labelEl = label && <span className="block mb-0.5 text-[11px] font-semibold text-indigo-300">{t(label)}</span>
-    if (editingIdx === i) return <div key={i}>{labelEl}{editor}</div>
+    if (editingIdx === id) return <div key={id}>{labelEl}{editor}</div>
     return (
       <div
-        key={i}
+        key={id}
         className={`flex items-stretch rounded-md border transition-colors overflow-hidden ${
           pinned
             ? 'bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15'
@@ -314,30 +341,52 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         }`}
       >
         <button
-          onClick={() => openEdit(i)}
+          onClick={onEdit}
           className="min-w-0 flex-1 px-3 py-2 text-left"
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           {labelEl}
-          <span className="text-xs text-gray-100 leading-snug whitespace-pre-wrap">{keepDots(factOf(item))}</span>
+          <span className="text-xs text-gray-100 leading-snug whitespace-pre-wrap">{keepDots(text)}</span>
+          {note && <span className="block mt-0.5 text-[11px] text-gray-400 leading-snug">{note}</span>}
         </button>
-        <button
-          onClick={() => handleTogglePin(i)}
-          disabled={saving}
-          className={`w-[68px] flex-shrink-0 border-l flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50 ${
-            pinned
-              ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
-              : 'border-gray-700/60 bg-gray-900/35 text-gray-400 hover:text-amber-300'
-          }`}
-          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-          aria-label={t(pinned ? 'memory.modal.unpinAction' : 'memory.modal.pinAction')}
-        >
-          <LockIcon filled={pinned} />
-          <span className="text-[9px] font-medium">{t(pinned ? 'memory.modal.pinnedBadge' : 'memory.modal.pinAction')}</span>
-        </button>
+        {onPin && (
+          <button
+            onClick={onPin}
+            disabled={saving}
+            className={`w-[68px] flex-shrink-0 border-l flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-50 ${
+              pinned
+                ? 'border-amber-500/30 bg-amber-500/15 text-amber-300'
+                : 'border-gray-700/60 bg-gray-900/35 text-gray-400 hover:text-amber-300'
+            }`}
+            style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+            aria-label={t(pinned ? 'memory.modal.unpinAction' : 'memory.modal.pinAction')}
+          >
+            <LockIcon filled={pinned} />
+            <span className="text-[9px] font-medium">{t(pinned ? 'memory.modal.pinnedBadge' : 'memory.modal.pinAction')}</span>
+          </button>
+        )}
       </div>
     )
   }
+
+  const renderRow = ({ item, i }) => renderBox({
+    id: i,
+    label: isBackground(item) && BACKGROUND_LABELS[item.key],
+    text: factOf(item),
+    pinned: pinnedOf(item),
+    onEdit: () => openEdit(i),
+    onPin: () => handleTogglePin(i),
+  })
+
+  const addressBox = address?.value && renderBox({
+    id: 'address',
+    label: 'memory.modal.addressLabel',
+    text: address.value,
+    note: address.context,
+    pinned: address.pinned,
+    onEdit: openAddress,
+    onPin: address.preset ? null : () => saveAddress(address.value, !address.pinned, address.pinned ? 'memory.modal.unpinned' : 'memory.modal.pinned'),
+  })
 
   return (
     <div className={`absolute inset-0 z-50 flex flex-col bg-gray-950 ${wrapClass}`}>
@@ -371,11 +420,11 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         ) : (
           <>
             {/* 캐릭터 정보 — 상황·직업·사는 곳. 슬롯을 쓰지 않아 기억 목록과 나눠 보여준다. */}
-            {infoEntries.length > 0 && (
+            {(addressBox || infoEntries.length > 0) && (
               <section className="mb-6">
                 <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.infoTitle')}</h3>
                 <p className="mt-0.5 mb-2 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.infoHint')}</p>
-                <div className="grid grid-cols-1 gap-1.5">{infoEntries.map(renderRow)}</div>
+                <div className="grid grid-cols-1 gap-1.5">{addressBox}{infoEntries.map(renderRow)}</div>
               </section>
             )}
 
