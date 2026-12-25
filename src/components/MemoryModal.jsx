@@ -38,7 +38,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   const [unlocking, setUnlocking] = useState(false)
   const [toast, setToast] = useState(null) // { kind: 'success' | 'error', text }
 
-  // 편집 상태: editingIdx = 배열 인덱스(number) | 'new' | 'address' | null
+  // 편집 상태: editingIdx = 배열 인덱스(number) | 'new' | 'address' | 'relationship' | null
   const [editingIdx, setEditingIdx] = useState(null)
   const [editText, setEditText] = useState('')
   const [editPinned, setEditPinned] = useState(true)
@@ -100,7 +100,10 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   const memoryEntries = entries.filter(({ item }) => !isBackground(item))
   const used = slotsUsed(ltm)
   const address = state?.address // { value, context, preset, pinned, custom }
-  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
+  const relationship = state?.relationship // { value, preset, pinned, custom }
+  // 호칭·관계는 기억 목록이 아니라 각자의 주소에 저장한다.
+  const profile = { address, relationship }[editingIdx]
+  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : profile || isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
   const total = slot?.count ?? 10
   const capReached = slot?.capReached ?? false
   const isFull = used >= total
@@ -111,6 +114,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       ...state,
       longTermMemory: res.longTermMemory,
       address: res.address || state?.address,
+      relationship: res.relationship || state?.relationship,
       slot: { ...state?.slot, ...(res.slot || {}), used: slotsUsed(res.longTermMemory) },
     }
     setState(next)
@@ -126,6 +130,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     }
     if (code === 'ADDRESS_INVALID') return setToast({ kind: 'error', text: t('memory.modal.addressInvalid') })
     if (code === 'ADDRESS_PRESET') return setToast({ kind: 'error', text: t('memory.modal.addressPreset') })
+    if (code === 'RELATIONSHIP_PRESET') return setToast({ kind: 'error', text: t('memory.modal.relationshipPreset') })
     if (code === 'FACT_TOO_LONG') return setToast({ kind: 'error', text: t('memory.modal.tooLong', { max: maxLen }) })
     if (code === 'MINOR_CONTENT_BLOCKED') {
       return setToast({ kind: 'error', text: t(err?.data?.warned ? 'memory.modal.minorBlockedWarned' : 'memory.modal.minorBlocked') })
@@ -155,20 +160,22 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     setEditPinned(pinnedOf(item))
   }
 
-  const openAddress = () => {
-    if (address.preset) return setToast({ kind: 'error', text: t('memory.modal.addressPreset') })
-    setEditingIdx('address')
-    setEditText(address.value)
-    setEditOrig(address.value)
-    setEditPinned(address.pinned)
+  // key 는 'address'(호칭) 또는 'relationship'(당신과의 관계)
+  const openProfile = (key) => {
+    const info = state[key]
+    if (info.preset) return setToast({ kind: 'error', text: t(`memory.modal.${key}Preset`) })
+    setEditingIdx(key)
+    setEditText(info.value)
+    setEditOrig(info.value)
+    setEditPinned(info.pinned)
   }
 
-  // 호칭 저장. value 가 비면 캐릭터의 처음 호칭으로 되돌린다.
-  const saveAddress = async (value, pinned, message) => {
+  // 호칭·관계 저장. value 가 비면 캐릭터의 처음 값으로 되돌린다.
+  const saveProfile = async (key, value, pinned, message) => {
     if (saving) return
     setSaving(true)
     try {
-      applyResult(await api.put(`/memory/conversations/${conversationId}/address`, { address: value, pinned }))
+      applyResult(await api.put(`/memory/conversations/${conversationId}/${key}`, { [key]: value, pinned }))
       setToast({ kind: 'success', text: t(message) })
       closeEdit()
     } catch (err) {
@@ -181,7 +188,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   const handleSave = async () => {
     const text = editText.trim()
     if (!text || saving) return
-    if (editingIdx === 'address') return saveAddress(text, editPinned, 'memory.modal.addressSaved')
+    if (profile) return saveProfile(editingIdx, text, editPinned, `memory.modal.${editingIdx}Saved`)
     setSaving(true)
     try {
       if (editingIdx === 'new') {
@@ -305,14 +312,14 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         >
           {t('memory.modal.save')}
         </button>
-        {editingIdx !== 'new' && (editingIdx !== 'address' || address?.custom) && (
+        {editingIdx !== 'new' && (!profile || profile.custom) && (
           <button
-            onClick={() => (editingIdx === 'address' ? saveAddress('', false, 'memory.modal.addressReset') : handleDelete(editingIdx))}
+            onClick={() => (profile ? saveProfile(editingIdx, '', false, `memory.modal.${editingIdx}Reset`) : handleDelete(editingIdx))}
             disabled={saving}
             className="h-8 px-3 rounded-md bg-red-500/15 text-red-300 text-xs font-medium disabled:opacity-40"
             style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
           >
-            {t(editingIdx === 'address' ? 'memory.modal.addressResetAction' : 'memory.modal.delete')}
+            {t(profile ? `memory.modal.${editingIdx}ResetAction` : 'memory.modal.delete')}
           </button>
         )}
         <button
@@ -378,15 +385,17 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     onPin: () => handleTogglePin(i),
   })
 
-  const addressBox = address?.value && renderBox({
-    id: 'address',
-    label: 'memory.modal.addressLabel',
-    text: address.value,
-    note: address.context,
-    pinned: address.pinned,
-    onEdit: openAddress,
-    onPin: address.preset ? null : () => saveAddress(address.value, !address.pinned, address.pinned ? 'memory.modal.unpinned' : 'memory.modal.pinned'),
+  const profileBox = (key, info) => info?.value && renderBox({
+    id: key,
+    label: `memory.modal.${key}Label`,
+    text: info.value,
+    note: info.context,
+    pinned: info.pinned,
+    onEdit: () => openProfile(key),
+    onPin: info.preset ? null : () => saveProfile(key, info.value, !info.pinned, info.pinned ? 'memory.modal.unpinned' : 'memory.modal.pinned'),
   })
+  const addressBox = profileBox('address', address)
+  const relationshipBox = profileBox('relationship', relationship)
 
   return (
     <div className={`absolute inset-0 z-50 flex flex-col bg-gray-950 ${wrapClass}`}>
@@ -420,11 +429,11 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         ) : (
           <>
             {/* 캐릭터 정보 — 상황·직업·사는 곳. 슬롯을 쓰지 않아 기억 목록과 나눠 보여준다. */}
-            {(addressBox || infoEntries.length > 0) && (
+            {(addressBox || relationshipBox || infoEntries.length > 0) && (
               <section className="mb-6">
                 <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.infoTitle')}</h3>
                 <p className="mt-0.5 mb-2 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.infoHint')}</p>
-                <div className="grid grid-cols-1 gap-1.5">{addressBox}{infoEntries.map(renderRow)}</div>
+                <div className="grid grid-cols-1 gap-1.5">{addressBox}{relationshipBox}{infoEntries.map(renderRow)}</div>
               </section>
             )}
 
