@@ -1980,7 +1980,7 @@ export default function Chat() {
     </div>
   )
 
-  // 추천 답변 — 입력창 바로 위, 문장마다 좌우로 꽉 찬 박스 하나씩. 직접 쓰기 시작하거나 자막을 끄면 숨긴다.
+  // 추천 답변 — 입력창 바로 위, 문장마다 좌우로 꽉 찬 박스 하나씩. 직접 쓰는 중에도 유지하고, 자막을 끄면 숨긴다.
   const suggestions = [
     suggestedReplies?.question && { key: 'question', text: `💬 ${suggestedReplies.question}`, onClick: () => send(suggestedReplies.question) },
     suggestedReplies?.normal && { key: 'normal', text: suggestedReplies.normal, onClick: () => send(suggestedReplies.normal) },
@@ -1988,7 +1988,7 @@ export default function Chat() {
       ? { key: 'locked', locked: true, onClick: () => setShowAdultVerifyPrompt(true) }
       : suggestedReplies?.sexual && { key: 'sexual', sexual: true, text: suggestedReplies.sexual, onClick: () => send(suggestedReplies.sexual) },
   ].filter(Boolean)
-  const showSuggestions = suggestedRepliesEnabled && suggestedReplies && suggestions.length > 0 && !sending && !input.trim() && !(spriteMode === 'FULL' && captionsHidden)
+  const showSuggestions = suggestedRepliesEnabled && suggestedReplies && suggestions.length > 0 && !sending && !(spriteMode === 'FULL' && captionsHidden)
 
   const handleBack = () => {
     if (window.history.state?.idx > 0) {
