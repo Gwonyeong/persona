@@ -12,7 +12,6 @@ import { isVideoUrl, CrossfadeMedia, SpriteMedia } from '../../components/Sprite
 // 단톡방 메시지당 마스크 비용 — 서버 routes/groupChats.js와 동기. 모델별(기본1/고급4) + 음성 추가요금.
 const GROUP_MODEL_COSTS = { BASIC: 1, ADVANCED: 4 }
 const GROUP_VOICE_SURCHARGE = 4
-const GROUP_NSFW_VOICE_EXTRA = 3
 // 표정영상 해금 비용 — 서버 routes/groupChats.js의 EMOTION_VIDEO_MASK_COST와 동기.
 const EMOTION_VIDEO_MASK_COST = 10
 
@@ -315,8 +314,8 @@ export default function GroupChat() {
   const isConcept = groupChat?.conceptData != null
 
   const safetyMode = groupChat?.safetyMode !== false // 기본 SFW
-  // 이번 메시지 마스크 비용 — 모델(기본1/고급4) + 음성 추가요금(+4, NSFW 음성 +3).
-  const msgCost = GROUP_MODEL_COSTS[chatModel] + (voiceMode ? GROUP_VOICE_SURCHARGE + (safetyMode ? 0 : GROUP_NSFW_VOICE_EXTRA) : 0)
+  // 이번 메시지 마스크 비용 — 모델(기본1/고급4) + 음성 추가요금(+4).
+  const msgCost = GROUP_MODEL_COSTS[chatModel] + (voiceMode ? GROUP_VOICE_SURCHARGE : 0)
   // 표정 이미지 출력 방식 — 서버(GroupChat.spriteMode) 값. 'BUBBLE'(기본) | 'OFF'(없음). 설정 페이지에서 변경.
   const spriteMode = groupChat?.spriteMode === 'OFF' ? 'OFF' : 'BUBBLE'
   const toggleDisabled = withUserCount === 0 && !isInPerson // IN_PERSON으로 전환할 멤버가 없음

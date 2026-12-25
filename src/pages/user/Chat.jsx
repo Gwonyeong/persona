@@ -20,6 +20,7 @@ import { formatChatTime } from '../../lib/timeFormat'
 import { formatVirtualTimeParts } from '../../lib/virtualTime'
 import { isVideoUrl, SpriteMedia, CrossfadeMedia, SpriteSoundToggle } from '../../components/SpriteMedia'
 import { trackVoiceAudio } from '../../lib/spriteSound'
+import { createReplyPacer } from '../../lib/replyPacer'
 import PrologueOverlay, { extractPrologue } from '../../components/PrologueOverlay'
 // import AdBanner from '../../components/AdBanner'
 
@@ -723,12 +724,13 @@ export default function Chat() {
 
   // 캐릭터가 흥분 상태로 진입할 때 음성 버튼 위에 "목소리 켜보세요" 툴팁 표시. 빠져나오면 자동 닫힘.
   // 음성 턴의 ~80% 가 흥분 모드라 여기가 음성 전환의 핵심 지점. 이미 켜져 있거나 보이스 없는 캐릭터면 띄우지 않고,
-  // 액션 메뉴가 접혀 있으면 버튼이 안 보이므로 펼쳐준다.
+  // 버튼이 접혀 있으면 안 보이므로 펼쳐준다 (FULL 모드는 상단 패널, 그 외는 입력창 액션 메뉴).
   useEffect(() => {
     const isExcited = !!characterStatus?.isExcited
     if (!prevExcitedRef.current && isExcited) {
       if (!voiceMode && conversation?.character?.voiceId) {
-        setShowInputButtons(true)
+        if (spriteMode === 'FULL') setShowStatusPanel(true)
+        else setShowInputButtons(true)
         setExcitedTooltipVisible(true)
       }
     } else if (prevExcitedRef.current && !isExcited) {
@@ -1041,6 +1043,16 @@ export default function Chat() {
     setIsPlayingAll(false)
   }, [])
 
+  const pacerRef = useRef(null)
+  // 방을 나가거나 다른 방으로 옮기면 남은 글자 전개를 멈춘다 (답변은 이미 서버에 저장돼 있다).
+  useEffect(() => () => {
+    if (!pacerRef.current) return
+    pacerRef.current.cancel()
+    pacerRef.current = null
+    setShowTyping(false)
+    setSending(false)
+  }, [id])
+
   // ── 흥분 장면 다시보기 (replay) ─────────────────────────────────────────────
   // 일반 → AROUSED_* 로 넘어간 첫 CHARACTER 말풍선부터 끝까지, 말풍선마다 배경을 그 시점 sprite(해금 영상 우선)로
   // 바꾸면서 음성을 이어 재생한다. 음성이 없는 말풍선은 글자 수에 비례한 시간만큼 머문 뒤 넘어간다.
@@ -1193,8 +1205,61 @@ export default function Chat() {
     // 새 라운드마다 fresh roundId — 이전 라운드의 잔여 버블과 섞이지 않게.
     const roundId = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
+    // 음성은 해당 버블이 화면에 나오기 시작할 때 재생한다.
+    let startedCharacters = 0
+    let waitingAudios = []
+    const releaseAudios = () => {
+      const ready = waitingAudios.filter((a) => a.characterIndex < startedCharacters)
+      if (ready.length === 0) return
+      waitingAudios = waitingAudios.filter((a) => a.characterIndex >= startedCharacters)
+      audioQueueRef.current.push(...ready.map((a) => a.audioUrl))
+      playFromQueue()
+    }
+
+    // 받은 글을 바로 뿌리지 않고 읽기 좋은 속도로 보여준다. 같은 idx 는 기존 버블의 content 를 갱신한다.
+    const showBubble = ({ idx, role, content, complete }) => {
+      setMessages((prev) => {
+        // 1) tempUserMsg → confirmedUserMsg 보장
+        const base = prev.some((m) => m.id === tempUserMsg.id)
+          ? [...prev.filter((m) => m.id !== tempUserMsg.id), confirmedUserMsg]
+          : prev
+        // 2) 같은 round + idx 의 기존 버블 찾아 갱신, 없으면 추가
+        const existingI = base.findIndex(
+          (m) => m._round === roundId && m._streamIdx === idx,
+        )
+        if (existingI >= 0) {
+          const updated = [...base]
+          updated[existingI] = {
+            ...updated[existingI],
+            role,
+            content,
+            _streaming: !complete,
+          }
+          return updated
+        }
+        return [
+          ...base,
+          {
+            role,
+            content,
+            _round: roundId,
+            _streamIdx: idx,
+            _streaming: !complete,
+          },
+        ]
+      })
+    }
+    pacerRef.current?.cancel()
+    const pacer = createReplyPacer({
+      onShow: showBubble,
+      onTyping: setShowTyping,
+      onCharacterStart: (n) => { startedCharacters = n + 1; releaseAudios() },
+    })
+    pacerRef.current = pacer
+
     // 실패 시 호출 — 이번 라운드 버블 제거 + 재시도 또는 에러 표시.
     const handleRoundFailure = (data) => {
+      pacer.cancel()
       stopAllPlayback()
       setMessages((prev) => prev.filter((m) => m._round !== roundId))
       // 콘텐츠 차단은 모델이 거부한 결정적 실패다. 자동 재시도해도 똑같이 막히므로
@@ -1220,46 +1285,14 @@ export default function Chat() {
       await api.stream(`/conversations/${id}/messages`, body, (event, data) => {
         switch (event) {
           case 'delta': {
-            // 라이브 모드: Grok 토큰 단위 스트리밍. 같은 idx에 대한 delta는 기존 버블의 content를 갱신.
-            const { idx, role, content, complete } = data
-            setShowTyping(false)
-            setMessages((prev) => {
-              // 1) tempUserMsg → confirmedUserMsg 보장
-              const base = prev.some((m) => m.id === tempUserMsg.id)
-                ? [...prev.filter((m) => m.id !== tempUserMsg.id), confirmedUserMsg]
-                : prev
-              // 2) 같은 round + idx 의 기존 버블 찾아 갱신, 없으면 추가
-              const existingI = base.findIndex(
-                (m) => m._round === roundId && m._streamIdx === idx,
-              )
-              if (existingI >= 0) {
-                const updated = [...base]
-                updated[existingI] = {
-                  ...updated[existingI],
-                  role,
-                  content,
-                  _streaming: !complete,
-                }
-                return updated
-              }
-              return [
-                ...base,
-                {
-                  role,
-                  content,
-                  _round: roundId,
-                  _streamIdx: idx,
-                  _streaming: !complete,
-                },
-              ]
-            })
+            pacer.push(data)
             break
           }
           case 'audio': {
-            // 서버 TTS 도착 — 즉시 큐에 추가하여 순차 재생 (라이브 모드에선 버블이 이미 등장한 뒤)
+            // 서버 TTS 도착 — 해당 버블이 이미 나왔으면 바로, 아니면 나올 때 큐에 넣어 순차 재생
             // 광고 표시 중이면 playFromQueue 가 자체적으로 보류한다 (닫힌 뒤 이어서 재생).
-            audioQueueRef.current.push(data.audioUrl)
-            playFromQueue()
+            waitingAudios.push(data)
+            releaseAudios()
             break
           }
           case 'voice_unavailable': {
@@ -1274,102 +1307,104 @@ export default function Chat() {
           case 'done': {
             const { responseMessages } = data
             const rawCharMsgs = responseMessages.filter((m) => m.role === 'CHARACTER' || m.role === 'NARRATION')
-            // 호감도가 오른 경우 마지막 캐릭터 메시지에 affinityUp 부착할 인덱스
-            let lastCharIdxInCharMsgs = -1
-            for (let i = rawCharMsgs.length - 1; i >= 0; i--) {
-              if (rawCharMsgs[i].role === 'CHARACTER') { lastCharIdxInCharMsgs = i; break }
-            }
-            setMessages((prev) => {
-              const base = prev.filter((m) => m.id !== tempUserMsg.id)
-              const hasUser = base.some((m) => m === confirmedUserMsg || (m.role === 'USER' && m.content === text && m.createdAt === confirmedUserMsg.createdAt))
-              const withUser = hasUser ? base : [...base, confirmedUserMsg]
-              // delta로 적재된 라운드 버블에 메타데이터 병합 (_streamIdx 매칭)
-              // 최종 답변에 없는 버블(서버가 걸러낸 상태값 등)은 화면에서도 지운다.
-              const merged = withUser.filter((m) => !(m._round === roundId && typeof m._streamIdx === 'number' && !rawCharMsgs[m._streamIdx])).map((m) => {
-                if (m._round === roundId && typeof m._streamIdx === 'number') {
-                  const final = rawCharMsgs[m._streamIdx]
-                  const isLast = m._streamIdx === lastCharIdxInCharMsgs
-                  return {
-                    ...m,
-                    role: final.role,
-                    content: final.content, // delta 누락분 보정 (서버 권위)
-                    emotion: final.emotion,
-                    createdAt: final.createdAt,
-                    audioUrl: final.audioUrl,
-                    _streaming: false,
-                    ...(isLast && data.affinityChange > 0 ? { affinityUp: true } : {}),
-                  }
-                }
-                return m
-              })
-              // 라운드에 등록된 _streamIdx 들의 집합
-              const seenIdx = new Set(
-                merged
-                  .filter((m) => m._round === roundId && typeof m._streamIdx === 'number')
-                  .map((m) => m._streamIdx),
-              )
-              // 스트리밍 누락분 (delta 실패 등) — 서버 응답에만 있는 메시지를 끝에 추가
-              for (let i = 0; i < rawCharMsgs.length; i++) {
-                if (seenIdx.has(i)) continue
-                const final = rawCharMsgs[i]
-                const isLast = i === lastCharIdxInCharMsgs
-                merged.push({
-                  ...final,
-                  _round: roundId,
-                  _streamIdx: i,
-                  _streaming: false,
-                  ...(isLast && data.affinityChange > 0 ? { affinityUp: true } : {}),
-                })
-              }
-              return merged
-            })
-            const lastCharMsg = rawCharMsgs[rawCharMsgs.length - 1]
-            if (lastCharMsg?.emotion) setCurrentEmotion(lastCharMsg.emotion)
-            setSuggestedReplies(data.suggestedReplies || null)
-            setShowTyping(false)
-            setSending(false)
-            window.gtag?.('event', 'chat_message', { conversation_id: id })
-            // 마이페이지에서 직접 알림을 끈 유저에게는 다시 권하지 않는다.
-            if (!pushPromptShownRef.current && token && user?.pushEnabled !== false) {
-              getPushPermissionStatus().then((status) => {
-                if (status === 'default') {
-                  pushPromptShownRef.current = true
-                  setShowPushPrompt(true)
-                }
-              })
-            }
-            // Safety ON 상태에서 유저가 성적 시도 → 세이프티 모드를 끌 수 있음을 안내 (세션당 1회).
-            // 인증 여부와 무관하게 노출. 인증 상태에 따라 CTA만 분기 (모달 UI에서 처리).
-            if (
-              data.userNsfwAttempt === true
-              && !adultVerifyPromptShownRef.current
-            ) {
-              adultVerifyPromptShownRef.current = true
-              setShowAdultVerifyPrompt(true)
-              window.gtag?.('event', 'nsfw_attempt_detected', {
-                conversation_id: id,
-                adult_verified: user?.adultVerified ? 1 : 0,
-              })
-            }
-            if (data.affinity !== undefined) {
-              setConversation((prev) => ({ ...prev, affinity: data.affinity }))
-            }
-            if (data.characterStatus) {
-              setCharacterStatus(data.characterStatus)
-            }
-            // AI가 선택한 배경은 표정 sprite의 backdrop으로만 사용 — 채팅방 자체 배경(backgroundImage)은 건드리지 않음
-            if (data.spriteBackgroundImage !== undefined) {
-              setSpriteBackgroundImage(data.spriteBackgroundImage)
-            }
-            // 무료 보이스 사용 시 잔여 횟수 동기화 (서버 진실)
+            // 무료 보이스 사용 시 잔여 횟수 동기화 (서버 진실) — 글자가 다 나오기 전에 방을 나가도 반영되게 먼저 한다.
             if (data.consumedFreeVoice && typeof data.freeVoiceUses === 'number' && user) {
               setUser({ ...user, freeVoiceUses: data.freeVoiceUses })
             }
-            // 기억 추출은 응답 저장 뒤 비동기로 끝난다. 잠시 뒤 슬롯/삭제 이벤트를 갱신한다.
-            memoryRefreshTimersRef.current.forEach(clearTimeout)
-            memoryRefreshTimersRef.current = [4000, 12000].map((delay) =>
-              setTimeout(refreshMemorySnapshot, delay),
-            )
+            pacer.finish(rawCharMsgs, () => {
+              // 호감도가 오른 경우 마지막 캐릭터 메시지에 affinityUp 부착할 인덱스
+              let lastCharIdxInCharMsgs = -1
+              for (let i = rawCharMsgs.length - 1; i >= 0; i--) {
+                if (rawCharMsgs[i].role === 'CHARACTER') { lastCharIdxInCharMsgs = i; break }
+              }
+              setMessages((prev) => {
+                const base = prev.filter((m) => m.id !== tempUserMsg.id)
+                const hasUser = base.some((m) => m === confirmedUserMsg || (m.role === 'USER' && m.content === text && m.createdAt === confirmedUserMsg.createdAt))
+                const withUser = hasUser ? base : [...base, confirmedUserMsg]
+                // delta로 적재된 라운드 버블에 메타데이터 병합 (_streamIdx 매칭)
+                // 최종 답변에 없는 버블(서버가 걸러낸 상태값 등)은 화면에서도 지운다.
+                const merged = withUser.filter((m) => !(m._round === roundId && typeof m._streamIdx === 'number' && !rawCharMsgs[m._streamIdx])).map((m) => {
+                  if (m._round === roundId && typeof m._streamIdx === 'number') {
+                    const final = rawCharMsgs[m._streamIdx]
+                    const isLast = m._streamIdx === lastCharIdxInCharMsgs
+                    return {
+                      ...m,
+                      role: final.role,
+                      content: final.content, // delta 누락분 보정 (서버 권위)
+                      emotion: final.emotion,
+                      createdAt: final.createdAt,
+                      audioUrl: final.audioUrl,
+                      _streaming: false,
+                      ...(isLast && data.affinityChange > 0 ? { affinityUp: true } : {}),
+                    }
+                  }
+                  return m
+                })
+                // 라운드에 등록된 _streamIdx 들의 집합
+                const seenIdx = new Set(
+                  merged
+                    .filter((m) => m._round === roundId && typeof m._streamIdx === 'number')
+                    .map((m) => m._streamIdx),
+                )
+                // 스트리밍 누락분 (delta 실패 등) — 서버 응답에만 있는 메시지를 끝에 추가
+                for (let i = 0; i < rawCharMsgs.length; i++) {
+                  if (seenIdx.has(i)) continue
+                  const final = rawCharMsgs[i]
+                  const isLast = i === lastCharIdxInCharMsgs
+                  merged.push({
+                    ...final,
+                    _round: roundId,
+                    _streamIdx: i,
+                    _streaming: false,
+                    ...(isLast && data.affinityChange > 0 ? { affinityUp: true } : {}),
+                  })
+                }
+                return merged
+              })
+              const lastCharMsg = rawCharMsgs[rawCharMsgs.length - 1]
+              if (lastCharMsg?.emotion) setCurrentEmotion(lastCharMsg.emotion)
+              setSuggestedReplies(data.suggestedReplies || null)
+              setShowTyping(false)
+              setSending(false)
+              window.gtag?.('event', 'chat_message', { conversation_id: id })
+              // 마이페이지에서 직접 알림을 끈 유저에게는 다시 권하지 않는다.
+              if (!pushPromptShownRef.current && token && user?.pushEnabled !== false) {
+                getPushPermissionStatus().then((status) => {
+                  if (status === 'default') {
+                    pushPromptShownRef.current = true
+                    setShowPushPrompt(true)
+                  }
+                })
+              }
+              // Safety ON 상태에서 유저가 성적 시도 → 세이프티 모드를 끌 수 있음을 안내 (세션당 1회).
+              // 인증 여부와 무관하게 노출. 인증 상태에 따라 CTA만 분기 (모달 UI에서 처리).
+              if (
+                data.userNsfwAttempt === true
+                && !adultVerifyPromptShownRef.current
+              ) {
+                adultVerifyPromptShownRef.current = true
+                setShowAdultVerifyPrompt(true)
+                window.gtag?.('event', 'nsfw_attempt_detected', {
+                  conversation_id: id,
+                  adult_verified: user?.adultVerified ? 1 : 0,
+                })
+              }
+              if (data.affinity !== undefined) {
+                setConversation((prev) => ({ ...prev, affinity: data.affinity }))
+              }
+              if (data.characterStatus) {
+                setCharacterStatus(data.characterStatus)
+              }
+              // AI가 선택한 배경은 표정 sprite의 backdrop으로만 사용 — 채팅방 자체 배경(backgroundImage)은 건드리지 않음
+              if (data.spriteBackgroundImage !== undefined) {
+                setSpriteBackgroundImage(data.spriteBackgroundImage)
+              }
+              // 기억 추출은 응답 저장 뒤 비동기로 끝난다. 잠시 뒤 슬롯/삭제 이벤트를 갱신한다.
+              memoryRefreshTimersRef.current.forEach(clearTimeout)
+              memoryRefreshTimersRef.current = [4000, 12000].map((delay) =>
+                setTimeout(refreshMemorySnapshot, delay),
+              )
+            })
             break
           }
           case 'error':
@@ -1379,6 +1414,7 @@ export default function Chat() {
         }
       })
     } catch (error) {
+      pacer.cancel()
       console.error(error)
       // 미성년 성적 콘텐츠 검열 차단 — 재시도/환불 안내 대신 명확한 검열 메시지.
       if (error.data?.error === 'MINOR_CONTENT_BLOCKED' || error.message === 'MINOR_CONTENT_BLOCKED') {
@@ -1767,6 +1803,78 @@ export default function Chat() {
     </button>
   )
 
+  // 음성 버튼 — FULL(전체 배경) 모드는 상단 채팅 모델 버튼 왼쪽, 그 외 모드는 입력창 액션 메뉴 안 (역시 모델 버튼 왼쪽)
+  const voiceButton = (character.voiceId || tourActive) && (
+    <div className="relative">
+      {excitedTooltipVisible && characterStatus?.isExcited && (
+        <div
+          ref={excitedTooltipRef}
+          onClick={() => voiceButtonRef.current?.click()}
+          className={`absolute right-0 px-3 py-2 bg-red-600 text-white text-xs font-semibold rounded-lg shadow-lg whitespace-nowrap animate-slide-up z-30 cursor-pointer ${
+            spriteMode === 'FULL' ? 'top-full mt-2' : 'bottom-full mb-2'
+          }`}
+          style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+        >
+          {t('chat.excitedVoiceTooltip')}
+          <div className={`absolute right-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent ${
+            spriteMode === 'FULL' ? 'bottom-full border-b-[6px] border-b-red-600' : 'top-full border-t-[6px] border-t-red-600'
+          }`} />
+        </div>
+      )}
+      <button
+        ref={voiceButtonRef}
+        onClick={() => {
+          if (tourActive && !character.voiceId) return
+          setExcitedTooltipVisible(false)
+          setVoiceMode((v) => {
+            const next = !v
+            api.patch(`/conversations/${id}/voice-mode`, { enabled: next }).catch(() => {})
+            return next
+          })
+        }}
+        disabled={!token || (tourActive && !character.voiceId)}
+        className={`relative h-7 pl-2 pr-2.5 rounded-full flex items-center gap-1 shadow transition-colors whitespace-nowrap ${
+          voiceMode
+            ? 'bg-emerald-600/90 hover:bg-emerald-500/90 text-white'
+            : 'bg-gray-800/80 hover:bg-gray-700/80 text-white'
+        } ${
+          characterStatus?.isExcited && !voiceMode
+            ? 'ring-2 ring-red-400 animate-pulse'
+            : characterStatus?.isExcited
+              ? 'ring-2 ring-red-400'
+              : voiceMode
+                ? 'ring-1 ring-emerald-300'
+                : canUseFreeVoice
+                  ? 'ring-2 ring-emerald-400'
+                  : 'ring-1 ring-white/25'
+        } disabled:opacity-40`}
+        aria-pressed={voiceMode}
+        aria-label={voiceMode ? t('chat.voiceBtnOn') : t('chat.voiceBtnOff')}
+        style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+        data-onboarding-target="voice-btn"
+      >
+        {/* 꺼진 상태도 '음소거(✕)'가 아니라 '켤 수 있는 음성'으로 읽히게 — 파동 1줄 + 라벨 + 추가요금 */}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          {voiceMode && <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />}
+        </svg>
+        <span className="text-[11px] font-semibold leading-none">
+          {voiceMode ? t('chat.voiceBtnOn') : t('chat.voiceBtnOff')}
+        </span>
+        {canUseFreeVoice ? (
+          <span className="text-[9px] font-bold leading-none px-1 py-0.5 rounded-full bg-emerald-300 text-emerald-900">
+            {t('chat.voiceBtnFree', { count: remainingFreeVoiceUses })}
+          </span>
+        ) : (
+          <span className={`text-[10px] font-bold leading-none flex items-center gap-px ${voiceMode ? 'text-emerald-200' : 'text-gray-300'}`}>
+            +4<MaskIcon className="text-[10px]" />
+          </span>
+        )}
+      </button>
+    </div>
+  )
+
   // FULL 모드 세로 배치 — 상단 overlay(상태 패널·액션 버튼) → 해금 바 → 채팅창 순으로 절대 겹치지 않게.
   // 기본은 채팅창 40% 지점 시작 + 해금 바는 그 바로 위. 상단 overlay 가 길게 내려오는 기기/상태에선
   // 해금 바가 overlay 아래로, 채팅창은 다시 그 아래로 밀린다. (채팅창 pt-10 = 40px 그라데이션 여백)
@@ -1798,72 +1906,7 @@ export default function Chat() {
       <div className={`absolute right-0 top-0 bg-gray-900/75 border border-gray-800/50 rounded-full pl-1.5 pr-0.5 py-0.5 flex items-center gap-1.5 origin-right transition-all duration-300 ease-out ${
         showInputButtons ? 'opacity-100 scale-x-100 pointer-events-auto' : 'opacity-0 scale-x-0 pointer-events-none'
       }`}>
-      {(character.voiceId || tourActive) && (
-        <div className="relative">
-          {excitedTooltipVisible && characterStatus?.isExcited && (
-            <div
-              ref={excitedTooltipRef}
-              onClick={() => voiceButtonRef.current?.click()}
-              className="absolute bottom-full right-0 mb-2 px-3 py-2 bg-red-600 text-white text-xs font-semibold rounded-lg shadow-lg whitespace-nowrap animate-slide-up z-30 cursor-pointer"
-              style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-            >
-              {t('chat.excitedVoiceTooltip')}
-              <div className="absolute top-full right-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-red-600" />
-            </div>
-          )}
-          <button
-            ref={voiceButtonRef}
-            onClick={() => {
-              if (tourActive && !character.voiceId) return
-              setExcitedTooltipVisible(false)
-              setVoiceMode((v) => {
-                const next = !v
-                api.patch(`/conversations/${id}/voice-mode`, { enabled: next }).catch(() => {})
-                return next
-              })
-            }}
-            disabled={!token || (tourActive && !character.voiceId)}
-            className={`relative h-7 pl-2 pr-2.5 rounded-full flex items-center gap-1 shadow transition-colors whitespace-nowrap ${
-              voiceMode
-                ? 'bg-emerald-600/90 hover:bg-emerald-500/90 text-white'
-                : 'bg-gray-800/80 hover:bg-gray-700/80 text-white'
-            } ${
-              characterStatus?.isExcited && !voiceMode
-                ? 'ring-2 ring-red-400 animate-pulse'
-                : characterStatus?.isExcited
-                  ? 'ring-2 ring-red-400'
-                  : voiceMode
-                    ? 'ring-1 ring-emerald-300'
-                    : canUseFreeVoice
-                      ? 'ring-2 ring-emerald-400'
-                      : 'ring-1 ring-white/25'
-            } disabled:opacity-40`}
-            aria-pressed={voiceMode}
-            aria-label={voiceMode ? t('chat.voiceBtnOn') : t('chat.voiceBtnOff')}
-            style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-            data-onboarding-target="voice-btn"
-          >
-            {/* 꺼진 상태도 '음소거(✕)'가 아니라 '켤 수 있는 음성'으로 읽히게 — 파동 1줄 + 라벨 + 추가요금 */}
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-              {voiceMode && <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />}
-            </svg>
-            <span className="text-[11px] font-semibold leading-none">
-              {voiceMode ? t('chat.voiceBtnOn') : t('chat.voiceBtnOff')}
-            </span>
-            {canUseFreeVoice ? (
-              <span className="text-[9px] font-bold leading-none px-1 py-0.5 rounded-full bg-emerald-300 text-emerald-900">
-                {t('chat.voiceBtnFree', { count: remainingFreeVoiceUses })}
-              </span>
-            ) : (
-              <span className={`text-[10px] font-bold leading-none flex items-center gap-px ${voiceMode ? 'text-emerald-200' : 'text-gray-300'}`}>
-                +{safetyMode === false ? 7 : 4}<MaskIcon className="text-[10px]" />
-              </span>
-            )}
-          </button>
-        </div>
-      )}
+      {spriteMode !== 'FULL' && voiceButton}
       {IMAGE_GEN_ENABLED && (
       <button
         onClick={() => {
@@ -2265,7 +2308,12 @@ export default function Chat() {
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
                 </svg>
               </button>
-              {spriteMode === 'FULL' && modelButton}
+              {spriteMode === 'FULL' && (
+                <div className="relative">
+                  {voiceButton && <div className="absolute right-full top-0 mr-1.5">{voiceButton}</div>}
+                  {modelButton}
+                </div>
+              )}
               {chatStyles?.hasNewStyle && (
                 <div className="absolute right-0 top-full mt-1.5 px-2.5 py-1 rounded-md bg-emerald-500 text-emerald-950 text-[10px] font-bold whitespace-nowrap shadow-lg pointer-events-none">
                   새 스타일! 설정에서 적용해보세요
@@ -2667,7 +2715,8 @@ export default function Chat() {
           )}
           <div className="flex gap-2 items-end">
             <textarea ref={textareaRef} value={input} maxLength={300} onChange={(e) => { setInput(e.target.value.slice(0, 300)); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 116) + 'px' }} placeholder={t('chat.inputPlaceholder')} rows={1} className="flex-1 h-10 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-indigo-500 focus:outline-none resize-none" />
-            {spriteMode === 'FULL' && <div className="h-10 flex items-center flex-shrink-0">{actionMenu}</div>}
+            {/* FULL 모드에선 음성·모델 버튼이 상단에 있어 메뉴에 남는 게 없다 (이미지 생성을 다시 켤 때만 필요) */}
+            {spriteMode === 'FULL' && IMAGE_GEN_ENABLED && <div className="h-10 flex items-center flex-shrink-0">{actionMenu}</div>}
             <button
               onClick={handleInsertParens}
               type="button"
@@ -2681,8 +2730,8 @@ export default function Chat() {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
               {(() => {
                 const voiceActive = voiceMode && character?.voiceId
-                // 흥분 모드(NSFW)는 보이스 추가요금 +3 (서버 computeChatMaskCost와 일치)
-                const voiceSurcharge = voiceActive && !canUseFreeVoice ? (safetyMode === false ? 7 : 4) : 0
+                // 서버 computeChatMaskCost와 일치
+                const voiceSurcharge = voiceActive && !canUseFreeVoice ? 4 : 0
                 const cost = (chatModel === 'ADVANCED' ? 3 : 1) + voiceSurcharge
                 return (
                   <span className="absolute inset-0 flex items-center justify-center pointer-events-none">

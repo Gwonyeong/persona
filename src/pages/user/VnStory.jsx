@@ -413,7 +413,7 @@ export default function VnStory() {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
                 {/* 마스크 소모 배지 (V1 전송버튼처럼) */}
                 <span className="absolute -bottom-1 -right-1 flex items-center gap-px text-[9px] font-bold leading-none text-white bg-black/70 px-1 py-0.5 rounded-full pointer-events-none">
-                  -{(MODEL_COSTS[chatModel] ?? MODEL_COSTS.BASIC) + (voiceOn && character?.voiceId ? 4 + (isNsfw ? 3 : 0) : 0)}<MaskIcon style={{ width: '0.8em', height: '0.8em' }} />
+                  -{(MODEL_COSTS[chatModel] ?? MODEL_COSTS.BASIC) + (voiceOn && character?.voiceId ? 4 : 0)}<MaskIcon style={{ width: '0.8em', height: '0.8em' }} />
                 </span>
               </button>
             </div>
