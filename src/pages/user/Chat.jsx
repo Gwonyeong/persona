@@ -23,9 +23,8 @@ import { createReplyPacer } from '../../lib/replyPacer'
 import PrologueOverlay, { extractPrologue } from '../../components/PrologueOverlay'
 // import AdBanner from '../../components/AdBanner'
 
-// 이미지 생성 기능 임시 비활성화 (현재 SFW 이미지만 생성되어 UI에서 잠시 내림).
-// 되돌리려면 true 로만 변경하면 버튼·투어 스텝이 다시 노출된다.
-const IMAGE_GEN_ENABLED = false
+// 채팅 사진 요청. 서버는 대화의 세이프티 설정과 무관하게 착의 일상 사진만 만든다.
+const IMAGE_GEN_ENABLED = true
 
 function getImageUrl(filePath) {
   if (!filePath) return null
@@ -1184,7 +1183,7 @@ export default function Chat() {
   // overrideText가 문자열이면 그 텍스트를 즉시 전송(추천답변 클릭 등). 아니면 입력창(input) 값 전송.
   // (onClick={send}로 이벤트가 넘어오는 경우도 문자열이 아니므로 input 경로로 처리됨)
   const send = async (overrideText) => {
-    if (sending) return
+    if (sending || generatingImage) return
     const text = (typeof overrideText === 'string' ? overrideText : input).trim()
     if (!text) return
     stopReplay()
@@ -1468,7 +1467,7 @@ export default function Chat() {
   }
 
   const handleGenerateImage = async ({ selfie } = {}) => {
-    if (generatingImage || !token) return
+    if (generatingImage || sending || !token) return
     setShowImageGenModal(false)
     setGeneratingImage(true)
     try {
@@ -1946,7 +1945,7 @@ export default function Chat() {
             setPreviewFeedImages(shuffled.slice(0, 3))
           }).catch(() => {})
         }}
-        disabled={generatingImage || !token}
+        disabled={generatingImage || sending || !token}
         className="w-7 h-7 rounded-full bg-gray-800/80 hover:bg-gray-700/80 disabled:opacity-40 flex items-center justify-center shadow transition-colors"
         style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         data-onboarding-target="image-gen-btn"
@@ -2731,7 +2730,7 @@ export default function Chat() {
             >
               <span className="text-[15px] font-mono leading-none">( )</span>
             </button>
-            <button onClick={send} disabled={!input.trim() || sending} className="relative w-10 h-10 flex-shrink-0 flex items-center justify-center bg-indigo-600 text-white rounded-xl hover:bg-indigo-500 disabled:opacity-30 transition-colors" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
+            <button onClick={send} disabled={!input.trim() || sending || generatingImage} className="relative w-10 h-10 flex-shrink-0 flex items-center justify-center bg-indigo-600 text-white rounded-xl hover:bg-indigo-500 disabled:opacity-30 transition-colors" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
               {(() => {
                 const voiceActive = voiceMode && character?.voiceId
