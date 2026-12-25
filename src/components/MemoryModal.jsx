@@ -7,6 +7,7 @@ import MaskIcon from './MaskIcon'
 const MAX_FACT_LEN = 100
 const MAX_BACKGROUND_LEN = 500
 const MAX_ADDRESS_LEN = 20
+const MAX_PERSONALITY_LEN = 1600
 // 캐릭터의 상황·직업·거주지. 처음부터 들어 있고 슬롯을 차지하지 않는다.
 const BACKGROUND_LABELS = {
   'background.premise': 'memory.modal.backgroundPremise',
@@ -44,6 +45,9 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   const [editPinned, setEditPinned] = useState(true)
   const [editOrig, setEditOrig] = useState('') // race 방어용 — 편집 시작 시점의 원문
   const [saving, setSaving] = useState(false)
+  // 캐릭터 정보 슬롯: null | 'unlock'(마스크 확인) | 'rename' | 'delete'
+  const [slotPanel, setSlotPanel] = useState(null)
+  const [slotName, setSlotName] = useState('')
 
   const fetchState = () => {
     if (!conversationId) return
@@ -99,11 +103,14 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     .sort((a, b) => infoOrder.indexOf(a.item.key) - infoOrder.indexOf(b.item.key))
   const memoryEntries = entries.filter(({ item }) => !isBackground(item))
   const used = slotsUsed(ltm)
-  const address = state?.address // { value, context, preset, pinned, custom }
-  const relationship = state?.relationship // { value, preset, pinned, custom }
-  // 호칭·관계는 기억 목록이 아니라 각자의 주소에 저장한다.
-  const profile = { address, relationship }[editingIdx]
-  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : profile || isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
+  const address = state?.address // { value, context, pinned, custom }
+  const relationship = state?.relationship // { value, pinned, custom }
+  const personality = state?.personality // { value, custom } — 성격을 고칠 수 없는 캐릭터는 null
+  const infoSlots = state?.infoSlots // { items: [{ id, name, active }], free, unlockCost, maxNameLen }
+  const activeSlot = infoSlots?.items.find((s) => s.active)
+  // 호칭·관계·성격은 기억 목록이 아니라 각자의 주소에 저장한다.
+  const profile = { address, relationship, personality }[editingIdx]
+  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : editingIdx === 'personality' ? MAX_PERSONALITY_LEN : profile || isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
   const total = slot?.count ?? 10
   const capReached = slot?.capReached ?? false
   const isFull = used >= total
@@ -115,6 +122,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       longTermMemory: res.longTermMemory,
       address: res.address || state?.address,
       relationship: res.relationship || state?.relationship,
+      personality: res.personality || state?.personality,
       slot: { ...state?.slot, ...(res.slot || {}), used: slotsUsed(res.longTermMemory) },
     }
     setState(next)
@@ -129,8 +137,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       return setToast({ kind: 'error', text: t('memory.modal.staleError') })
     }
     if (code === 'ADDRESS_INVALID') return setToast({ kind: 'error', text: t('memory.modal.addressInvalid') })
-    if (code === 'ADDRESS_PRESET') return setToast({ kind: 'error', text: t('memory.modal.addressPreset') })
-    if (code === 'RELATIONSHIP_PRESET') return setToast({ kind: 'error', text: t('memory.modal.relationshipPreset') })
+    if (code === 'INSUFFICIENT_MASKS') return setToast({ kind: 'error', text: t('memory.modal.insufficientMasks') })
     if (code === 'FACT_TOO_LONG') return setToast({ kind: 'error', text: t('memory.modal.tooLong', { max: maxLen }) })
     if (code === 'MINOR_CONTENT_BLOCKED') {
       return setToast({ kind: 'error', text: t(err?.data?.warned ? 'memory.modal.minorBlockedWarned' : 'memory.modal.minorBlocked') })
@@ -160,14 +167,13 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     setEditPinned(pinnedOf(item))
   }
 
-  // key 는 'address'(호칭) 또는 'relationship'(당신과의 관계)
+  // key 는 'address'(호칭) · 'relationship'(당신과의 관계) · 'personality'(성격)
   const openProfile = (key) => {
     const info = state[key]
-    if (info.preset) return setToast({ kind: 'error', text: t(`memory.modal.${key}Preset`) })
     setEditingIdx(key)
     setEditText(info.value)
     setEditOrig(info.value)
-    setEditPinned(info.pinned)
+    setEditPinned(!!info.pinned)
   }
 
   // 호칭·관계 저장. value 가 비면 캐릭터의 처음 값으로 되돌린다.
@@ -184,6 +190,26 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       setSaving(false)
     }
   }
+
+  // 슬롯 만들기·바꾸기·이름·삭제. 끝나면 바뀐 캐릭터 정보를 다시 불러온다.
+  const runSlot = async (request, message) => {
+    if (saving) return
+    setSaving(true)
+    try {
+      const res = await request()
+      if (typeof res?.masks === 'number') setUser({ ...user, masks: res.masks })
+      closeEdit()
+      setSlotPanel(null)
+      await fetchState()
+      setToast({ kind: 'success', text: t(message) })
+    } catch (err) {
+      toastFromErr(err)
+    } finally {
+      setSaving(false)
+    }
+  }
+  const slotUrl = `/memory/conversations/${conversationId}/info-slots`
+  const addSlot = (unlock) => runSlot(() => api.post(slotUrl, { unlock }), 'memory.modal.slotAdded')
 
   const handleSave = async () => {
     const text = editText.trim()
@@ -283,12 +309,14 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         autoFocus
         value={editText}
         onChange={(e) => setEditText(clampLen(e.target.value, maxLen))}
-        placeholder={t('memory.modal.newPlaceholder')}
-        rows={2}
+        placeholder={t(editingIdx === 'personality' ? 'memory.modal.personalityPlaceholder' : 'memory.modal.newPlaceholder')}
+        rows={editingIdx === 'personality' ? 8 : 2}
         className="w-full bg-transparent text-sm text-gray-100 placeholder-gray-500 resize-none leading-snug"
         style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
       />
       <div className="flex items-center justify-between mt-1.5">
+        {/* 성격은 대화로 바뀌지 않아 잠글 필요가 없다. */}
+        {editingIdx !== 'personality' && (
         <button
           onClick={() => setEditPinned((v) => !v)}
           className={`flex items-center gap-1 text-[11px] px-2 py-1 rounded-md transition-colors ${
@@ -299,7 +327,8 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
           <LockIcon filled={editPinned} />
           {t('memory.modal.pin')}
         </button>
-        <span className={`text-[10px] ${[...editText].length >= maxLen ? 'text-amber-300' : 'text-gray-500'}`}>
+        )}
+        <span className={`ml-auto text-[10px] ${[...editText].length >= maxLen ? 'text-amber-300' : 'text-gray-500'}`}>
           {[...editText].length}/{maxLen}
         </span>
       </div>
@@ -335,7 +364,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   )
 
   // 박스 한 칸. 호칭·캐릭터 정보·일반 기억이 같은 모양과 잠그기 버튼을 쓴다. onPin 이 없으면 잠그기 버튼을 숨긴다.
-  const renderBox = ({ id, label, text, note, pinned, onEdit, onPin }) => {
+  const renderBox = ({ id, label, text, list, note, pinned, onEdit, onPin }) => {
     const labelEl = label && <span className="block mb-0.5 text-[11px] font-semibold text-indigo-300">{t(label)}</span>
     if (editingIdx === id) return <div key={id}>{labelEl}{editor}</div>
     return (
@@ -353,7 +382,18 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
           style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
         >
           {labelEl}
-          <span className="text-xs text-gray-100 leading-snug whitespace-pre-wrap">{keepDots(text)}</span>
+          {list ? (
+            <span role="list" className="block space-y-1 text-xs text-gray-100 leading-snug">
+              {text.split('\n').filter((line) => line.trim()).map((line, n) => (
+                <span role="listitem" key={n} className="flex gap-1.5">
+                  <span aria-hidden="true" className="text-gray-500">•</span>
+                  <span className="min-w-0 flex-1">{keepDots(line)}</span>
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-xs text-gray-100 leading-snug whitespace-pre-wrap">{keepDots(text)}</span>
+          )}
           {note && <span className="block mt-0.5 text-[11px] text-gray-400 leading-snug">{note}</span>}
         </button>
         {onPin && (
@@ -389,13 +429,91 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     id: key,
     label: `memory.modal.${key}Label`,
     text: info.value,
+    list: key === 'personality',
     note: info.context,
     pinned: info.pinned,
     onEdit: () => openProfile(key),
-    onPin: info.preset ? null : () => saveProfile(key, info.value, !info.pinned, info.pinned ? 'memory.modal.unpinned' : 'memory.modal.pinned'),
+    onPin: key === 'personality' ? null : () => saveProfile(key, info.value, !info.pinned, info.pinned ? 'memory.modal.unpinned' : 'memory.modal.pinned'),
   })
   const addressBox = profileBox('address', address)
   const relationshipBox = profileBox('relationship', relationship)
+  const personalityBox = profileBox('personality', personality)
+
+  const slotLabel = (s) => s.name || (s.id === 'default' ? t('memory.modal.slotDefault') : t('memory.modal.slotUntitled', { n: infoSlots.items.indexOf(s) }))
+  const chipClass = 'h-8 max-w-full px-3 rounded-full border text-xs font-medium transition-colors disabled:opacity-60'
+  const tapStyle = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
+  const smallButton = (label, onClick, tone = 'bg-gray-700/60 text-gray-300') => (
+    <button onClick={onClick} disabled={saving} className={`h-8 px-3 rounded-md text-xs font-medium disabled:opacity-40 ${tone}`} style={tapStyle}>{label}</button>
+  )
+  const slotBar = infoSlots && (
+    <div className="mb-3">
+      <div className="flex flex-wrap gap-1.5">
+        {infoSlots.items.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => !s.active && runSlot(() => api.post(`${slotUrl}/${s.id}/activate`), 'memory.modal.slotChanged')}
+            disabled={saving}
+            aria-pressed={s.active}
+            className={`${chipClass} truncate ${s.active ? 'border-indigo-400 bg-indigo-500/25 text-white' : 'border-gray-700 bg-gray-800/70 text-gray-300'}`}
+            style={tapStyle}
+          >
+            {slotLabel(s)}
+          </button>
+        ))}
+        <button
+          onClick={() => (infoSlots.free > 0 ? addSlot(false) : setSlotPanel(slotPanel === 'unlock' ? null : 'unlock'))}
+          disabled={saving}
+          className={`${chipClass} flex items-center gap-1 border-dashed border-gray-600 text-gray-300`}
+          style={tapStyle}
+        >
+          + {t('memory.modal.slotAdd')}
+          {infoSlots.free > 0
+            ? <span className="text-indigo-300">{t('memory.modal.slotFree', { count: infoSlots.free })}</span>
+            : <><MaskIcon className="text-xs" />{infoSlots.unlockCost}</>}
+        </button>
+      </div>
+
+      {slotPanel === 'unlock' && (
+        <div className="mt-2 rounded-md border border-gray-700/60 bg-gray-800/70 px-3 py-2.5">
+          <p className="mb-2 text-xs text-gray-200">{t('memory.modal.slotUnlockConfirm', { cost: infoSlots.unlockCost })}</p>
+          <div className="flex gap-1.5">
+            {smallButton(t('memory.modal.slotUnlockAction'), () => addSlot(true), 'bg-indigo-600 text-white')}
+            {smallButton(t('memory.modal.cancel'), () => setSlotPanel(null))}
+          </div>
+        </div>
+      )}
+
+      {activeSlot && activeSlot.id !== 'default' && slotPanel !== 'unlock' && (
+        slotPanel === 'rename' ? (
+          <div className="mt-2 flex gap-1.5">
+            <input
+              autoFocus
+              value={slotName}
+              onChange={(e) => setSlotName(clampLen(e.target.value, infoSlots.maxNameLen))}
+              placeholder={t('memory.modal.slotNamePlaceholder')}
+              className="min-w-0 flex-1 h-8 rounded-md border border-gray-700 bg-gray-800/80 px-2.5 text-xs text-gray-100 placeholder-gray-500"
+              style={tapStyle}
+            />
+            {smallButton(t('memory.modal.save'), () => runSlot(() => api.put(`${slotUrl}/${activeSlot.id}`, { name: slotName }), 'memory.modal.slotRenamed'), 'bg-indigo-600 text-white')}
+            {smallButton(t('memory.modal.cancel'), () => setSlotPanel(null))}
+          </div>
+        ) : slotPanel === 'delete' ? (
+          <div className="mt-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2.5">
+            <p className="mb-2 text-xs text-gray-200">{t('memory.modal.slotDeleteConfirm', { name: slotLabel(activeSlot) })}</p>
+            <div className="flex gap-1.5">
+              {smallButton(t('memory.modal.delete'), () => runSlot(() => api.delete(`${slotUrl}/${activeSlot.id}`), 'memory.modal.slotDeleted'), 'bg-red-500/20 text-red-300')}
+              {smallButton(t('memory.modal.cancel'), () => setSlotPanel(null))}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-1.5 flex gap-4">
+            <button onClick={() => { setSlotName(activeSlot.name); setSlotPanel('rename') }} className="py-1 text-[11px] text-gray-400 underline" style={tapStyle}>{t('memory.modal.slotRename')}</button>
+            <button onClick={() => setSlotPanel('delete')} className="py-1 text-[11px] text-gray-400 underline" style={tapStyle}>{t('memory.modal.slotDelete')}</button>
+          </div>
+        )
+      )}
+    </div>
+  )
 
   return (
     <div className={`absolute inset-0 z-50 flex flex-col bg-gray-950 ${wrapClass}`}>
@@ -428,12 +546,13 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
           <div className="text-center text-gray-500 text-sm py-8">…</div>
         ) : (
           <>
-            {/* 캐릭터 정보 — 상황·직업·사는 곳. 슬롯을 쓰지 않아 기억 목록과 나눠 보여준다. */}
-            {(addressBox || relationshipBox || infoEntries.length > 0) && (
+            {/* 캐릭터 정보 — 슬롯마다 한 벌씩 저장한다. 기억 슬롯은 쓰지 않으므로 기억 목록과 나눠 보여준다. */}
+            {(slotBar || addressBox || relationshipBox || infoEntries.length > 0) && (
               <section className="mb-6">
                 <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.infoTitle')}</h3>
                 <p className="mt-0.5 mb-2 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.infoHint')}</p>
-                <div className="grid grid-cols-1 gap-1.5">{addressBox}{relationshipBox}{infoEntries.map(renderRow)}</div>
+                {slotBar}
+                <div className="grid grid-cols-1 gap-1.5">{addressBox}{relationshipBox}{infoEntries.map(renderRow)}{personalityBox}</div>
               </section>
             )}
 
