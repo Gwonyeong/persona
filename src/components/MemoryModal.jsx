@@ -7,6 +7,7 @@ import MaskIcon from './MaskIcon'
 const MAX_FACT_LEN = 100
 const MAX_BACKGROUND_LEN = 500
 const MAX_ADDRESS_LEN = 20
+const MAX_SPEECH_LEN = 200
 const MAX_PERSONALITY_LEN = 1600
 // 캐릭터의 상황·직업·거주지. 처음부터 들어 있고 슬롯을 차지하지 않는다.
 const BACKGROUND_LABELS = {
@@ -23,6 +24,12 @@ const factOf = (item) => (typeof item === 'string' ? item : item?.fact || '')
 const pinnedOf = (item) => !!(item && typeof item === 'object' && item.pinned)
 // 화면 표시용. "회식·DM"이 가운뎃점에서 갈라지지 않게 보이지 않는 연결 문자를 넣는다. 저장 값은 바꾸지 않는다.
 const keepDots = (s) => s.replace(/·/g, '\u2060·\u2060')
+// "반말, 말끝에 냥"에서 앞의 말투 이름만 다른 것으로 바꾼다. 뒤에 적은 설명은 남긴다.
+const speechLevel = (text, options) => [...options].sort((a, b) => b.length - a.length).find((o) => text.startsWith(o) && /^\s*(?:$|[,，、.。·/])/.test(text.slice(o.length)))
+const withSpeechLevel = (text, option, options) => {
+  const rest = text.slice((speechLevel(text, options) || '').length).replace(/^[\s,，、.。·/]+/, '')
+  return rest ? `${option}, ${rest}` : option
+}
 const clampLen = (v, max) => [...v].slice(0, max).join('')
 
 // 캐릭터의 장기기억(LTM) 슬롯을 보여주고 직접 편집하는 풀페이지 뷰.
@@ -107,14 +114,15 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   const used = slotsUsed(ltm)
   const address = state?.address // { value, context, pinned, custom }
   const relationship = state?.relationship // { value, pinned, custom }
+  const speech = state?.speech // { value, pinned, custom, options: ['반말', ...] }
   const personality = state?.personality // { value, custom } — 성격을 고칠 수 없는 캐릭터는 null
   const intimacy = state?.intimacy // { value, custom } — 성인인증 + 세이프티 해제 방이 아니면 null
   const infoSlots = state?.infoSlots // { items: [{ id, name, active }], free, unlockCost, maxNameLen }
   const activeSlot = infoSlots?.items.find((s) => s.active)
   // 호칭·관계·성격은 기억 목록이 아니라 각자의 주소에 저장한다.
   const isList = LIST_FIELDS.includes(editingIdx)
-  const profile = { address, relationship, personality, intimacy }[editingIdx]
-  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : isList ? MAX_PERSONALITY_LEN : profile || isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
+  const profile = { address, relationship, speech, personality, intimacy }[editingIdx]
+  const maxLen = editingIdx === 'address' ? MAX_ADDRESS_LEN : editingIdx === 'speech' ? MAX_SPEECH_LEN : isList ? MAX_PERSONALITY_LEN : profile || isBackground(ltm[editingIdx]) ? MAX_BACKGROUND_LEN : MAX_FACT_LEN
   const total = slot?.count ?? 10
   const capReached = slot?.capReached ?? false
   const isFull = used >= total
@@ -126,6 +134,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
       longTermMemory: res.longTermMemory,
       address: res.address || state?.address,
       relationship: res.relationship || state?.relationship,
+      speech: res.speech || state?.speech,
       personality: res.personality || state?.personality,
       intimacy: res.intimacy || state?.intimacy,
       slot: { ...state?.slot, ...(res.slot || {}), used: slotsUsed(res.longTermMemory) },
@@ -172,7 +181,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
     setEditPinned(pinnedOf(item))
   }
 
-  // key 는 'address'(호칭) · 'relationship'(당신과의 관계) · 'personality'(성격) · 'intimacy'(성적 취향)
+  // key 는 'address'(호칭) · 'relationship'(당신과의 관계) · 'speech'(말투) · 'personality'(성격) · 'intimacy'(성적 취향)
   const openProfile = (key) => {
     const info = state[key]
     setEditingIdx(key)
@@ -310,8 +319,29 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   // 인라인 에디터 (추가/수정 공용)
   const editor = (
     <div className="rounded-md bg-gray-800/80 border border-indigo-500/40 px-3 py-2.5">
+      {editingIdx === 'speech' && (
+        <div className="mb-2">
+          <div className="flex flex-wrap gap-1.5">
+            {speech.options.map((option) => {
+              const on = speechLevel(editText, speech.options) === option
+              return (
+                <button
+                  key={option}
+                  onClick={() => setEditText(clampLen(withSpeechLevel(editText, option, speech.options), maxLen))}
+                  aria-pressed={on}
+                  className={`h-8 px-3 rounded-full border text-xs font-medium transition-colors ${on ? 'border-indigo-400 bg-indigo-500/25 text-white' : 'border-gray-700 bg-gray-900/40 text-gray-300'}`}
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  {option}
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.speechHint')}</p>
+        </div>
+      )}
       <textarea
-        autoFocus
+        autoFocus={editingIdx !== 'speech'}
         value={editText}
         onChange={(e) => setEditText(clampLen(e.target.value, maxLen))}
         placeholder={t(isList ? 'memory.modal.personalityPlaceholder' : 'memory.modal.newPlaceholder')}
@@ -442,6 +472,7 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   })
   const addressBox = profileBox('address', address)
   const relationshipBox = profileBox('relationship', relationship)
+  const speechBox = profileBox('speech', speech)
   const personalityBox = profileBox('personality', personality)
   const intimacyBox = profileBox('intimacy', intimacy)
 
@@ -553,12 +584,12 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
         ) : (
           <>
             {/* 캐릭터 정보 — 슬롯마다 한 벌씩 저장한다. 기억 슬롯은 쓰지 않으므로 기억 목록과 나눠 보여준다. */}
-            {(slotBar || addressBox || relationshipBox || infoEntries.length > 0) && (
+            {(slotBar || addressBox || relationshipBox || speechBox || infoEntries.length > 0) && (
               <section className="mb-6">
                 <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.infoTitle')}</h3>
                 <p className="mt-0.5 mb-2 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.infoHint')}</p>
                 {slotBar}
-                <div className="grid grid-cols-1 gap-1.5">{addressBox}{relationshipBox}{infoEntries.map(renderRow)}{personalityBox}{intimacyBox}</div>
+                <div className="grid grid-cols-1 gap-1.5">{addressBox}{relationshipBox}{speechBox}{infoEntries.map(renderRow)}{personalityBox}{intimacyBox}</div>
               </section>
             )}
 
