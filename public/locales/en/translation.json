@@ -1459,7 +1459,15 @@
       "personalityResetAction": "Restore original",
       "personalityReset": "Restored the original personality",
       "slotFree": "{{count}} left",
-      "personalityPlaceholder": "Write one trait per line"
+      "personalityPlaceholder": "Write one trait per line",
+      "voiceTitle": "Voice",
+      "voiceHint": "This character has a new voice. If you prefer the old one, you can switch back for this chat only.",
+      "voiceNew": "New voice",
+      "voiceLegacy": "Previous voice",
+      "voicePreview": "Preview",
+      "voiceStop": "Stop",
+      "voiceSaved": "Voice changed",
+      "voiceError": "Couldn't change the voice"
     }
   },
   "gift": {

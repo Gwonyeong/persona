@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import useStore from '../store/useStore'
@@ -57,6 +57,9 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   // 캐릭터 정보 슬롯: null | 'unlock'(마스크 확인) | 'rename' | 'delete'
   const [slotPanel, setSlotPanel] = useState(null)
   const [slotName, setSlotName] = useState('')
+  const [voiceSaving, setVoiceSaving] = useState(false)
+  const [voicePlaying, setVoicePlaying] = useState(null) // 미리듣기 중인 option id
+  const voiceAudioRef = useRef(null)
 
   const fetchState = () => {
     if (!conversationId) return
@@ -95,12 +98,89 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
   }, [open, conversationId])
 
   useEffect(() => {
+    if (open) return
+    voiceAudioRef.current?.pause()
+    setVoicePlaying(null)
+  }, [open])
+
+  useEffect(() => {
     if (!toast) return
     const id = setTimeout(() => setToast(null), 2200)
     return () => clearTimeout(id)
   }, [toast])
 
   if (!open) return null
+
+  // 리메이크된 캐릭터만 내려온다: { variant: 'default'|'legacy', options: [{ id, sampleUrl }] }
+  const voice = state?.voice
+  const playVoice = (opt) => {
+    const prev = voiceAudioRef.current
+    prev?.pause()
+    if (voicePlaying === opt.id || !opt.sampleUrl) { setVoicePlaying(null); return }
+    const audio = new Audio(opt.sampleUrl)
+    voiceAudioRef.current = audio
+    audio.onended = () => setVoicePlaying((cur) => (cur === opt.id ? null : cur))
+    audio.play().then(() => setVoicePlaying(opt.id)).catch(() => setVoicePlaying(null))
+  }
+  const chooseVoice = async (variant) => {
+    if (!voice || voice.variant === variant || voiceSaving) return
+    setVoiceSaving(true)
+    try {
+      const res = await api.put(`/memory/conversations/${conversationId}/voice`, { variant })
+      setState((prev) => (prev ? { ...prev, voice: res.voice } : prev))
+      setToast({ kind: 'success', text: t('memory.modal.voiceSaved') })
+    } catch {
+      setToast({ kind: 'error', text: t('memory.modal.voiceError') })
+    } finally {
+      setVoiceSaving(false)
+    }
+  }
+  const voiceBox = voice && (
+    <section className="mb-6">
+      <h3 className="text-sm font-semibold text-gray-100">{t('memory.modal.voiceTitle')}</h3>
+      <p className="mt-0.5 mb-2 text-[11px] leading-relaxed text-gray-400">{t('memory.modal.voiceHint')}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {voice.options.map((opt) => {
+          const selected = voice.variant === opt.id
+          const playing = voicePlaying === opt.id
+          return (
+            <div
+              key={opt.id}
+              className={`rounded-xl border px-3 py-2.5 transition-colors ${selected ? 'border-indigo-400 bg-indigo-500/15' : 'border-gray-800 bg-gray-900/60'}`}
+            >
+              <button
+                onClick={() => chooseVoice(opt.id)}
+                disabled={voiceSaving}
+                className="w-full flex items-center gap-1.5 text-left"
+                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              >
+                <span className={`flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border ${selected ? 'border-indigo-400 bg-indigo-500' : 'border-gray-600'}`}>
+                  {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                </span>
+                <span className={`text-xs font-semibold ${selected ? 'text-white' : 'text-gray-300'}`}>
+                  {t(opt.id === 'legacy' ? 'memory.modal.voiceLegacy' : 'memory.modal.voiceNew')}
+                </span>
+              </button>
+              {opt.sampleUrl && (
+                <button
+                  onClick={() => playVoice(opt)}
+                  className={`mt-2 w-full h-7 rounded-md flex items-center justify-center gap-1 text-[11px] font-medium ${playing ? 'bg-indigo-500/30 text-indigo-100' : 'bg-gray-800/80 text-gray-300'}`}
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  {playing ? (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1" /><rect x="14" y="4" width="5" height="16" rx="1" /></svg>
+                  ) : (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z" /></svg>
+                  )}
+                  {t(playing ? 'memory.modal.voiceStop' : 'memory.modal.voicePreview')}
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
 
   const slot = state?.slot
   const ltm = state?.longTermMemory || []
@@ -583,6 +663,8 @@ export default function MemoryModal({ open, conversationId, characterName, onClo
           <div className="text-center text-gray-500 text-sm py-8">…</div>
         ) : (
           <>
+            {voiceBox}
+
             {/* 캐릭터 정보 — 슬롯마다 한 벌씩 저장한다. 기억 슬롯은 쓰지 않으므로 기억 목록과 나눠 보여준다. */}
             {(slotBar || addressBox || relationshipBox || speechBox || infoEntries.length > 0) && (
               <section className="mb-6">

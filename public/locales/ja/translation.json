@@ -1457,7 +1457,15 @@
       "personalityResetAction": "元の性格に戻す",
       "personalityReset": "元の性格に戻しました",
       "slotFree": "残り{{count}}個",
-      "personalityPlaceholder": "1行に1つずつ書いてください"
+      "personalityPlaceholder": "1行に1つずつ書いてください",
+      "voiceTitle": "声",
+      "voiceHint": "新しい声に変わりました。前の声が良ければ、このチャットだけ切り替えられます。",
+      "voiceNew": "新しい声",
+      "voiceLegacy": "前の声",
+      "voicePreview": "試聴",
+      "voiceStop": "停止",
+      "voiceSaved": "声を変更しました",
+      "voiceError": "声を変更できませんでした"
     }
   },
   "gift": {

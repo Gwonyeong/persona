@@ -1457,7 +1457,15 @@
       "personalityResetAction": "원래 성격으로",
       "personalityReset": "원래 성격으로 되돌렸어요",
       "slotFree": "{{count}}개 남음",
-      "personalityPlaceholder": "한 줄에 하나씩 적어주세요"
+      "personalityPlaceholder": "한 줄에 하나씩 적어주세요",
+      "voiceTitle": "목소리",
+      "voiceHint": "새 목소리로 바뀌었어요. 이전 목소리가 더 좋다면 이 대화방에서만 바꿀 수 있어요.",
+      "voiceNew": "새 목소리",
+      "voiceLegacy": "이전 목소리",
+      "voicePreview": "미리 듣기",
+      "voiceStop": "정지",
+      "voiceSaved": "목소리를 바꿨어요",
+      "voiceError": "목소리를 바꾸지 못했어요"
     }
   },
   "gift": {
