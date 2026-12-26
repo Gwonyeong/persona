@@ -553,6 +553,16 @@
         "XL": "Largest"
       }
     },
+    "replySpeed": {
+      "heading": "Reply speed",
+      "description": "Choose how fast character replies appear. Applies to all 1:1 chats on this device.",
+      "options": {
+        "SLOW": "Slow",
+        "NORMAL": "Normal",
+        "FAST": "Fast",
+        "INSTANT": "Instant"
+      }
+    },
     "title": "Chat Settings",
     "spriteMode": {
       "heading": "Emotion Image Display",

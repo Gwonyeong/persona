@@ -20,6 +20,7 @@ import { formatVirtualTimeParts } from '../../lib/virtualTime'
 import { isVideoUrl, SpriteMedia, CrossfadeMedia, SpriteSoundToggle } from '../../components/SpriteMedia'
 import { trackVoiceAudio } from '../../lib/spriteSound'
 import { createReplyPacer } from '../../lib/replyPacer'
+import { REPLY_SPEEDS, getReplySpeed } from '../../lib/replySpeed'
 import PrologueOverlay, { extractPrologue } from '../../components/PrologueOverlay'
 // import AdBanner from '../../components/AdBanner'
 
@@ -1317,6 +1318,7 @@ export default function Chat() {
     }
     pacerRef.current?.cancel()
     const pacer = createReplyPacer({
+      speed: REPLY_SPEEDS[getReplySpeed()],
       onShow: showBubble,
       onTyping: setShowTyping,
       onCharacterStart: (n) => { startedCharacters = n + 1; releaseAudios() },

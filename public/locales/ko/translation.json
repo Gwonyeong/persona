@@ -552,6 +552,16 @@
         "XL": "아주 크게"
       }
     },
+    "replySpeed": {
+      "heading": "답변 출력 속도",
+      "description": "캐릭터의 답변이 나오는 속도를 정하세요. 이 기기의 모든 1:1 채팅방에 적용됩니다.",
+      "options": {
+        "SLOW": "느리게",
+        "NORMAL": "보통",
+        "FAST": "빠르게",
+        "INSTANT": "바로 표시"
+      }
+    },
     "title": "채팅 설정",
     "spriteMode": {
       "heading": "표정 이미지 출력 방식",

@@ -552,6 +552,16 @@
         "XL": "特大"
       }
     },
+    "replySpeed": {
+      "heading": "返信の表示速度",
+      "description": "キャラクターの返信が表示される速さを選べます。この端末のすべての1対1チャットに適用されます。",
+      "options": {
+        "SLOW": "ゆっくり",
+        "NORMAL": "標準",
+        "FAST": "速い",
+        "INSTANT": "すぐ表示"
+      }
+    },
     "title": "チャット設定",
     "spriteMode": {
       "heading": "表情画像の表示方式",

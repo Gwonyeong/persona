@@ -1,7 +1,7 @@
 // 캐릭터 답변을 사람이 쓰는 속도로 보여준다. 서버는 1초 안팎에 답변 전체를 보내므로, 받은 글을 모아 두고 천천히 꺼낸다.
 // 순서: (버블 사이 간격, 캐릭터 버블이면 그동안 "..." 표시) → 글자 전개 → 다음 버블.
 
-// 속도를 바꾸려면 여기만 고친다.
+// "보통" 속도의 기준값. 유저가 고른 배속(lib/replySpeed.js)은 speed 로 받는다.
 export const PACE = {
   charsPerSec: 30, // 한글·일본어
   latinCharsPerSec: 60, // 영어는 글자 수가 많아 두 배
@@ -27,11 +27,12 @@ function partialText(chars, count) {
 }
 
 /**
+ * @param speed  보통(1) 대비 배속. Infinity 면 기다리지 않고 받은 만큼 바로 보여준다.
  * @param onShow({ idx, role, content, complete })  버블 내용 갱신
  * @param onTyping(boolean)                          "..." 표시 켜고 끄기
  * @param onCharacterStart(n)                        n번째(0부터) 캐릭터 버블이 나오기 시작함 — 음성을 맞추는 데 쓴다
  */
-export function createReplyPacer({ onShow, onTyping, onCharacterStart }) {
+export function createReplyPacer({ speed = 1, onShow, onTyping, onCharacterStart }) {
   const bubbles = []
   let cur = 0
   let shown = 0 // 현재 버블에서 보여준 글자 수 (소수)
@@ -72,7 +73,7 @@ export function createReplyPacer({ onShow, onTyping, onCharacterStart }) {
       if (phase === 'idle') {
         phase = 'gap'
         // 첫 버블은 전송 직후부터 이미 "..."가 떠 있으므로 더 기다리지 않는다.
-        gapUntil = cur === 0 ? now : now + gapOf(b)
+        gapUntil = cur === 0 ? now : now + gapOf(b) / speed
         if (cur > 0) onTyping(b.role === 'CHARACTER')
       }
       let first = false
@@ -82,7 +83,7 @@ export function createReplyPacer({ onShow, onTyping, onCharacterStart }) {
         first = true
       }
       const chars = Array.from(b.text)
-      const rate = Math.max(speedOf(b.text), chars.length / PACE.maxBubbleSec)
+      const rate = Math.max(speedOf(b.text), chars.length / PACE.maxBubbleSec) * speed
       const before = Math.floor(shown)
       shown = instant ? chars.length : Math.min(chars.length, shown + (rate * (now - lastTick)) / 1000)
       const count = Math.floor(shown)
@@ -105,7 +106,7 @@ export function createReplyPacer({ onShow, onTyping, onCharacterStart }) {
   const tick = () => {
     const now = Date.now()
     // 화면을 보고 있지 않으면 기다리지 않고 바로 다 보여준다 (백그라운드 타이머는 1초에 한 번으로 느려진다).
-    step(now, typeof document !== 'undefined' && document.hidden)
+    step(now, speed === Infinity || (typeof document !== 'undefined' && document.hidden))
     lastTick = now
   }
   const run = () => {

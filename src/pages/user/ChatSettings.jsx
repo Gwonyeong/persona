@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import useStore from '../../store/useStore'
 import FontSizePicker from '../../components/FontSizePicker'
+import ReplySpeedPicker from '../../components/ReplySpeedPicker'
 
 const NO_OUTLINE = { outline: 'none', WebkitTapHighlightColor: 'transparent' }
 
@@ -136,6 +137,15 @@ export default function ChatSettings() {
           <p className="text-xs text-gray-500 mb-4">{t('chatSettings.fontSize.description')}</p>
           <FontSizePicker />
         </section>
+
+        {/* 답변 출력 속도 — V1 채팅 전용 (V2는 속도 조절 없이 출력) */}
+        {!isV2 && (
+        <section>
+          <h2 className="text-sm font-semibold text-white mb-1">{t('chatSettings.replySpeed.heading')}</h2>
+          <p className="text-xs text-gray-500 mb-4">{t('chatSettings.replySpeed.description')}</p>
+          <ReplySpeedPicker />
+        </section>
+        )}
 
         {/* 추천 답변 on/off — V1 채팅 전용 (V2는 추천답변 미생성) */}
         {!isV2 && (
