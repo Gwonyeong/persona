@@ -438,7 +438,8 @@
     "rewindCostResend": "보낼 때 일반 메시지와 같은 마스크가 들어요",
     "rewindResendBanner": "이 메시지부터 다시 보내요",
     "rewindResendBannerHint": "보내면 이후 대화가 삭제돼요",
-    "rewindStale": "대화가 바뀌어서 다시 불러왔어요. 다시 시도해 주세요"
+    "rewindStale": "대화가 바뀌어서 다시 불러왔어요. 다시 시도해 주세요",
+    "rewindEdit": "수정"
   },
   "collection": {
     "title": "보관함",

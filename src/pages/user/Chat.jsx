@@ -954,6 +954,12 @@ export default function Chat() {
     return { lastCharIdx: lastChar, latestResponseAudios: audios }
   }, [messages])
 
+  // 마지막 내 메시지 — 아래에 "수정" 버튼을 바로 보이게 단다 (예전 메시지는 길게 누르기).
+  const lastUserIdx = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === 'USER') return i
+    return -1
+  }, [messages])
+
   // 메시지별 "다시 받기"(캐릭터 응답) / "다시 보내기"(내 메시지) 가능 여부 — 서버 lib/chatRewind.js 와 같은 규칙.
   // 선제 메시지·통화 메시지·첫 메시지·선물·이미지에는 달지 않는다.
   const rewindableAt = useCallback((idx) => {
@@ -2849,6 +2855,19 @@ export default function Chat() {
                 t={t}
               />
               </LongPressArea>
+              {idx === lastUserIdx && rw.resend && !resendDraft && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setRewindConfirm({ mode: 'resend', msg })}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/30 border border-white/15 text-white/80 hover:text-white text-[11px] font-medium"
+                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+                    {t('chat.rewindEdit')}
+                  </button>
+                </div>
+              )}
               {idx === lastCharIdx && rw.regenerate && (
                 <div className={spriteMode === 'FULL' ? '' : 'pl-9'}>
                   <button

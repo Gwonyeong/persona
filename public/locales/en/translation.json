@@ -439,7 +439,8 @@
     "rewindCostResend": "Costs the same masks as a normal message when sent",
     "rewindResendBanner": "Resending from this message",
     "rewindResendBannerHint": "Sending deletes everything after it",
-    "rewindStale": "The chat has changed, so we reloaded it. Please try again"
+    "rewindStale": "The chat has changed, so we reloaded it. Please try again",
+    "rewindEdit": "Edit"
   },
   "collection": {
     "title": "Collection",

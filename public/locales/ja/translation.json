@@ -438,7 +438,8 @@
     "rewindCostResend": "送信時に通常のメッセージと同じマスクを消費します",
     "rewindResendBanner": "このメッセージから送り直します",
     "rewindResendBannerHint": "送信するとこれ以降の会話は削除されます",
-    "rewindStale": "会話が変更されたため再読み込みしました。もう一度お試しください"
+    "rewindStale": "会話が変更されたため再読み込みしました。もう一度お試しください",
+    "rewindEdit": "編集"
   },
   "collection": {
     "title": "コレクション",
