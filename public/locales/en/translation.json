@@ -440,7 +440,12 @@
     "rewindResendBanner": "Resending from this message",
     "rewindResendBannerHint": "Sending deletes everything after it",
     "rewindStale": "The chat has changed, so we reloaded it. Please try again",
-    "rewindEdit": "Edit"
+    "rewindEdit": "Edit",
+    "featureTip": {
+      "call": "Calls just got an update!",
+      "memory": "You can now change your Pesona's concept and other settings!",
+      "tapToClose": "Tap to close"
+    }
   },
   "collection": {
     "title": "Collection",

@@ -439,7 +439,12 @@
     "rewindResendBanner": "このメッセージから送り直します",
     "rewindResendBannerHint": "送信するとこれ以降の会話は削除されます",
     "rewindStale": "会話が変更されたため再読み込みしました。もう一度お試しください",
-    "rewindEdit": "編集"
+    "rewindEdit": "編集",
+    "featureTip": {
+      "call": "通話機能がアップデートされました！",
+      "memory": "ペソナのコンセプトなど、いろいろな設定を変えられるようになりました！",
+      "tapToClose": "タップして閉じる"
+    }
   },
   "collection": {
     "title": "コレクション",

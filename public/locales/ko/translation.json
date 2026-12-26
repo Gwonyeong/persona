@@ -439,7 +439,12 @@
     "rewindResendBanner": "이 메시지부터 다시 보내요",
     "rewindResendBannerHint": "보내면 이후 대화가 삭제돼요",
     "rewindStale": "대화가 바뀌어서 다시 불러왔어요. 다시 시도해 주세요",
-    "rewindEdit": "수정"
+    "rewindEdit": "수정",
+    "featureTip": {
+      "call": "통화 기능이 업데이트됐어요!",
+      "memory": "이제 페소나의 컨셉 등 여러 가지 설정을 변경할 수 있어요!",
+      "tapToClose": "눌러서 닫기"
+    }
   },
   "collection": {
     "title": "보관함",

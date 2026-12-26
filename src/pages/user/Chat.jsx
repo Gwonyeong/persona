@@ -33,6 +33,7 @@ import PrologueOverlay, { extractPrologue } from '../../components/PrologueOverl
 const IMAGE_GEN_ENABLED = true
 const SAVED_IMAGE_SHOW_MS = 3000
 const IMAGE_JOB_MAX_MS = 5 * 60 * 1000 // 이 시간이 지나도 결과가 없으면 실패를 안내한다
+const FEATURE_TIP_KEYS = { call: 'tip_call_update_20261226', memory: 'tip_memory_settings_20261226' }
 
 // 이미지 생성 주의 문구 동의 — 기기에 유저별로 저장해 한번 동의하면 계속 체크된 상태로 연다
 const imageGenAgreeKey = (userId) => `imageGenAgreed:${userId}`
@@ -801,6 +802,14 @@ export default function Chat() {
   const remainingFreeCalls = user?.freeCallUses ?? 0
   // FREE 티어 한정 — 무료 횟수가 남아있을 때만 강조 (LIGHT/ADMIN은 의미 없음)
   const showFreeCallBadge = !canCallUnlimited && remainingFreeCalls > 0
+  // 2026-12-26 업데이트 안내 — 채팅방에 들어오면 통화 버튼 → 기억 버튼 순으로 한 번씩 강조한다 (기기당 1회).
+  // 목소리 없는 캐릭터 방에선 통화 안내를 건너뛰고, 다음에 목소리 있는 방에 들어오면 그때 보여 준다.
+  const [featureTip, setFeatureTip] = useState(null) // null | 'call' | 'memory'
+  const featureTipSeen = (key) => { try { return localStorage.getItem(FEATURE_TIP_KEYS[key]) === '1' } catch { return true } }
+  const dismissFeatureTip = (key) => {
+    try { localStorage.setItem(FEATURE_TIP_KEYS[key], '1') } catch { /* 저장 실패 시 이번 화면에서만 닫힘 */ }
+    setFeatureTip(key === 'call' && !featureTipSeen('memory') ? 'memory' : null)
+  }
   // 무료 보이스 채팅 잔여 횟수 — FREE 티어 한정, voiceWithChat 사용 시 +4 마스크 면제
   const remainingFreeVoiceUses = user?.freeVoiceUses ?? 0
   const canUseFreeVoice = subscriptionTier === 'FREE' && remainingFreeVoiceUses > 0
@@ -1930,6 +1939,13 @@ export default function Chat() {
   // 추천답변 칩 클릭 → 입력창 채우기(편집 후 전송). 즉시 전송하지 않음.
   // 채팅 투어 (early return 위에 hook 호출 — Rules of Hooks)
   const tourActive = !!user && !user.onboardingState?.chatTour
+  // 업데이트 안내는 첫 채팅 투어가 끝난 유저에게만 (투어 말풍선과 겹치지 않게)
+  useEffect(() => {
+    if (!conversation || tourActive || featureTip) return
+    if (conversation.character?.voiceId && !featureTipSeen('call')) setFeatureTip('call')
+    else if (!featureTipSeen('memory')) setFeatureTip('memory')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation?.id, tourActive])
   const tourSteps = useMemo(() => [
     { page: 'chatTour', key: 'affinity', target: '[data-onboarding-target="affinity"]', caption: t('chatTour.affinity', { name: user?.name || '' }) },
     { page: 'chatTour', key: 'voice', target: '[data-onboarding-target="voice-btn"]', caption: t('chatTour.voice') },
@@ -2514,10 +2530,22 @@ export default function Chat() {
               </button>
             )}
             {character.voiceId && (
+              <div className="relative">
+              {featureTip === 'call' && (
+                <button
+                  onClick={() => dismissFeatureTip('call')}
+                  className="absolute top-full right-0 mt-2 w-max max-w-[220px] rounded-xl bg-emerald-50 px-3 py-2 text-left text-xs font-semibold text-emerald-950 shadow-xl animate-fade-in z-30"
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', wordBreak: 'keep-all' }}
+                >
+                  {t('chat.featureTip.call')}
+                  <span className="block mt-0.5 text-[10px] font-normal text-emerald-800">{t('chat.featureTip.tapToClose')}</span>
+                  <span className="absolute bottom-full right-4 h-0 w-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-emerald-50" />
+                </button>
+              )}
               <button
-                onClick={handleCallClick}
+                onClick={() => { if (featureTip === 'call') dismissFeatureTip('call'); handleCallClick() }}
                 className={`relative w-11 h-11 rounded-full bg-gray-800/80 hover:bg-gray-700/80 border border-gray-700/50 flex items-center justify-center shadow-lg transition-colors ${
-                  showFreeCallBadge ? 'ring-2 ring-emerald-400' : ''
+                  featureTip === 'call' ? 'ring-2 ring-emerald-300 animate-pulse' : showFreeCallBadge ? 'ring-2 ring-emerald-400' : ''
                 }`}
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                 aria-label={t('chat.call.start')}
@@ -2532,12 +2560,24 @@ export default function Chat() {
                   </span>
                 )}
               </button>
+              </div>
             )}
             {(() => {
               const isMemoryFull =
                 memorySnapshot?.slot && memorySnapshot.slot.used >= memorySnapshot.slot.count
               return (
                 <div className="relative">
+                  {featureTip === 'memory' && !showMemoryCapacityNotice && (
+                    <button
+                      onClick={() => dismissFeatureTip('memory')}
+                      className="absolute top-full right-0 mt-2 w-max max-w-[220px] rounded-xl bg-emerald-50 px-3 py-2 text-left text-xs font-semibold text-emerald-950 shadow-xl animate-fade-in z-30"
+                      style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', wordBreak: 'keep-all' }}
+                    >
+                      {t('chat.featureTip.memory')}
+                      <span className="block mt-0.5 text-[10px] font-normal text-emerald-800">{t('chat.featureTip.tapToClose')}</span>
+                      <span className="absolute bottom-full right-4 h-0 w-0 border-l-[6px] border-r-[6px] border-b-[6px] border-l-transparent border-r-transparent border-b-emerald-50" />
+                    </button>
+                  )}
                   {showMemoryCapacityNotice && (
                     <button
                       onClick={() => {
@@ -2554,11 +2594,12 @@ export default function Chat() {
                   )}
                   <button
                     onClick={() => {
+                      if (featureTip === 'memory') dismissFeatureTip('memory')
                       setShowMemoryCapacityNotice(false)
                       setShowMemoryModal(true)
                     }}
                     className={`w-11 h-11 rounded-full bg-gray-800/80 hover:bg-gray-700/80 border border-gray-700/50 flex items-center justify-center shadow-lg transition-colors ${
-                      showMemoryCapacityNotice ? 'ring-2 ring-amber-300 animate-pulse' : isMemoryFull ? 'ring-2 ring-amber-400' : ''
+                      showMemoryCapacityNotice ? 'ring-2 ring-amber-300 animate-pulse' : featureTip === 'memory' ? 'ring-2 ring-emerald-300 animate-pulse' : isMemoryFull ? 'ring-2 ring-amber-400' : ''
                     }`}
                     style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
                     aria-label={t('memory.button')}
