@@ -1682,7 +1682,7 @@
     "you": "나",
     "sendLabel": "보내기: {{text}}",
     "attachment": "(첨부)",
-    "tapToSend": "화면을 탭해서 {{name}}로 보내기",
+    "tapToSend": "화면을 탭해서 {{name}}(으)로 보내기",
     "tapToUnlock": "탭해서 해금",
     "premiumContents": "프리미엄 컨텐츠 ({{unlocked}} / {{total}})",
     "nextPart": "다음 파트로",

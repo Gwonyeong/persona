@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useState, useRef, useMemo, useCal
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
+import { josaAfter } from '../../lib/josa'
 import { useReadSync } from '../../lib/useReadSync'
 import { ensureAppUpToDate } from '../../lib/appUpdate'
 import useStore from '../../store/useStore'
@@ -400,7 +401,7 @@ const MessageBubble = memo(function MessageBubble({
           <div className="text-xs text-pink-200 leading-relaxed">
             <span className="text-pink-300">🎁 </span>
             <span className="text-pink-100 font-medium">{msg.giftName || ''}</span>
-            <span className="text-pink-300/80">{t('chat2.giftSent')}</span>
+            <span className="text-pink-300/80">{josaAfter(msg.giftName, t('chat2.giftSent'))}</span>
           </div>
         </div>
       </div>
