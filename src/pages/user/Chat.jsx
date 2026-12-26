@@ -11,13 +11,17 @@ import ReportModal from '../../components/ReportModal'
 import OnboardingSpotlight from '../../components/OnboardingSpotlight'
 import MaskIcon from '../../components/MaskIcon'
 import CallSheet from '../../components/CallSheet'
+import CallMemoryModal from '../../components/CallMemoryModal'
+import CallModeModal from '../../components/CallModeModal'
+import { ensureMicPermission } from '../../lib/microphone'
+import { isArousedEmotion, pickFallbackEmotion } from '../../lib/emotionFallback'
 import InsufficientMasksModal from '../../components/InsufficientMasksModal'
 import MemoryModal from '../../components/MemoryModal'
 import { getPushPermissionStatus, requestPushPermission } from '../../lib/push'
 import { noteChatSend } from '../../lib/chatAds'
 import useBackHandler from '../../hooks/useBackHandler'
 import { formatChatTime } from '../../lib/timeFormat'
-import { formatVirtualTimeParts } from '../../lib/virtualTime'
+import CharacterStatusInfo from '../../components/CharacterStatusInfo'
 import { isVideoUrl, SpriteMedia, CrossfadeMedia, SpriteSoundToggle } from '../../components/SpriteMedia'
 import { trackVoiceAudio } from '../../lib/spriteSound'
 import { createReplyPacer } from '../../lib/replyPacer'
@@ -126,34 +130,6 @@ function getCharacterOnlineStatus(activeHours) {
   return slot?.status || 'free'
 }
 
-function getDefaultStatus(activeHours, t) {
-  const hour = new Date().getHours()
-  if (!activeHours?.schedule) {
-    return { emoji: '💬', mood: '-', location: '-', activity: '-', outfit: '-' }
-  }
-  const slot = activeHours.schedule.find((s) => {
-    if (s.start < s.end) return hour >= s.start && hour < s.end
-    return hour >= s.start || hour < s.end
-  })
-  const status = slot?.status || 'free'
-  const label = slot?.label || null
-  if (status === 'sleep') return { emoji: '😴', mood: t('chat.statusSleepMood'), location: '-', activity: label || t('chat.statusSleepActivity'), outfit: t('chat.statusSleepOutfit') }
-  if (status === 'busy') return { emoji: '🔒', mood: t('chat.statusBusyMood'), location: '-', activity: label || t('chat.statusBusyActivity'), outfit: '-' }
-  return { emoji: '🟢', mood: t('chat.statusFreeMood'), location: '-', activity: label || t('chat.statusFreeActivity'), outfit: '-' }
-}
-
-// 호감도 → 라벨 변환 (서버 getAffinityLabel과 일치)
-function getAffinityLabelKey(affinity) {
-  if (affinity <= -50) return 'affinityVeryHostile'
-  if (affinity <= -20) return 'affinityHostile'
-  if (affinity <= -5) return 'affinityUncomfortable'
-  if (affinity <= 5) return 'affinityNeutral'
-  if (affinity <= 20) return 'affinitySlightLike'
-  if (affinity <= 50) return 'affinityLike'
-  if (affinity <= 80) return 'affinityIntimate'
-  return 'affinityDeep'
-}
-
 // 자모 단위 타이프라이터 애니메이션 훅. shouldAnimate가 true로 전환된 시점에 활성화 → 끝까지 재생.
 // shouldAnimate가 처음에 false였다가 나중에 true가 되어도 정상 발동 (딜레이 큐 시나리오 지원).
 const TYPING_SPEED_MS = 18
@@ -190,6 +166,21 @@ function useJamoTypewriter(fullText, shouldAnimate) {
 // FULL 모드 전용 — 이미지가 비치는 반투명 말풍선 (비주얼 노벨 풍, 프로필은 이름 왼쪽에만).
 // 캐릭터 본문: 검정 반투명, 캐릭터 이름: amber 강조, 행동 묘사(《》): 말풍선 밖 가운데 남색 박스.
 // 유저 본문: 우측 인디고 반투명, 행동 묘사(())는 말풍선 안. NARRATION: 남색 박스 + 왼쪽 강조선. 글자 크기는 채팅 설정을 따른다(.chat-fs-*). GIFT/GENERATED_IMAGE는 기존 박스 유지.
+// 통화를 마친 자리 표시 (서버가 NARRATION + kind 로 저장)
+function CallEndedMark({ msg, t }) {
+  return (
+    <div className="flex justify-center !my-4">
+      <span className="flex items-center gap-1.5 px-3 h-7 rounded-full bg-gray-900/70 border border-gray-700/50 text-gray-300 text-xs">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 0 1 0-1.41C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z" />
+        </svg>
+        {t('chat.callEnded')}
+        {msg.createdAt && <span className="text-gray-500">{formatChatTime(msg.createdAt)}</span>}
+      </span>
+    </div>
+  )
+}
+
 const MessageLine = memo(function MessageLine({
   msg,
   msgIdx,
@@ -216,6 +207,7 @@ const MessageLine = memo(function MessageLine({
   }, [isStreamingBubble])
 
   // NARRATION(상황 설명): 남색 박스 + 왼쪽 강조선으로 대사와 구분.
+  if (msg.kind === 'call_end') return <CallEndedMark msg={msg} t={t} />
   if (msg.role === 'NARRATION') {
     return (
       <p className="!my-4 chat-narration-box">
@@ -380,6 +372,7 @@ const MessageBubble = memo(function MessageBubble({
     return parseMessageSegments(msg.content || '', msg.role)
   }, [msg.content, msg.role])
 
+  if (msg.kind === 'call_end') return <CallEndedMark msg={msg} t={t} />
   if (msg.role === 'NARRATION') {
     return (
       <div className="flex justify-center my-4">
@@ -528,15 +521,9 @@ function pickSeeded(candidates, msg, i) {
   return candidates[Math.abs(h) % candidates.length]
 }
 
-// 서버 routes/conversations.js#pickFallbackEmotion 과 동일 규칙 — 미등록 emotion을 가장 가까운 등록 단계로.
-const AROUSED_STAGE_ORDER = [
-  'AROUSED_TEASE', 'AROUSED_TOPLESS', 'AROUSED_NUDE', 'AROUSED_FOREPLAY',
-  'AROUSED_INSERT', 'AROUSED_INSERT_ALT', 'AROUSED_CLIMAX', 'AROUSED_AFTERGLOW',
-]
 // 흥분 장면 다시보기 — 장면 = 일반 → AROUSED_* 로 넘어간 CHARACTER 말풍선(start)부터, 감정이 다시 일반으로
 // 돌아온 CHARACTER 말풍선 직전(end, exclusive)까지. 감정 없는 이어지는 말풍선은 직전 장면에 속한다.
 // 유저·나레이션 말풍선은 비교에서 건너뜀. 끝나지 않은 장면은 end = messages.length.
-const isArousedEmotion = (e) => typeof e === 'string' && e.startsWith('AROUSED_')
 function findArousedScenes(messages) {
   const scenes = []
   let cur = null
@@ -555,25 +542,6 @@ const REPLAY_GAP_MS = 600
 function replayReadMs(text) {
   const len = String(text || '').replace(/\s+/g, '').length
   return Math.min(8000, Math.max(2000, 1200 + len * 70))
-}
-
-function pickFallbackEmotion(target, available) {
-  const set = new Set(available)
-  if (set.has(target)) return target
-  if (String(target).startsWith('AROUSED_')) {
-    const idx = AROUSED_STAGE_ORDER.indexOf(target)
-    if (idx >= 0) {
-      const ranked = AROUSED_STAGE_ORDER
-        .map((e, i) => ({ e, dist: Math.abs(i - idx), order: i }))
-        .filter((c) => c.e !== target && set.has(c.e))
-        .sort((a, b) => a.dist - b.dist || a.order - b.order)
-      if (ranked[0]) return ranked[0].e
-    }
-    if (set.has('SHY')) return 'SHY'
-  }
-  if (set.has('NEUTRAL')) return 'NEUTRAL'
-  // Safety ON 은 호출부가 흥분 이미지를 미리 빼고 넘긴다 (allowAroused).
-  return available[0] || null
 }
 
 export default function Chat() {
@@ -664,10 +632,8 @@ export default function Chat() {
   const memoryCapacityNoticeShownRef = useRef(false)
   const memoryRefreshTimersRef = useRef([])
   const [showCallChooser, setShowCallChooser] = useState(false)
-  // null 이면 통화 닫힘, 'simple' 이면 CallSheet 오픈 (continue 모드는 deprecated).
+  // null 이면 통화 닫힘. 'continue' 채팅을 이어받는 통화 / 'separate' 채팅과 상관없는 통화.
   const [activeCallMode, setActiveCallMode] = useState(null)
-  // CallSession 메타데이터 — '통화 기록 이어서' 버튼 노출/비노출 + 턴 수 표시용. null=미로드.
-  const [callSessionMeta, setCallSessionMeta] = useState(null)
   const [voiceMode, setVoiceMode] = useState(false)
   // Safety Mode: true=SFW 유지(기본), false=NSFW 허용. 인증된 유저만 OFF 가능.
   const [safetyMode, setSafetyMode] = useState(true)
@@ -786,10 +752,11 @@ export default function Chat() {
       }
       // 그 외 unexpected 에러는 차단하지 않고 통과
     }
-    // 통화는 텍스트 입력 방식이라 마이크 권한이 필요 없다 (STT 제거). 바로 통화 시트를 연다.
+    // 탭 직후(user activation)에 마이크 권한을 먼저 확보한다. 거절해도 글로 통화할 수 있다.
+    await ensureMicPermission().catch(() => {})
     setShowCallChooser(true)
   }
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
 
   // 캐릭터가 흥분 상태로 진입할 때 음성 버튼 위에 "목소리 켜보세요" 툴팁 표시. 빠져나오면 자동 닫힘.
   // 음성 턴의 ~80% 가 흥분 모드라 여기가 음성 전환의 핵심 지점. 이미 켜져 있거나 보이스 없는 캐릭터면 띄우지 않고,
@@ -937,21 +904,21 @@ export default function Chat() {
     errorTimerRef.current = setTimeout(() => setErrorToast(null), duration)
   }
 
-  // CallSession 메타 fetch — '통화 기록 이어서' 버튼 노출/턴 수 표시용.
-  // 마운트 + 통화 종료 시 갱신. 메시지 본문은 통화 화면이 useCall 훅에서 직접 노출.
-  const refetchCallSessionMeta = useCallback(async () => {
+  // 통화 내용을 기억에 남길지 묻는 모달. 아직 답하지 않은 통화가 있는지는 서버가 안다
+  // (통화 중 앱이 꺼졌어도 다음에 채팅방에 들어오면 묻는다).
+  const [callMemory, setCallMemory] = useState(null) // { roomId, sessionId, status: 'ask' | 'saving' | 'failed' }
+  const roomIdRef = useRef(id)
+  useEffect(() => { roomIdRef.current = id }, [id])
+  const checkCallMemory = useCallback(async () => {
     if (!id) return
     try {
-      const data = await api.get(`/conversations/${id}/call/session`)
-      setCallSessionMeta({
-        turnCount: data?.turnCount || 0,
-        lastCallAt: data?.lastCallAt || null,
-      })
-    } catch (err) {
-      // 404 등은 무시 — 비어있는 세션으로 간주.
-      setCallSessionMeta({ turnCount: 0, lastCallAt: null })
+      const { sessionId } = await api.get(`/conversations/${id}/call/memory`)
+      setCallMemory(sessionId ? { roomId: id, sessionId, status: 'ask' } : null)
+    } catch {
+      // 확인에 실패하면 묻지 않는다 — 다음에 들어올 때 다시 확인한다.
     }
   }, [id])
+  useEffect(() => { checkCallMemory() }, [checkCallMemory])
 
   const applyMemorySnapshot = useCallback((res) => {
     setMemorySnapshot(res)
@@ -977,6 +944,31 @@ export default function Chat() {
     return api.get(`/memory/conversations/${id}`).then(applyMemorySnapshot).catch(() => {})
   }, [id, applyMemorySnapshot])
 
+  const acceptCallMemory = async () => {
+    const asked = callMemory
+    setCallMemory({ ...asked, status: 'saving' })
+    try {
+      const { messages: added = [] } = await api.post(`/conversations/${asked.roomId}/call/memory`, { sessionId: asked.sessionId, accept: true })
+      if (roomIdRef.current !== asked.roomId) return // 기다리는 사이 다른 채팅방으로 옮겼다
+      setCallMemory((cur) => (cur?.sessionId === asked.sessionId ? null : cur))
+      if (added.length) {
+        // 통화 종료 표시와 통화 후 장면이 채팅에 이어진다
+        setMessages((prev) => [...prev, ...added])
+        const last = added.at(-1)
+        if (last.emotion) setCurrentEmotion(last.emotion)
+        setSuggestedReplies(last.suggestedReplies || null)
+      }
+      refreshMemorySnapshot()
+    } catch {
+      setCallMemory((cur) => (cur?.sessionId === asked.sessionId ? { ...asked, status: 'failed' } : cur))
+    }
+  }
+  const declineCallMemory = () => {
+    const asked = callMemory
+    setCallMemory(null)
+    api.post(`/conversations/${asked.roomId}/call/memory`, { sessionId: asked.sessionId, accept: false }).catch(() => {})
+  }
+
   // 장기기억 슬롯 스냅샷 — 책 버튼 색 결정 + 당일 capacity 삭제 안내용.
   // 모달 열 때 한 번 더 fetch하므로 실패해도 색만 부정확 — 조용히 무시.
   useEffect(() => {
@@ -991,7 +983,6 @@ export default function Chat() {
 
   useEffect(() => {
     initialLoadRef.current = true
-    refetchCallSessionMeta()
     api.get(`/conversations/${id}/messages?limit=${PAGE_SIZE}`).then(({ conversation: conv, seenRecords }) => {
       setConversation(conv)
       // 히스토리 페이지네이션 상태 초기화 — 이전 청크 로드용 커서/플래그.
@@ -1792,16 +1783,19 @@ export default function Chat() {
 
   const latestCharacterSpriteUrl = latestCharacterSprite?.filePath ?? null
 
-  // sprite가 새로 노출될 때 mark-seen 호출 (세션 내 중복 방지)
-  useEffect(() => {
-    const imgId = latestCharacterSprite?.id
+  // 이미지가 노출되면 갤러리에 수집 (세션 내 중복 방지). 통화 배경도 같은 규칙을 쓴다.
+  const markImageSeen = useCallback((img) => {
+    const imgId = img?.id
     if (!imgId || markedSeenRef.current.has(imgId)) return
     markedSeenRef.current.add(imgId)
     api.post(`/conversations/${id}/mark-image-seen`, { characterImageId: imgId }).catch(() => {
       // 실패 시 다음 번 재시도 가능하게 markedSeen에서 제거
       markedSeenRef.current.delete(imgId)
     })
-  }, [latestCharacterSprite?.id, id])
+  }, [id])
+  useEffect(() => {
+    markImageSeen({ id: latestCharacterSprite?.id })
+  }, [latestCharacterSprite?.id, markImageSeen])
 
   // 선택된 이미지에 영상이 있고 해금됐는지 — per-image (1:1)
   // 다시보기 중이면 그 말풍선 시점의 sprite, 아니면 최신. (mark-seen·해금 버튼은 최신 기준 그대로)
@@ -1831,6 +1825,7 @@ export default function Chat() {
   const [showScenePicker, setShowScenePicker] = useState(false)
   const playScene = (sc) => { setShowScenePicker(false); startReplay(sc.start, sc.end) }
 
+  // 반환값: 'ok' | 'insufficient' | 'failed' (통화 시트가 토스트를 가려서 결과를 직접 표시한다)
   // target 미지정 = 최신 sprite. 흥분 장면 재생 중엔 그 장면의 sprite 를 넘긴다.
   const handleUnlockEmotionVideo = async (target = latestCharacterSprite) => {
     if (!target?.videoFilePath || unlockingVideo) return
@@ -1841,14 +1836,17 @@ export default function Chat() {
       })
       setVideoUnlockedImageIds((prev) => new Set([...prev, target.id]))
       if (res.masks !== undefined) setUser({ ...user, masks: res.masks })
+      return 'ok'
     } catch (err) {
       // 서버는 마스크 부족 시 402 { error: 'Insufficient masks' } 반환 → api.js가 err.message에 담는다.
       // (다른 소비 핸들러(message/image/tts)와 동일한 판정 방식)
       if (err.message?.includes('Insufficient masks')) {
         setInsufficientMasksFor('emotionVideo')
+        return 'insufficient'
       } else {
         console.error('Unlock emotion video error:', err)
         showError(t('chat.errorVideoUnlock', { defaultValue: t('chat.videoUnlockFailed') }))
+        return 'failed'
       }
     } finally {
       setUnlockingVideo(false)
@@ -2246,49 +2244,7 @@ export default function Chat() {
           )}
           {showStatusPanel && (
             <div className="bg-gray-900/75 border border-gray-800/50 rounded-2xl mx-3 mt-2 px-4 pt-3 pb-3 animate-slide-down pointer-events-auto" onClick={(e) => e.stopPropagation()}>
-              {(() => {
-                const status = characterStatus || getDefaultStatus(character.activeHours, t)
-                const affinity = conversation.affinity ?? 0
-                const affinityLabel = t(`chat.${getAffinityLabelKey(affinity)}`)
-                return (
-                  <div className="flex items-start gap-3">
-                    <span className="text-2xl leading-none mt-0.5 flex-shrink-0">{status.emoji}</span>
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      {status.virtualTime && (() => {
-                        const parts = formatVirtualTimeParts(status.virtualTime, i18n.language)
-                        return parts.length > 0 ? (
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-[10px] text-gray-300 font-medium w-12 flex-shrink-0">{t('chat2.timeLabel')}</span>
-                            <span className="text-xs text-amber-200/90">{parts.join(' · ')}</span>
-                          </div>
-                        ) : null
-                      })()}
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[10px] text-gray-300 font-medium w-12 flex-shrink-0">{t('chat.statusMood')}</span>
-                        <span className="text-xs text-gray-200">{status.mood}</span>
-                      </div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[10px] text-gray-300 font-medium w-12 flex-shrink-0">{t('chat.statusLocation')}</span>
-                        <span className="text-xs text-gray-200">{status.location}</span>
-                      </div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[10px] text-gray-300 font-medium w-12 flex-shrink-0">{t('chat.statusActivity')}</span>
-                        <span className="text-xs text-gray-200">{status.activity}</span>
-                      </div>
-                      <div className="flex items-baseline gap-2" data-onboarding-target="affinity">
-                        <span className="text-[10px] text-gray-300 font-medium w-12 flex-shrink-0">{t('chat.statusAffinity')}</span>
-                        <span className="text-xs text-pink-300">❤️ {affinity} <span className="text-gray-400">· {affinityLabel}</span></span>
-                      </div>
-                      {status.outfit && (
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-[10px] text-gray-300 font-medium w-12 flex-shrink-0">{t('chat.statusOutfit')}</span>
-                          <span className="text-xs text-gray-200">{status.outfit}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )
-              })()}
+              <CharacterStatusInfo status={characterStatus} activeHours={character.activeHours} affinity={conversation.affinity ?? 0} />
             </div>
           )}
 
@@ -3209,16 +3165,11 @@ export default function Chat() {
       )}
       <CallSheet
         open={!!activeCallMode}
-        onClose={() => {
+        onClose={(ended) => {
           setActiveCallMode(null)
-          // 통화 종료 후 freeCallUses 최신화 (서버 진실) + 통화 기록 메타 갱신
+          Promise.resolve(ended).then(checkCallMemory)
+          // 통화 종료 후 freeCallUses 최신화 (서버 진실)
           if (token) api.get('/auth/me').then(({ user: u }) => setUser(u)).catch(() => {})
-          refetchCallSessionMeta()
-        }}
-        onFreeUsesExhausted={() => {
-          // 체험 소진 후에도 통화는 이어진다 — 다음 턴부터 마스크 과금 (2026-12-16 구독 전용 게이트 제거)
-          if (token) api.get('/auth/me').then(({ user: u }) => setUser(u)).catch(() => {})
-          refetchCallSessionMeta()
         }}
         conversationId={conversation?.id}
         character={character}
@@ -3227,7 +3178,19 @@ export default function Chat() {
         characterStatus={characterStatus}
         affinity={conversation?.affinity ?? 0}
         safetyMode={safetyMode}
-        callMode={activeCallMode || 'simple'}
+        videoUnlockedImageIds={videoUnlockedImageIds}
+        unlockingVideo={unlockingVideo}
+        onUnlockVideo={handleUnlockEmotionVideo}
+        onImageShown={markImageSeen}
+        callMode={activeCallMode || 'continue'}
+      />
+
+      <CallMemoryModal
+        open={!!callMemory && callMemory.roomId === id && !activeCallMode}
+        characterName={character?.name}
+        status={callMemory?.status}
+        onAccept={acceptCallMemory}
+        onDecline={declineCallMemory}
       />
 
       <InsufficientMasksModal
@@ -3286,57 +3249,11 @@ export default function Chat() {
       )}
 
 
-      {/* 통화 진입 바텀시트 — 통화 기록이 있으면 '이어서' 버튼을 위에 보여줌 */}
-      {showCallChooser && (
-        <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => setShowCallChooser(false)}>
-          <div
-            className="w-full max-w-lg bg-gray-900 border-t border-gray-700 rounded-t-2xl p-5 animate-slide-up"
-            style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-white text-base font-semibold mb-4">{t('call.chooserTitle')}</h3>
-
-            <div className="flex flex-col gap-2.5">
-              {/* 이전 통화 기록이 있으면 '이어서' 버튼 — simple 모드로 열되 connect 가 GET 으로 history 시드 */}
-              {callSessionMeta && callSessionMeta.turnCount > 0 && (
-                <button
-                  onClick={() => { setActiveCallMode('simple'); setShowCallChooser(false) }}
-                  className="text-left bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 rounded-xl px-4 py-3 transition-colors"
-                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-                >
-                  <div className="text-indigo-100 font-medium text-sm flex items-center gap-2">
-                    {t('call.continueLabel')}
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-100">
-                      {t('call.turnsCount', { count: callSessionMeta.turnCount })}
-                    </span>
-                  </div>
-                  <div className="text-gray-400 text-xs mt-1">{t('call.continueDesc')}</div>
-                </button>
-              )}
-              {/* 새로 통화 — 기존 CallSession 을 wipe 한 뒤 빈 컨텍스트로 시작 */}
-              <button
-                onClick={async () => {
-                  setShowCallChooser(false)
-                  if (callSessionMeta && callSessionMeta.turnCount > 0) {
-                    try { await api.delete(`/conversations/${id}/call/session`) } catch {}
-                    setCallSessionMeta({ turnCount: 0, lastCallAt: null })
-                  }
-                  setActiveCallMode('simple')
-                }}
-                className="text-left bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-4 py-3 transition-colors"
-                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
-              >
-                <div className="text-gray-100 font-medium text-sm">{t('call.newCall')}</div>
-                <div className="text-gray-400 text-xs mt-1">
-                  {callSessionMeta && callSessionMeta.turnCount > 0
-                    ? t('call.newCallResetDesc')
-                    : t('call.newCallFreshDesc')}
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CallModeModal
+        open={showCallChooser}
+        onSelect={(mode) => { setShowCallChooser(false); setActiveCallMode(mode) }}
+        onClose={() => setShowCallChooser(false)}
+      />
     </div>
   )
 }
