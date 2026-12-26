@@ -979,8 +979,9 @@ export default function Chat() {
   useBackHandler(showSelfieModal, () => setShowSelfieModal(false))
   useBackHandler(showReport, () => setShowReport(false))
   useBackHandler(showModelSheet, () => setShowModelSheet(false))
-  useBackHandler(!!rewindMenu, () => setRewindMenu(null))
-  useBackHandler(!!rewindConfirm, () => setRewindConfirm(null))
+  // 메뉴 → 확인 창은 한 흐름이라 뒤로가기 기록 하나를 같이 쓴다. 따로 걸면 메뉴가 닫히며 부르는
+  // history.back() 의 popstate 가 방금 열린 확인 창까지 닫아 버린다.
+  useBackHandler(!!rewindMenu || !!rewindConfirm, () => { setRewindMenu(null); setRewindConfirm(null) })
 
   const showError = (msg, duration = 3000) => {
     setErrorToast(msg)
@@ -3008,7 +3009,7 @@ export default function Chat() {
             </div>
           )}
           {resendDraft && (
-            <div className="mb-2 flex items-center gap-2 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2">
+            <div className="mb-2 flex items-center gap-2 bg-gray-900 border border-amber-400/40 rounded-xl px-3 py-2">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-amber-300 font-medium">{t('chat.rewindResendBanner')}</p>
