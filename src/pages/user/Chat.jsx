@@ -28,7 +28,7 @@ import PrologueOverlay, { extractPrologue } from '../../components/PrologueOverl
 // 채팅 사진 요청. 서버는 대화의 세이프티 설정과 무관하게 착의 일상 사진만 만든다.
 const IMAGE_GEN_ENABLED = true
 const SAVED_IMAGE_SHOW_MS = 3000
-const IMAGE_JOB_MAX_MS = 5 * 60 * 1000 // 이 시간이 지나도 결과가 없으면 안내를 내린다
+const IMAGE_JOB_MAX_MS = 5 * 60 * 1000 // 이 시간이 지나도 결과가 없으면 실패를 안내한다
 
 // 이미지 생성 주의 문구 동의 — 기기에 유저별로 저장해 한번 동의하면 계속 체크된 상태로 연다
 const imageGenAgreeKey = (userId) => `imageGenAgreed:${userId}`
@@ -44,7 +44,8 @@ function readImageGenAgreed(userId) {
 function readImageJob(conversationId) {
   try {
     const job = JSON.parse(localStorage.getItem(`imageGen:${conversationId}`))
-    return job?.id && Date.now() - job.startedAt < IMAGE_JOB_MAX_MS ? job : null
+    // 시간이 지난 작업도 돌려준다 — 채팅방을 나갔다 와도 결과를 한 번 확인해 안내한다
+    return job?.id ? job : null
   } catch {
     return null
   }
@@ -1541,6 +1542,7 @@ export default function Chat() {
         showError(t('chat.errorImageGen'))
       } else if (Date.now() - startedAt > IMAGE_JOB_MAX_MS) {
         finish()
+        showError(t('chat.imageGenTimeout'), 6000)
       }
     }
     const poll = setInterval(check, 3000)

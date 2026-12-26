@@ -319,6 +319,7 @@
     "minorBlockedWarned": "Your message was blocked for inappropriate (child-related sexual) content. Repeated attempts will consume masks and may restrict your account.",
     "minorBlocked": "Your message was blocked for inappropriate (child-related sexual) content. (Masks were deducted.)",
     "imageGenRequest": "Request",
+    "imageGenTimeout": "We couldn't create the photo. Your masks will be returned shortly. If it finishes late, you'll find it in your gallery",
     "errorImageGen": "Failed to create the image — masks have been refunded",
     "errorTTS": "Voice generation failed",
     "ttsPlay": "Play",
