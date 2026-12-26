@@ -423,7 +423,22 @@
     "errorVideoUnlock": "動画の解放に失敗しました",
     "voiceUnavailable": "現在音声を生成できないため、テキストのみで返答しました。音声の追加料金はいただいていません。",
     "voicePartiallyUnavailable": "一部の音声を生成できませんでした。",
-    "voiceSurchargeRefunded": "音声の追加料金を返金しました。"
+    "voiceSurchargeRefunded": "音声の追加料金を返金しました。",
+    "rewindRegenerate": "返信をやり直す",
+    "rewindRegenerateDesc": "この返信から削除して、新しい返信を受け取ります",
+    "rewindResend": "ここから送り直す",
+    "rewindResendDesc": "このメッセージを編集して、ここから続けます",
+    "rewindResendConfirm": "編集して送る",
+    "rewindCopy": "コピー",
+    "rewindCopied": "コピーしました",
+    "rewindConfirmRegenerateTitle": "返信をやり直しますか？",
+    "rewindConfirmResendTitle": "ここから送り直しますか？",
+    "rewindConfirmBody": "これ以降の会話は削除されます。\n削除した会話は元に戻せません。",
+    "rewindCostRegenerate": "通常のメッセージと同じマスクを消費します",
+    "rewindCostResend": "送信時に通常のメッセージと同じマスクを消費します",
+    "rewindResendBanner": "このメッセージから送り直します",
+    "rewindResendBannerHint": "送信するとこれ以降の会話は削除されます",
+    "rewindStale": "会話が変更されたため再読み込みしました。もう一度お試しください"
   },
   "collection": {
     "title": "コレクション",

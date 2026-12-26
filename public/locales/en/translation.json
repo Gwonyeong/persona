@@ -424,7 +424,22 @@
     "errorVideoUnlock": "Failed to unlock the video",
     "voiceUnavailable": "Voice is unavailable right now, so this reply is text only. You were not charged the voice surcharge.",
     "voicePartiallyUnavailable": "Some voice clips could not be generated.",
-    "voiceSurchargeRefunded": "Your voice surcharge has been refunded."
+    "voiceSurchargeRefunded": "Your voice surcharge has been refunded.",
+    "rewindRegenerate": "Regenerate",
+    "rewindRegenerateDesc": "Remove this reply and get a new one",
+    "rewindResend": "Resend from here",
+    "rewindResendDesc": "Edit this message and continue from here",
+    "rewindResendConfirm": "Edit & send",
+    "rewindCopy": "Copy",
+    "rewindCopied": "Copied",
+    "rewindConfirmRegenerateTitle": "Get a new reply?",
+    "rewindConfirmResendTitle": "Resend from here?",
+    "rewindConfirmBody": "Everything after this point will be deleted.\nDeleted messages cannot be restored.",
+    "rewindCostRegenerate": "Costs the same masks as a normal message",
+    "rewindCostResend": "Costs the same masks as a normal message when sent",
+    "rewindResendBanner": "Resending from this message",
+    "rewindResendBannerHint": "Sending deletes everything after it",
+    "rewindStale": "The chat has changed, so we reloaded it. Please try again"
   },
   "collection": {
     "title": "Collection",

@@ -423,7 +423,22 @@
     "errorVideoUnlock": "영상 해금에 실패했어요",
     "voiceUnavailable": "지금은 음성을 만들 수 없어 텍스트로만 답했어요. 음성 추가요금은 받지 않았습니다.",
     "voicePartiallyUnavailable": "일부 음성을 만들지 못했어요.",
-    "voiceSurchargeRefunded": "음성 추가요금을 돌려드렸어요."
+    "voiceSurchargeRefunded": "음성 추가요금을 돌려드렸어요.",
+    "rewindRegenerate": "다시 받기",
+    "rewindRegenerateDesc": "이 답장부터 지우고 새 답장을 받아요",
+    "rewindResend": "여기서 다시 보내기",
+    "rewindResendDesc": "이 메시지를 고쳐서 여기서부터 다시 이어가요",
+    "rewindResendConfirm": "고쳐서 보내기",
+    "rewindCopy": "복사",
+    "rewindCopied": "복사했어요",
+    "rewindConfirmRegenerateTitle": "답장을 다시 받을까요?",
+    "rewindConfirmResendTitle": "여기서부터 다시 보낼까요?",
+    "rewindConfirmBody": "이 지점 이후의 대화가 삭제돼요.\n삭제된 대화는 되돌릴 수 없어요.",
+    "rewindCostRegenerate": "일반 메시지와 같은 마스크가 들어요",
+    "rewindCostResend": "보낼 때 일반 메시지와 같은 마스크가 들어요",
+    "rewindResendBanner": "이 메시지부터 다시 보내요",
+    "rewindResendBannerHint": "보내면 이후 대화가 삭제돼요",
+    "rewindStale": "대화가 바뀌어서 다시 불러왔어요. 다시 시도해 주세요"
   },
   "collection": {
     "title": "보관함",

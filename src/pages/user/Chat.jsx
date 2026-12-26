@@ -181,6 +181,66 @@ function CallEndedMark({ msg, t }) {
   )
 }
 
+// 메시지 길게 누르기 → "여기서부터 다시" 메뉴. 데스크톱은 우클릭(contextmenu).
+// display: contents 라 말풍선 배치·간격(space-y)에는 영향이 없고 이벤트만 받는다.
+// WebView 에서 길게 누르면 글자 선택·시스템 메뉴가 뜨므로 막고, 복사는 메뉴에서 제공한다.
+function LongPressArea({ enabled, onLongPress, children }) {
+  const timerRef = useRef(null)
+  const startRef = useRef(null)
+  const lastFiredRef = useRef(0)
+  const touchFiredRef = useRef(false)
+  useEffect(() => () => clearTimeout(timerRef.current), [])
+  // enabled 가 바뀌어도 감싸는 div 는 그대로 둔다 — 빼고 넣으면 전송할 때마다 말풍선이 전부 다시 마운트된다.
+  useEffect(() => { if (!enabled) clearTimeout(timerRef.current) }, [enabled])
+  const clear = () => {
+    clearTimeout(timerRef.current)
+    timerRef.current = null
+  }
+  const fire = () => {
+    // 터치 길게 누르기 뒤에 contextmenu 가 한 번 더 온다 — 방금 열었으면 무시한다.
+    if (Date.now() - lastFiredRef.current < 800) return
+    lastFiredRef.current = Date.now()
+    try { navigator.vibrate?.(15) } catch (_) { /* 진동 미지원 */ }
+    onLongPress()
+  }
+  return (
+    <div
+      style={enabled ? { display: 'contents', WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' } : { display: 'contents' }}
+      onTouchStart={(e) => {
+        if (!enabled) return
+        const tch = e.touches[0]
+        startRef.current = { x: tch.clientX, y: tch.clientY }
+        touchFiredRef.current = false
+        clear()
+        timerRef.current = setTimeout(() => { timerRef.current = null; touchFiredRef.current = true; fire() }, 480)
+      }}
+      onTouchMove={(e) => {
+        const tch = e.touches[0]
+        const st = startRef.current
+        if (st && (Math.abs(tch.clientX - st.x) > 10 || Math.abs(tch.clientY - st.y) > 10)) clear()
+      }}
+      onTouchEnd={(e) => {
+        clear()
+        // 메뉴를 연 뒤 손을 떼면서 생기는 클릭이 메뉴 배경(닫기)이나 재생 버튼을 누르지 않게 한다.
+        if (touchFiredRef.current) { touchFiredRef.current = false; e.preventDefault() }
+      }}
+      onTouchCancel={clear}
+      onContextMenu={(e) => {
+        if (!enabled) return
+        e.preventDefault()
+        clear()
+        fire()
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+// 같은 메시지 찾기 — 객체가 새로 만들어졌어도(오디오 붙이기 등) role + createdAt 으로 찾는다.
+const indexOfMessage = (list, msg) =>
+  list.findIndex((m) => m === msg || (msg?.createdAt && m.role === msg.role && m.createdAt === msg.createdAt))
+
 const MessageLine = memo(function MessageLine({
   msg,
   msgIdx,
@@ -599,6 +659,12 @@ export default function Chat() {
   const [insufficientMasksFor, setInsufficientMasksFor] = useState(null)
   const [showGallery, setShowGallery] = useState(false)
   const [attachedFeed, setAttachedFeed] = useState(null)
+  // 여기서부터 다시 — 길게 누르기 메뉴 / 확인 창 / 수정 후 다시 보내기 대기 (서버 lib/chatRewind.js)
+  const [rewindMenu, setRewindMenu] = useState(null) // { msg, regenerate, resend }
+  const [rewindConfirm, setRewindConfirm] = useState(null) // { mode: 'regenerate' | 'resend', msg }
+  const [resendDraft, setResendDraft] = useState(null) // { msg } — 입력창에 채워 두고, 보내면 이 메시지부터 지운다
+  const [infoToast, setInfoToast] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
   // 영상 언락 — Set of characterImageId (per-image, 1:1)
   const [videoUnlockedImageIds, setVideoUnlockedImageIds] = useState(new Set())
   const [unlockingVideo, setUnlockingVideo] = useState(false)
@@ -888,6 +954,22 @@ export default function Chat() {
     return { lastCharIdx: lastChar, latestResponseAudios: audios }
   }, [messages])
 
+  // 메시지별 "다시 받기"(캐릭터 응답) / "다시 보내기"(내 메시지) 가능 여부 — 서버 lib/chatRewind.js 와 같은 규칙.
+  // 선제 메시지·통화 메시지·첫 메시지·선물·이미지에는 달지 않는다.
+  const rewindableAt = useCallback((idx) => {
+    const none = { regenerate: false, resend: false }
+    const m = messages[idx]
+    if (!m || !m.createdAt || m._streaming || m.kind || m.proactive) return none
+    if (m.role === 'USER') return { regenerate: false, resend: true }
+    if (m.role !== 'CHARACTER' && m.role !== 'NARRATION') return none
+    for (let i = idx - 1; i >= 0; i--) {
+      const prev = messages[i]
+      if (prev.role === 'USER') return { regenerate: !prev.kind && !!prev.createdAt, resend: false }
+      if ((prev.role !== 'CHARACTER' && prev.role !== 'NARRATION') || prev.kind || prev.proactive) return none
+    }
+    return none
+  }, [messages])
+
   // 모달/오버레이 뒤로가기 처리
   useBackHandler(!!lightboxUrl, () => setLightboxUrl(null))
   useBackHandler(showPushPrompt, () => setShowPushPrompt(false))
@@ -897,6 +979,8 @@ export default function Chat() {
   useBackHandler(showSelfieModal, () => setShowSelfieModal(false))
   useBackHandler(showReport, () => setShowReport(false))
   useBackHandler(showModelSheet, () => setShowModelSheet(false))
+  useBackHandler(!!rewindMenu, () => setRewindMenu(null))
+  useBackHandler(!!rewindConfirm, () => setRewindConfirm(null))
 
   const showError = (msg, duration = 3000) => {
     setErrorToast(msg)
@@ -983,6 +1067,7 @@ export default function Chat() {
 
   useEffect(() => {
     initialLoadRef.current = true
+    setResendDraft(null)
     api.get(`/conversations/${id}/messages?limit=${PAGE_SIZE}`).then(({ conversation: conv, seenRecords }) => {
       setConversation(conv)
       // 히스토리 페이지네이션 상태 초기화 — 이전 청크 로드용 커서/플래그.
@@ -1024,7 +1109,7 @@ export default function Chat() {
         initialLoadRef.current = false
       })
     })
-  }, [id, token])
+  }, [id, token, reloadKey])
 
   useEffect(() => {
     const el = topOverlayRef.current
@@ -1218,6 +1303,24 @@ export default function Chat() {
     if (sending) return
     const text = (typeof overrideText === 'string' ? overrideText : input).trim()
     if (!text) return
+    // 수정 후 다시 보내기 — 고른 내 메시지부터 뒤를 화면에서 먼저 지운다. 실패하면 되돌린다.
+    // (추천답변 클릭처럼 overrideText 로 보내는 경우에는 대기 중이던 다시 보내기를 쓰지 않는다)
+    const draft = typeof overrideText === 'string' ? null : resendDraft
+    let rewindCtx = null
+    if (draft) {
+      const cut = indexOfMessage(messages, draft.msg)
+      if (cut < 0) {
+        setResendDraft(null)
+        showError(t('chat.rewindStale'))
+        return
+      }
+      rewindCtx = { mode: 'resend', msg: draft.msg, restoreMessages: messages }
+      setResendDraft(null)
+      setMessages((prev) => {
+        const i = indexOfMessage(prev, draft.msg)
+        return i >= 0 ? prev.slice(0, i) : prev
+      })
+    }
     stopReplay()
     const feedToSend = attachedFeed
     setInput('')
@@ -1237,6 +1340,9 @@ export default function Chat() {
     const body = { content: text, chatModel }
     if (feedToSend) body.feedPostId = feedToSend.id
     if (voiceMode && character?.voiceId) body.voiceWithChat = true
+    if (rewindCtx) {
+      body.rewind = { mode: 'resend', target: { role: 'USER', createdAt: rewindCtx.msg.createdAt, content: rewindCtx.msg.content || '' } }
+    }
 
     // 무료 요금제: N번째 전송이면 지금 전면 광고를 띄운다.
     // 응답 생성·TTS 는 광고 뒤에서 그대로 진행되고, 음성 재생만 광고가 닫힐 때까지 미룬다
@@ -1257,13 +1363,104 @@ export default function Chat() {
       })
     }
 
-    await performStreamRound({ body, text, tempUserMsg, confirmedUserMsg, retriesLeft: 1 })
+    await performStreamRound({ body, text, tempUserMsg, confirmedUserMsg, retriesLeft: 1, rewindCtx })
+  }
+
+  // 캐릭터 응답 다시 받기 — 그 응답(과 이후 대화)을 지우고 직전 내 메시지로 다시 생성한다.
+  // 과금·음성·환불은 일반 전송과 같다. 지우기는 서버가 새 응답을 저장할 때 한 번에 한다.
+  const regenerate = async (msg) => {
+    if (sending) return
+    const list = messages
+    const idx = indexOfMessage(list, msg)
+    if (idx < 0) { showError(t('chat.rewindStale')); return }
+    let u = -1
+    for (let i = idx - 1; i >= 0; i--) {
+      if (list[i].role === 'USER') { u = i; break }
+    }
+    if (u < 0) return
+    const userMsg = list[u]
+    stopReplay()
+    stopAllPlayback()
+    setResendDraft(null)
+    setSuggestedReplies(null)
+    setSending(true)
+    pingBurst()
+    setMessages(list.slice(0, u + 1))
+    setShowTyping(true)
+    const body = {
+      content: userMsg.content,
+      chatModel,
+      rewind: { mode: 'regenerate', target: { role: msg.role, createdAt: msg.createdAt, content: msg.content || '' } },
+    }
+    if (voiceMode && character?.voiceId) body.voiceWithChat = true
+    await performStreamRound({
+      body,
+      text: userMsg.content,
+      // 화면에 새 유저 말풍선을 만들지 않는다 — 이미 있는 내 메시지를 그대로 쓴다.
+      tempUserMsg: { id: `rewind-${Date.now()}` },
+      confirmedUserMsg: userMsg,
+      retriesLeft: 1,
+      rewindCtx: { mode: 'regenerate', msg, restoreMessages: list },
+    })
+  }
+
+  const confirmRewind = () => {
+    const c = rewindConfirm
+    setRewindConfirm(null)
+    if (!c) return
+    if (c.mode === 'regenerate') {
+      regenerate(c.msg)
+      return
+    }
+    // 다시 보내기 — 내용을 고칠 수 있게 입력창에 채운다. 보낼 때 이 메시지부터 지운다.
+    setResendDraft({ msg: c.msg })
+    setInput((c.msg.content || '').slice(0, 300))
+    setSuggestedReplies(null)
+    requestAnimationFrame(() => {
+      const el = textareaRef.current
+      if (!el) return
+      el.style.height = 'auto'
+      el.style.height = Math.min(el.scrollHeight, 116) + 'px'
+      el.focus()
+    })
+  }
+
+  const cancelResend = () => {
+    setResendDraft(null)
+    setInput('')
+    if (textareaRef.current) textareaRef.current.style.height = ''
+  }
+
+  const copyMessageText = async (text) => {
+    const value = text || ''
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch (_) {
+      // WebView 에서 clipboard API 가 막혀 있으면 임시 textarea 로 복사한다.
+      const ta = document.createElement('textarea')
+      ta.value = value
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'absolute'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      try { document.execCommand('copy') } catch (_e) { /* 복사 실패 — 조용히 넘어간다 */ }
+      ta.remove()
+    }
+    setInfoToast(t('chat.rewindCopied'))
+    setTimeout(() => setInfoToast(null), 1500)
   }
 
   // 한 라운드의 스트리밍 요청. mid-stream 실패 시 자기 자신을 재호출하여 자동 재시도.
-  const performStreamRound = async ({ body, text, tempUserMsg, confirmedUserMsg, retriesLeft }) => {
+  const performStreamRound = async ({ body, text, tempUserMsg, confirmedUserMsg, retriesLeft, rewindCtx = null }) => {
     // 새 라운드마다 fresh roundId — 이전 라운드의 잔여 버블과 섞이지 않게.
     const roundId = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+    // 다시 받기/다시 보내기가 최종 실패하면 지웠던 대화를 화면에 되돌린다 (서버는 아무것도 지우지 않았다).
+    const restoreRewind = () => {
+      if (!rewindCtx) return
+      setMessages(rewindCtx.restoreMessages)
+      if (rewindCtx.mode === 'resend') setResendDraft({ msg: rewindCtx.msg })
+    }
 
     // 음성은 해당 버블이 화면에 나오기 시작할 때 재생한다.
     let startedCharacters = 0
@@ -1328,16 +1525,20 @@ export default function Chat() {
       if (data?.code === 'CONTENT_BLOCKED') {
         setShowTyping(false)
         setSending(false)
+        restoreRewind()
+        if (rewindCtx?.mode === 'resend') setInput(text)
         showError(t('chat.errorContentBlocked'), 6000)
         return
       }
       if (retriesLeft > 0) {
         // 자동 재시도. typing indicator는 유지하여 유저에게 응답 진행 인상.
         setShowTyping(true)
-        performStreamRound({ body, text, tempUserMsg, confirmedUserMsg, retriesLeft: retriesLeft - 1 })
+        performStreamRound({ body, text, tempUserMsg, confirmedUserMsg, retriesLeft: retriesLeft - 1, rewindCtx })
       } else {
         setShowTyping(false)
         setSending(false)
+        restoreRewind()
+        if (rewindCtx?.mode === 'resend') setInput(text)
         showError(data?.refunded ? t('chat.errorRefunded') : t('chat.errorSend'))
       }
     }
@@ -1420,6 +1621,16 @@ export default function Chat() {
                     ...(isLast && data.affinityChange > 0 ? { affinityUp: true } : {}),
                   })
                 }
+                // 화면의 내 메시지 시각을 서버에 저장된 값으로 맞춘다 — "다시 보내기"가 이 시각으로 메시지를 찾는다.
+                if (data.userMessageCreatedAt) {
+                  for (let i = merged.length - 1; i >= 0; i--) {
+                    const m = merged[i]
+                    if (m === confirmedUserMsg || (m.role === 'USER' && m.content === text && m.createdAt === confirmedUserMsg.createdAt)) {
+                      merged[i] = { ...m, createdAt: data.userMessageCreatedAt }
+                      break
+                    }
+                  }
+                }
                 return merged
               })
               const lastCharMsg = rawCharMsgs[rawCharMsgs.length - 1]
@@ -1478,8 +1689,19 @@ export default function Chat() {
       pacer.cancel()
       console.error(error)
       // 미성년 성적 콘텐츠 검열 차단 — 재시도/환불 안내 대신 명확한 검열 메시지.
+      // 되감을 메시지를 서버에서 못 찾음 — 다른 기기에서 대화가 바뀌었다. 화면을 되돌리고 새로 불러온다.
+      if (rewindCtx && error.data?.code?.startsWith?.('REWIND_')) {
+        setShowTyping(false)
+        setSending(false)
+        restoreRewind()
+        setResendDraft(null)
+        showError(t('chat.rewindStale'))
+        setReloadKey((k) => k + 1)
+        return
+      }
       if (error.data?.error === 'MINOR_CONTENT_BLOCKED' || error.message === 'MINOR_CONTENT_BLOCKED') {
         setMessages((prev) => prev.filter((m) => m._round !== roundId && m.id !== tempUserMsg.id))
+        restoreRewind()
         setShowTyping(false)
         setSending(false)
         showError(error.data?.warned ? t('chat.minorBlockedWarned') : t('chat.minorBlocked'), 5000)
@@ -1488,9 +1710,11 @@ export default function Chat() {
       // Insufficient masks — 작성 메시지 보존 + in-context 결제 모달 노출
       if (error.message?.includes('Insufficient masks')) {
         setMessages((prev) => prev.filter((m) => m._round !== roundId && m.id !== tempUserMsg.id))
+        restoreRewind()
         setShowTyping(false)
         setSending(false)
-        setInput(text)
+        // 다시 받기는 내 메시지를 다시 쓰는 것이라 입력창에 넣지 않는다.
+        if (rewindCtx?.mode !== 'regenerate') setInput(text)
         window.gtag?.('event', 'mask_depleted', { conversation_id: id })
         setInsufficientMasksFor('message')
         return
@@ -2576,6 +2800,7 @@ export default function Chat() {
             formatChatTime(msg.createdAt) !== formatChatTime(nextMsg.createdAt)
           )
           const MessageComponent = spriteMode === 'FULL' ? MessageLine : MessageBubble
+          const rw = sending ? { regenerate: false, resend: false } : rewindableAt(idx)
           return (
             <Fragment key={msg.id || idx}>
               {arousedSceneByStart.has(idx) && (
@@ -2598,6 +2823,10 @@ export default function Chat() {
                 </div>
               )}
               {replayIdx === idx && <div data-replay-anchor="" className="h-0" />}
+              <LongPressArea
+                enabled={!sending && (rw.regenerate || rw.resend)}
+                onLongPress={() => setRewindMenu({ msg, ...rw })}
+              >
               <MessageComponent
                 msg={msg}
                 msgIdx={idx}
@@ -2618,6 +2847,20 @@ export default function Chat() {
                 onAppear={handleBubbleAppear}
                 t={t}
               />
+              </LongPressArea>
+              {idx === lastCharIdx && rw.regenerate && (
+                <div className={spriteMode === 'FULL' ? '' : 'pl-9'}>
+                  <button
+                    type="button"
+                    onClick={() => setRewindConfirm({ mode: 'regenerate', msg })}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/30 border border-white/15 text-white/80 hover:text-white text-[11px] font-medium"
+                    style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>
+                    {t('chat.rewindRegenerate')}
+                  </button>
+                </div>
+              )}
             </Fragment>
           )
         })}
@@ -2757,6 +3000,25 @@ export default function Chat() {
                 onClick={() => setAttachedFeed(null)}
                 className="text-gray-500 hover:text-white flex-shrink-0"
                 style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          )}
+          {resendDraft && (
+            <div className="mb-2 flex items-center gap-2 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-amber-300 font-medium">{t('chat.rewindResendBanner')}</p>
+                <p className="text-[11px] text-gray-400 truncate">{t('chat.rewindResendBannerHint')}</p>
+              </div>
+              <button
+                onClick={cancelResend}
+                className="text-gray-500 hover:text-white flex-shrink-0"
+                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                aria-label={t('common.cancel', { defaultValue: '취소' })}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -3197,6 +3459,80 @@ export default function Chat() {
         spriteBackgroundImage={spriteBackgroundImage}
         profileUrl={profileUrl}
       />
+
+      {/* 여기서부터 다시 — 길게 누르기 메뉴 */}
+      {rewindMenu && (
+        <div className="absolute inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => setRewindMenu(null)}>
+          <div className="w-full max-w-lg bg-gray-900 border-t border-gray-700 rounded-t-2xl p-4 animate-slide-up" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-center mb-3">
+              <div className="w-10 h-1 bg-gray-700 rounded-full" />
+            </div>
+            <p className="text-xs text-gray-400 line-clamp-2 whitespace-pre-wrap mb-3 px-1">{rewindMenu.msg.content || ''}</p>
+            <div className="flex flex-col gap-2">
+              {[
+                rewindMenu.regenerate && { key: 'regenerate', label: t('chat.rewindRegenerate'), desc: t('chat.rewindRegenerateDesc'), onClick: () => setRewindConfirm({ mode: 'regenerate', msg: rewindMenu.msg }) },
+                rewindMenu.resend && { key: 'resend', label: t('chat.rewindResend'), desc: t('chat.rewindResendDesc'), onClick: () => setRewindConfirm({ mode: 'resend', msg: rewindMenu.msg }) },
+                { key: 'copy', label: t('chat.rewindCopy'), onClick: () => copyMessageText(rewindMenu.msg.content) },
+              ].filter(Boolean).map((opt) => (
+                <button
+                  key={opt.key}
+                  onClick={() => { setRewindMenu(null); opt.onClick() }}
+                  className="text-left px-4 py-3 rounded-xl bg-gray-800 border border-gray-700 hover:border-gray-500 transition-colors"
+                  style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <span className="block text-sm font-semibold text-gray-100">{opt.label}</span>
+                  {opt.desc && <span className="block text-xs text-gray-400 mt-0.5">{opt.desc}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 여기서부터 다시 — 확인 다이얼로그 (이후 대화 삭제, 되돌릴 수 없음) */}
+      {rewindConfirm && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 px-6" onClick={() => setRewindConfirm(null)}>
+          <div className="bg-gray-900 border border-gray-700 rounded-2xl p-5 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+            <p className="text-white font-semibold text-center mb-2">
+              {rewindConfirm.mode === 'regenerate' ? t('chat.rewindConfirmRegenerateTitle') : t('chat.rewindConfirmResendTitle')}
+            </p>
+            <p className="text-sm text-gray-300 text-center whitespace-pre-line mb-3">{t('chat.rewindConfirmBody')}</p>
+            {(() => {
+              // 서버 computeChatMaskCost 와 같은 계산 — 일반 전송과 같은 요금이다.
+              const voiceActive = voiceMode && character?.voiceId
+              const cost = (chatModel === 'ADVANCED' ? 3 : 1) + (voiceActive && !canUseFreeVoice ? 4 : 0)
+              return (
+                <p className="text-xs text-gray-400 text-center mb-5 flex items-center justify-center gap-1">
+                  {rewindConfirm.mode === 'regenerate' ? t('chat.rewindCostRegenerate') : t('chat.rewindCostResend')}
+                  <span className="inline-flex items-center gap-px font-semibold text-gray-200">-{cost}<MaskIcon style={{ width: '1em', height: '1em' }} /></span>
+                </p>
+              )
+            })()}
+            <div className="flex gap-2 w-full">
+              <button
+                onClick={() => setRewindConfirm(null)}
+                className="flex-1 px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium rounded-xl transition-colors"
+                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              >
+                {t('common.cancel', { defaultValue: '취소' })}
+              </button>
+              <button
+                onClick={confirmRewind}
+                className="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-colors"
+                style={{ outline: 'none', WebkitTapHighlightColor: 'transparent' }}
+              >
+                {rewindConfirm.mode === 'regenerate' ? t('chat.rewindRegenerate') : t('chat.rewindResendConfirm')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {infoToast && (
+        <div className="absolute top-16 left-4 right-4 z-50 flex justify-center" style={{ pointerEvents: 'none' }}>
+          <div className="bg-gray-800/95 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg">{infoToast}</div>
+        </div>
+      )}
 
       {/* Safety Mode OFF 확인 다이얼로그 */}
       {safetyConfirmVisible && (
